@@ -7,6 +7,33 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-23 — Full audit, Checkpoints 2–6 (fixes, UI, performance, QA, readiness)
+
+**Scope:** fixes for all Critical/High/Medium findings of Checkpoint 1 plus 15 found while fixing
+(H11, H12, M13–M16, L10–L12, U8–U10). Docs: `billing-web/docs/` (BUG_REPORT, QA_TEST_REPORT,
+PERFORMANCE_REPORT, SECURITY_AUDIT, UI_UX_AUDIT, PRODUCTION_READINESS, CHANGELOG, API, DATABASE,
+ARCHITECTURE, PROJECT_OVERVIEW). Checkpoints 2–3 are on `main` (`93af065`, `0436a20`); the last
+round is on branch `audit/production-readiness-2026-12`.
+
+**Verified (local Postgres 17 + production build):** tsc 0 errors, build 0 warnings, unit 30/30,
+regression 64/64, concurrency 13/13, features 41/41, actions 17/17, orphan burst 40/40 with 0
+orphans; lint 446 → 433 errors with no rule increased. **Not verified:** Razorpay, SMTP, staging
+load, backups/PITR, cron scheduler, alerts.
+
+**Found outside the code (2026-12-23):** the GitHub repo is **public** and its history holds a
+database password and old app logins — rotate them now. Production (Vercel, deploys
+from `main`) runs today's code; it needs migration `20261223100000` or online orders fail, and
+its database appears not to be the one in `.env` — check it. Production has payments in
+simulation and no email. The `.env` database (dev) is fine apart from 3 pending migrations,
+~250 MB of index bloat from the October load test, and 3 of 4 tenants locked out by lapsed
+trials/periods (H12 makes "Mark Paid" restore them; H13 self-serve renewal is open).
+
+**Correction to the Checkpoint 1 note below:** the stock CHECK constraints do exist (validated)
+on the dev database from the old history; they were missing only from databases built fresh from
+the baseline. Migration `20261223100100` is a no-op on the dev database.
+
+---
+
 ## 2026-12-23 — Full audit, Checkpoint 1 (no code changed)
 
 **Scope:** whole billing-web repository, read end to end (auth, every API route and server

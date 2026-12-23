@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { unwrapAction } from "@/lib/unwrapAction";
 
 export default function InvoiceActions({ invoiceId, status }: { invoiceId: string, status: string }) {
   const { addToast } = useToast();
@@ -17,10 +18,13 @@ export default function InvoiceActions({ invoiceId, status }: { invoiceId: strin
     if (!(await confirm({ title: 'Mark this invoice as paid?', message: 'Use this only when payment was received outside Razorpay.', confirmLabel: 'Mark as paid' }))) return;
     setLoading(true);
     try {
-      await markInvoiceAsPaid(invoiceId);
+      const { reactivated, endDate } = unwrapAction(await markInvoiceAsPaid(invoiceId));
+      addToast("success", reactivated && endDate
+        ? `Invoice marked paid. Subscription active until ${new Date(endDate).toLocaleDateString()}.`
+        : "Invoice marked paid.");
       router.refresh();
-    } catch (err: any) {
-      addToast('error', err.message || "Failed to mark as paid");
+    } catch (err) {
+      addToast('error', err instanceof Error && err.message ? err.message : "Failed to mark as paid");
     } finally {
       setLoading(false);
     }

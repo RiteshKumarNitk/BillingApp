@@ -129,3 +129,16 @@ after applying all 11 migrations).
   history); integrity is checked in code when the order is completed.
 - Tenant-wide aggregates (reports, dashboard) scan the tenant's whole history inside the date
   range; very large tenants will eventually need rollup tables.
+
+## Existing databases vs. a fresh one (checked 2026-12-23)
+
+A database built from the migration folders and the dev database (re-baselined in October) differ in
+two harmless ways, found by comparing their catalogs (read-only):
+
+| Object | Fresh from migrations | Dev database |
+|---|---|---|
+| `SubscriptionPlan.allowedThemes` | `text[]` nullable, default `ARRAY[]::text[]` | `text[] NOT NULL DEFAULT '{}'` |
+| `*_stock_nonnegative` CHECKs | added `NOT VALID` by `20261223100100` (validate per runbook §3.6) | already present and validated (old history); the migration is a no-op |
+
+Everything else (columns, indexes, constraints, FK rules) matched, apart from the three
+`20261223…` migrations not yet applied there. Production was not compared (no access).

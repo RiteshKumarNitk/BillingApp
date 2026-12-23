@@ -17,18 +17,8 @@ export const SIGNUP_TRIAL_DAYS = (() => {
   return Number.isInteger(n) && n > 0 ? n : 90;
 })();
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export function addPlanInterval(start: Date, interval: string): Date {
-  const end = new Date(start);
-  if (interval === "YEARLY") end.setFullYear(end.getFullYear() + 1);
-  else end.setMonth(end.getMonth() + 1);
-  return end;
-}
-
-export function addDays(start: Date, days: number): Date {
-  return new Date(start.getTime() + days * DAY_MS);
-}
+import { addDays, addPlanInterval } from "./periods";
+export { addDays, addPlanInterval, periodAfterManualPayment } from "./periods";
 
 // Statuses that still give (or may later give) the tenant access, i.e. everything a newly
 // activated subscription replaces.

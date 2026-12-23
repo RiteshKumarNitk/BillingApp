@@ -64,7 +64,7 @@ code-confirmed in Checkpoint 1 — so the evidence is the post-fix test, not a b
 | L6 | Fixed — guest phone normalized and validated like the POS | features.cjs |
 | L7 | Fixed — retired plans can't be bought | regression.cjs (Billing) |
 | L8 | Fixed — `middleware.ts` → `proxy.ts`; build has 0 warnings | `next build` |
-| L9 | Partly fixed — render-time components in `NavbarShell` hoisted; lint 446 → 436 errors (mostly `no-explicit-any`, unchanged) | eslint |
+| L9 | Partly fixed — render-time components in `NavbarShell` hoisted; lint 446 / 77 → 433 errors / 76 warnings; no rule increased (371 `no-explicit-any` remain) | eslint |
 | U1 | Fixed — in-app `ConfirmDialog` replaces all 15 `confirm()` calls | headless-browser screenshot (Base Units → delete) |
 | U2 | Fixed — tablet layouts for both POS screens; sidebar becomes a drawer below 1024 px | headless-browser screenshots (390, 820, 1180 px) |
 | U3 | Fixed — page-shaped skeleton for every staff page; POS skeleton; menu skeleton | build only (not screenshotted) |
@@ -88,6 +88,39 @@ code-confirmed in Checkpoint 1 — so the evidence is the post-fix test, not a b
 | U8 | UI | Generic POS "Clear" | Emptied the whole bill in one tap. → confirmation | build only |
 | U9 | UI | Cafe POS, Website Builder | Full-height screens were 4 rem short (empty strip under the POS). → `calc(100dvh - 4rem)` | screenshot |
 | U10 | UI | Billing & Subscriptions | Staff saw a page of owner-only buttons that all failed. → owner-only page with an explanation; link hidden for staff | regression.cjs (Exposure) |
+| H12 | High | `lib/actions/subscription.ts` `markInvoiceAsPaid` (superadmin → tenant → Invoices → Mark Paid) | Recording a bank-transfer payment flipped only UNPAID/PAST_DUE/PENDING to ACTIVE and never moved `endDate`. A tenant whose trial or period had ended — the case this button exists for — **stayed locked out after paying**. It also threw its errors (masked in production) and could be double-submitted. → `periodAfterManualPayment` (`lib/billing/periods.ts`): lapsed → one plan period from today; paid during a trial → period after the trial; CANCELLED/EXPIRED never revived; a newer live subscription is never displaced. Conditional update so a second click is refused; audit-log entry; returns `ActionResult` | unit tests (periods, 6) + regression.cjs (Billing: lapsed trial → owner login 403, mark paid, login 200; second click refused). Found from the shape of the live data (below) |
+
+### Read-only check of the database in `.env` (2026-12-23)
+
+The database in `billing-web/.env` (Neon `neondb`, `ap-southeast-1`, pooler) was inspected with a
+session forced `READ ONLY`: counts and schema only, no row data read out, nothing written. Its
+state matches what the runbook calls *the dev database* (baseline recorded 2026-10-28; ~300 000
+load-test sales inserted and deleted that day; 5 tenants, 10 sales). **Whether this is the
+production database is for the owner to confirm.** Script: kept out of the repo on purpose
+(it reads `.env`); the queries are listed in `PRODUCTION_READINESS.md`.
+
+| Check | Result |
+|---|---|
+| Migrations | baseline + 7 applied, checksums match; **3 pending**: `20261223100000/100/200` |
+| Schema drift vs. a database built from the migrations | none, except (a) `SubscriptionPlan.allowedThemes` is `NOT NULL DEFAULT '{}'` here but nullable in the baseline (harmless, this DB is stricter) and (b) the stock CHECK constraints already exist here and are **validated** (from the pre-baseline history) — so `20261223100100` is a no-op on this DB |
+| Negative stock (runbook §3.6 pre-check) | 0 / 0 / 0 |
+| `Tenant.dbConnectionString` | column already dropped |
+| C2 victims (PENDING subscriptions) | 0 |
+| C3 exposure | 3 PENDING invoices with no due date, all on TRIAL subscriptions — exactly what the old dunning cron would have turned into PAST_DUE → UNPAID. With the fix: the one on a live trial is skipped (TRIAL), the two from July are outside the 60-day window. No scheduler was running, so no tenant was hit |
+| H6 victims | 0 (the one tenant without a subscription is the platform/superadmin tenant) |
+| H8 / Razorpay | 0 invoices with a Razorpay payment, 0 Razorpay subscriptions — Razorpay has never been used on this DB |
+| Access | **3 of the 4 business tenants cannot log in**: one ACTIVE paid subscription ended 2026-08-21, two trials ended 2026-10-19/20. Before H12 the superadmin had no way to restore them; now "Mark Paid" does. See H13 |
+| Index bloat | ~250 MB of the 274 MB database is empty index pages left by the load test (e.g. `TransactionItem` 18 rows, 60 MB of indexes). Heaps were vacuumed; B-tree indexes don't shrink. Fix: `REINDEX TABLE CONCURRENTLY` on the 8 tables — **a write to the database, not done; needs approval** |
+| Stale data | 1 online order PENDING since 2026-07-21 |
+| `pg_stat_statements` | not installed — no per-query statistics available (enabling it is a database change; recommended for production) |
+
+### Open — found during this round
+
+| ID | Severity | Problem | Why not fixed now |
+|---|---|---|---|
+| H13 | High | A tenant whose trial or paid period has ended cannot log in at all (`authorize` and the session check both require a live subscription), so **an owner can never renew by themselves** — only a superadmin can (Mark Paid, fixed in H12). Affects 3 of 4 tenants on the `.env` database today. | The fix changes authentication: let an owner of a lapsed tenant sign in to a billing-only mode (proxy + every action/API must refuse everything else). It can't be tested end to end without Razorpay test keys (checkout). Needs a decision and Razorpay test credentials. |
+| D1 | Low (ops) | Index bloat on the `.env` database (above) | Writes to that database; needs approval |
+| D2 | Low | Baseline says `SubscriptionPlan.allowedThemes` is nullable; real DB has `NOT NULL`. A fresh database is slightly looser than the existing one | A follow-up migration (`SET NOT NULL` after backfilling `'{}'`) — additive, low value; left for the next schema change |
 
 **Still open:** see `PRODUCTION_READINESS.md` (operational gates) and the "Outstanding" list in
 `QA_TEST_REPORT.md`.
@@ -307,20 +340,22 @@ endpoint; security headers; tenant timezone handling.
 
 ---
 
-## Production readiness — items the runbook marks NOT VERIFIED (all still open; see PRODUCTION_READINESS.md)
+## Production readiness — items the runbook marks NOT VERIFIED (see PRODUCTION_READINESS.md)
 
 | Runbook § | Item | Status |
 |---|---|---|
 | §1 | Capacity of the production topology (in-region load test on staging) | Not done |
-| §3.1 | Baseline step on the production database | Not done (no prod access) |
-| §4 | Scheduler for the 3 cron jobs (no `vercel.json` in repo) | Not configured — **do not enable dunning until C3 is fixed** |
+| §3.1 | Baseline step on the production database | Done on the `.env` database (dev, 2026-10-28; re-checked read-only 2026-12-23). Unknown for any other production database |
+| §4 | Scheduler for the 3 cron jobs (no `vercel.json` in repo) | Not configured. C3 is fixed, so dunning is now safe to schedule; `CRON_SECRET` is not in `.env` |
 | §5 | Neon PITR window, who can restore, restore drill, off-platform `pg_dump` | Not done |
 | §6 | Log drain + alerts | Not configured |
 | — | CI pipeline (none in repo), `.gitattributes` / line-ending policy (runbook §3.5) | Not done |
 
-**Verdict (updated after Checkpoints 2–3): still not production-ready.** The Critical and High
-code defects are fixed and verified locally, but the operational gates (staging load test,
-backups/PITR drill, cron scheduler, monitoring, credential rotation) are unmet.
+**Verdict (updated after Checkpoints 2–6): still not production-ready.** The Critical and High
+code defects are fixed and verified locally (H13 is open by design decision), but the
+operational gates (staging load test, backups/PITR drill, cron scheduler, monitoring,
+credential rotation, missing production env vars) are unmet. Details and owners:
+`PRODUCTION_READINESS.md`.
 
 ---
 

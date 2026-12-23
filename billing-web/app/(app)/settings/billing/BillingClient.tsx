@@ -729,7 +729,7 @@ export default function BillingClient({
               {planChange.amount > 0
                 ? "You'll pay on Razorpay's secure page. Your current plan keeps working until the payment is confirmed, then it ends automatically and stops billing."
                 : "Your current plan ends now and its billing stops."}{" "}
-              Unused days on the current plan aren't refunded.
+              Unused days on the current plan aren&apos;t refunded.
             </p>
 
             <div className="flex justify-end pt-2 gap-3">

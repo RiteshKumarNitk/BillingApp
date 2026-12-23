@@ -83,12 +83,20 @@ npx prisma migrate deploy
 npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script
 ```
 
-Done for the dev database on 2026-10-28. **NOT VERIFIED for production** (I have no access).
+Done for the dev database on 2026-10-28 (re-checked read-only 2026-12-23: baseline + 7 applied,
+checksums match, the 3 `20261223…` migrations pending). **NOT VERIFIED for production** (I have no
+access). Production appears to use a different database from `.env`; see `PRODUCTION_READINESS.md` §3.
 
 ### 3.2 Every deploy
 
 1. Take a Neon branch/snapshot (§5) immediately before migrating.
-2. `npx prisma migrate deploy` — **before** switching traffic to the new build.
+2. `npx prisma migrate deploy` — **before** switching traffic to the new build. Vercel deploys
+   every push to `main`, so migrate first, then merge; pushing code to `main` ahead of its
+   migration ships code the database can't serve yet (the 2026-12-23 push did this unless
+   production's database was migrated separately — check it).
+   If Prisma reports `P1001 Can't reach database server` from a machine on a home router, check
+   DNS: some routers refuse `*.neon.tech` lookups (`nslookup <host>` fails, `nslookup <host> 1.1.1.1`
+   works). Use a public resolver or run migrations from CI.
 3. Run the drift check from 3.1 step 3.
 4. Deploy the app; confirm `/api/health` is 200 on new instances.
 

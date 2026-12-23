@@ -2,8 +2,10 @@
 
 **Audience:** the engineering team and whoever signs off go-live. Date: 2026-12-23.
 Method: code review of every route handler, server action, auth path and page that serializes
-data to the browser, then automated checks against a local throwaway database (no production
-access was used or needed). Finding IDs match [BUG_REPORT.md](BUG_REPORT.md).
+data to the browser, then automated checks against a local throwaway database. Later the same
+day: a read-only check of the database in `.env` (counts and schema only), a scan of git history for
+the secrets in `.env` (matches reported, values never printed), and one `GET /api/health` on
+production. Finding IDs match [BUG_REPORT.md](BUG_REPORT.md).
 
 ## Risk summary
 
@@ -16,7 +18,7 @@ access was used or needed). Finding IDs match [BUG_REPORT.md](BUG_REPORT.md).
 | Money integrity (client-trusted amounts) | High (H1, H2) | Fixed, tested | Low |
 | Payment webhook | Medium (H8, M1) | Fixed, tested | Low — event ordering limitation (see below) |
 | Multi-tenant isolation | Medium (by convention only) | Spot-checked; cross-tenant ids refused in tests | **Medium** — no database row-level security |
-| Secrets hygiene | Medium (M9 credentials in README; cron secret in URL) | Removed from tree; header-only cron auth | **High until rotated** — the credentials are still in git history |
+| Secrets hygiene | **Critical** — the repository is **public** (confirmed 2026-12-23) and its history contains the Neon database password (owner role) and app login credentials (M9) | Removed from the tree; header-only cron auth | **Critical until rotated** — removing a file does not remove it from history. See S1 |
 | Rate limiting | Medium | Unchanged | Medium — per-instance memory limiter |
 
 ## Findings and remediation
@@ -38,6 +40,9 @@ access was used or needed). Finding IDs match [BUG_REPORT.md](BUG_REPORT.md).
 | L1 | Crypto / secrets | Non-constant-time compares; cron secret accepted in the URL (lands in logs) | Fixed: `timingSafeEqual`; header-only cron auth |
 | L2 | Auth | Case-sensitive staff email lookup | Fixed (exact match first, then a unique case-insensitive match) |
 | L10 | Ops | Seed scripts could run against production | Fixed: refuse when `NODE_ENV=production` unless explicitly allowed |
+| S1 | Secrets | Public repository; an old commit hard-coded a full database connection string (owner role, password) in source. It remains in history | **Open — rotate the password now** (Neon → Roles → reset), on every branch/project that shares the role; prefer a least-privilege role for the app |
+| S2 | Secrets | Local `.env`: `NEXTAUTH_SECRET` is the public placeholder from the old `.env.example`; `JWT_SECRET` matches the placeholder pattern; `CRON_SECRET` missing. The app refuses to boot in production with these, so this matters only if `SKIP_ENV_VALIDATION=1` is set somewhere | Open — generate real values per environment; confirm Vercel doesn't set `SKIP_ENV_VALIDATION` |
+| H12 | AuthZ / billing | `markInvoiceAsPaid` (superadmin) | Superadmin-only in the action and closed to others by `proxy.ts` (`/tenants`); now idempotent and audit-logged |
 | H1, H2 | Integrity | Server trusted client tax, product type and unbounded discount | Fixed: server recomputes from the catalog |
 | H8, M1 | Payments | Webhook read the amount from the wrong object; duplicate deliveries raced | Fixed: payment entity amount; advisory lock per subscription; our record's tenant is authoritative |
 
@@ -70,8 +75,9 @@ access was used or needed). Finding IDs match [BUG_REPORT.md](BUG_REPORT.md).
 
 ## Residual risks and recommendations (in priority order)
 
-1. **Rotate every credential that was ever in README** (git history keeps them). Consider
-   rewriting history only if the repository was ever public. *Needs an owner.*
+1. **Rotate the database password and every credential that was ever committed** (S1, M9). The
+   repository is public, so assume they are known. Then consider making the repository private;
+   rewriting history doesn't un-leak anything already cloned. *Needs an owner.*
 2. **Tenant isolation has no database backstop.** Every query must filter by `tenantId`. Options:
    PostgreSQL row-level security with a per-request tenant setting, or a lint rule / review
    checklist for Prisma calls. Recommended before onboarding many tenants.
@@ -88,4 +94,5 @@ access was used or needed). Finding IDs match [BUG_REPORT.md](BUG_REPORT.md).
    not security).
 
 Not verified (no access): production secret values and their rotation history, Neon role
-permissions, Vercel/hosting access control, Razorpay dashboard webhook configuration.
+permissions, Vercel/hosting access control, Razorpay dashboard webhook configuration. Production
+reports payments in simulation mode and email not configured (`/api/health`, 2026-12-23).

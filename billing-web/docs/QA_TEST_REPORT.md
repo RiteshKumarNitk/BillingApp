@@ -1,0 +1,135 @@
+# CafeOS (billing-web) — QA Test Report
+
+**Date:** 2026-12-23 · **Build under test:** working tree of branch `audit/production-readiness-2026-12`
+(production build, `next start`). Related: `BUG_REPORT.md` (what each test guards),
+`PERFORMANCE_REPORT.md` (load and query numbers), `PRODUCTION_READINESS.md` (what is still open).
+
+## Test environment — read this before trusting any number below
+
+| Item | Value |
+|---|---|
+| Database | Throwaway **local** PostgreSQL 17 container (`postgres:17-alpine`), all 12 migration folders applied (baseline + 11) |
+| App | `npm run build` then `next start` on `localhost:3217`, same machine |
+| Data | `scripts/loadtest/seed.cjs` at reduced scale + per-suite fixtures tagged `QA-…`, removed after each run |
+| Secrets | Random local values; Razorpay keys are fake (`rzp_test_localqa`), so **no call reached Razorpay** |
+| Not used | Staging, production, the Neon database in `.env` (only read, see below), real Razorpay, real SMTP, real Cloudinary |
+
+Everything that writes data ran against the local container only. Each script refuses to run when
+`DATABASE_URL` looks like Neon or production.
+
+## Results
+
+| Suite | Command | Checks | Result |
+|---|---|---|---|
+| TypeScript (app) | `npx tsc --noEmit` | — | **Pass**, 0 errors |
+| TypeScript (tests) | `npx tsc --noEmit -p tests` | — | **Pass** |
+| Production build | `npm run build` | 100 pages | **Pass**, 0 warnings |
+| ESLint | `npx eslint .` | — | **433 errors / 76 warnings** (baseline 446 / 77). No rule increased; 371 of the errors are pre-existing `no-explicit-any` (was 381) |
+| Unit tests | `npm test` | 30 | **30 / 30 pass** |
+| Regression (Checkpoint 2–6 fixes) | `node scripts/qa/regression.cjs` | 64 | **64 / 64 pass** |
+| Concurrency and isolation | `node scripts/loadtest/concurrency.cjs` | 13 | **13 / 13 pass** |
+| Tier-1 features (HTTP) | `node scripts/loadtest/features.cjs` | 41 | **41 / 41 pass** |
+| Server actions | `node scripts/loadtest/actions.cjs` | 17 | **17 / 17 pass** |
+| Orphaned-write burst | `LT_BURST=40 node scripts/loadtest/orphan-tx.cjs` | 1 | **Pass**: 40/40 sales returned 201, 40 in the DB, 0 orphans, 0 idle-in-transaction after 3 s |
+| Load (smoke) | `LT_STAGE_SECONDS=20 node scripts/loadtest/load.cjs` | — | 0.00 % errors; numbers in `PERFORMANCE_REPORT.md` |
+| Query plans | `node scripts/loadtest/explain.cjs` | 31 queries | all ≤ 11.2 ms on the local dataset |
+| Responsive UI | headless Chrome screenshots | 6 screens | see "UI checks" |
+
+All of the above were executed on 2026-12-23 against the final code (the build was redone after
+the last change, H12, and every suite re-run on it).
+
+### Unit tests (30)
+
+| File | Tests | Covers |
+|---|---|---|
+| `tests/unit/totals.test.ts` | 9 | Server-side bill totals: GST on the discounted value, discount clamped 0–100 %, loyalty after tax, paise rounding (H1, M3) |
+| `tests/unit/periods.test.ts` | 6 | Subscription period after a manual payment: lapsed trial, lapsed paid period, early payment during trial, PAST_DUE/UNPAID, CANCELLED/EXPIRED never revived; month/year arithmetic (H12) |
+| `tests/unit/imageUrl.test.ts` | 5 | Cloudinary thumbnail URLs (U6) |
+| `tests/unit/env.test.ts` | 4 | Production env validation |
+| `tests/unit/safeCompare.test.ts` | 3 | Constant-time secret comparison (L1) |
+| `tests/unit/logger.test.ts` | 3 | Structured logger redaction |
+
+### Regression suite (64) — by area
+
+`scripts/qa/regression.cjs` calls the real HTTP API or server action exactly as the browser or the
+staff app does, then checks the database.
+
+| Area | Checks | Examples |
+|---|---|---|
+| Staff app | 7 | C1: a cashier token can't create users or an owner-level user; H3 permission per route; H4 token refused after tenant suspension |
+| Billing | 9 | C2/H7 checkout and coupon rules; staff can't start checkout; **H12: lapsed trial → owner login 403 → Mark Paid → login 200; second click refused; owner can't call the action** |
+| Orders | 6 | H9 variant stock on completion; M6 delete rules |
+| Webhook | 6 | H8 amount from the payment entity; M1 duplicate deliveries processed once; signature required |
+| Products | 6 | H5 permissions; H10 save keeps variants and concurrent stock changes |
+| POS | 4 | H1 server-computed tax, discount clamp; H2 product type from catalog |
+| Dunning | 4 | C3: trial never suspended; overdue invoice suspended once after 3 reminders, then stops |
+| Customers | 3 | M5 revoked customer session; M7 customer session kept out of staff app |
+| Inventory | 3 | M10 validation, single transaction |
+| Exposure | 3 | H11 no password hashes on Team page; M13 Aadhaar URL not sent to staff; U10 billing page owner-only |
+| Permissions | 3 | M14 branding; team management |
+| Validation | 3 | Colour/font validation; password length; case-insensitive duplicate email |
+| Plans | 2 | M15 free plan doesn't lapse; H6 approval gives a trial |
+| Cron | 2 | L1 secret in URL refused; auto-refill in one statement, negative quantity skipped |
+| Auth, Errors, UI | 1 each | L2 email case; M12 readable action errors; U4 sidebar follows permissions |
+
+### Concurrency and isolation (13)
+
+| Scenario | Result |
+|---|---|
+| 10 concurrent retries of one POS checkout (same idempotency key) | 1 sale, stock −1 |
+| 10 concurrent sales of the last unit | 1 succeeds, 9 × 409 "Insufficient stock", final stock 0 |
+| 2 concurrent edits of one invoice | 200 + 409, stock moved once |
+| Guest submits one website order 8× | 1 order |
+| Kitchen "Complete" clicked 6× | 1 invoice, 1 payment |
+| Accept vs. Reject at the same time | one wins, other 409 |
+| Cross-tenant reads/writes (stats, order accept/delete, customer page, tenant API, transaction edit) | 403 / 404 / 401 as appropriate, no data from tenant B |
+| Revoked staff session | rejected within 29 s (30 s cache), fresh login works |
+
+### UI checks (headless Chrome, real build)
+
+| Screen | Viewport | What was confirmed |
+|---|---|---|
+| Cafe POS | 820 × 1180 (iPad portrait) | cart badges on cards, sticky "N items · ₹total" bar, sidebar filtered for a cashier |
+| Cafe POS | 390 (phone) | drawer navigation, adding the same item merges quantity |
+| Cafe POS | 1180 (laptop) | search across categories, full-height layout (U9) |
+| Generic POS (service business) | 820 × 1180 | sidebar collapsed behind the menu button; products left, cart + summary right; "Create Bill" visible; no page errors |
+| Base Units → delete | 1280 | in-app confirmation dialog (U1); only the most specific sidebar link highlighted |
+
+Not checked visually: every other page at every size, dark mode (not supported), print layouts
+(browser print preview), screen readers.
+
+### Read-only checks of the database in `.env`
+
+Run once on 2026-12-23 with a session forced `READ ONLY` (counts and schema only). Results are in
+`BUG_REPORT.md` → "Read-only check of the database in `.env`". Nothing was written, and no test
+suite ran against it.
+
+## Pending — not tested, and why
+
+| Item | Why | Needed to close it |
+|---|---|---|
+| Razorpay checkout, subscription webhooks, renewals (H8 against real payloads) | No Razorpay test keys | Razorpay **test-mode** keys + webhook secret on staging; one checkout, one renewal, one failed payment |
+| Emails (dunning, invoices, password reset) | No SMTP configured | SMTP credentials on staging; send one of each |
+| Cloudinary uploads | Not exercised end to end | Staging Cloudinary folder |
+| Load at production topology | Local machine, pool max 5 | In-region staging run (runbook §1, §8) |
+| `prisma migrate deploy` of the 3 new migrations on the `.env` database | Not approved | Approval; take a Neon branch first (runbook §3.2) |
+| Flutter staff/customer apps | Not in this repo's build | Run the apps against staging after deploying |
+| Browser matrix (Safari/iOS, Firefox) | Only headless Chrome available | Manual pass on a real iPad and Android phone |
+| Accessibility audit | Not done beyond dialog roles and focus | axe/Lighthouse pass |
+
+## How to re-run
+
+```bash
+# 1. Disposable database (never Neon / production)
+docker run -d --name cafeos-qa-pg -e POSTGRES_PASSWORD=… -e POSTGRES_DB=cafeos_qa -p 127.0.0.1:55432:5432 postgres:17-alpine
+# 2. Environment: copy .env.example to a QA file with DATABASE_URL pointing at that container,
+#    random NEXTAUTH_SECRET / JWT_SECRET / CRON_SECRET / RAZORPAY_WEBHOOK_SECRET, NEXTAUTH_URL=http://localhost:3217
+set -a; . ./qa.env; set +a
+npx prisma migrate deploy && node scripts/loadtest/seed.cjs
+npm run build && npx next start -p 3217 &
+BASE_URL=http://localhost:3217 node scripts/qa/regression.cjs
+BASE_URL=http://localhost:3217 node scripts/loadtest/concurrency.cjs
+BASE_URL=http://localhost:3217 node scripts/loadtest/features.cjs
+BASE_URL=http://localhost:3217 node scripts/loadtest/actions.cjs
+npm test
+```

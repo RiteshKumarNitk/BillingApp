@@ -15,6 +15,7 @@ import {
   cancelRazorpaySubscriptionsQuietly,
   hasUsedTrialOrPaid,
   newInvoiceNumber,
+  periodAfterManualPayment,
   supersedeOtherSubscriptions,
 } from "@/lib/billing/subscriptionLifecycle";
 
@@ -402,41 +403,69 @@ export async function validateCouponByPlanName(code: string, planName: string) {
   };
 }
 
-export async function markInvoiceAsPaid(invoiceId: string, paymentMethod: string = 'Manual Transfer') {
+// Superadmin records a payment received outside Razorpay. Returns its errors (M12) and, H12,
+// restores access: see periodAfterManualPayment for how the subscription's period moves.
+export async function markInvoiceAsPaid(invoiceId: string) {
+  return runAction("billing.mark_invoice_paid", () => markInvoiceAsPaidImpl(invoiceId));
+}
+
+async function markInvoiceAsPaidImpl(invoiceId: string): Promise<{ reactivated: boolean; endDate: Date | null }> {
   await requireSuperAdmin();
 
   const invoice = await prisma.invoice.findUnique({
     where: { id: invoiceId },
-    include: { 
-      subscription: true,
-      tenant: true
-    }
+    include: {
+      subscription: { include: { plan: { select: { interval: true } } } },
+      tenant: { select: { id: true, name: true, email: true } },
+    },
   });
 
   if (!invoice) throw new UserError("Invoice not found");
   if (invoice.status === 'PAID') throw new UserError("Invoice is already paid");
 
-  await prisma.$transaction(async (tx) => {
-    // 1. Mark invoice as paid
-    await tx.invoice.update({
-      where: { id: invoiceId },
-      data: {
-        status: 'PAID',
-        paidAt: new Date(),
-        // We can optionally store payment method if there was a field, but for now we just mark status
-      }
+  const now = new Date();
+  const outcome = await prisma.$transaction(async (tx) => {
+    // Conditional on the status still being unpaid, so a double click (or two superadmins) can't
+    // settle it twice and extend the period twice.
+    const settled = await tx.invoice.updateMany({
+      where: { id: invoiceId, status: { not: 'PAID' } },
+      data: { status: 'PAID', paidAt: now, nextRetryDate: null },
     });
+    if (settled.count === 0) throw new UserError("Invoice is already paid");
 
-    // 2. If it is linked to an UNPAID or PAST_DUE subscription, mark it ACTIVE
-    if (invoice.subscriptionId && ['UNPAID', 'PAST_DUE', 'PENDING'].includes(invoice.subscription?.status || '')) {
-      await tx.tenantSubscription.update({
-        where: { id: invoice.subscriptionId },
-        data: { status: 'ACTIVE' }
-      });
-    }
+    const sub = invoice.subscription;
+    const next = sub ? periodAfterManualPayment(sub, sub.plan.interval, now) : null;
+    if (!sub || !next) return { reactivated: false, endDate: null };
+
+    // A payment for an older subscription must not take over from a newer one that is live.
+    const otherLive = await tx.tenantSubscription.count({
+      where: {
+        tenantId: invoice.tenantId,
+        id: { not: sub.id },
+        status: { in: ['ACTIVE', 'TRIAL', 'PAST_DUE'] },
+        createdAt: { gt: sub.createdAt },
+        endDate: { gte: now },
+      },
+    });
+    if (otherLive > 0) return { reactivated: false, endDate: null };
+
+    await tx.tenantSubscription.update({
+      where: { id: sub.id },
+      data: { status: next.status, startDate: next.startDate, endDate: next.endDate },
+    });
+    await tx.auditLog.create({
+      data: {
+        tenantId: invoice.tenantId,
+        action: 'INVOICE_MARKED_PAID',
+        details: `Invoice ${invoice.invoiceNumber} marked paid by a superadmin; subscription ${sub.id} ${sub.status} → ACTIVE until ${next.endDate.toISOString().slice(0, 10)}.`,
+      },
+    });
+    return { reactivated: true, endDate: next.endDate };
   });
 
-  // Send Email Notification
+  if (outcome.reactivated) clearSessionStateCache();
+
+  // sendEmail logs and swallows its own failures; the payment is recorded either way.
   if (invoice.tenant.email) {
     await sendEmail({
       to: invoice.tenant.email,
@@ -446,7 +475,8 @@ export async function markInvoiceAsPaid(invoiceId: string, paymentMethod: string
   }
 
   revalidatePath('/tenants');
-  return true;
+  revalidatePath(`/tenants/${invoice.tenantId}`);
+  return outcome;
 }
 
 // Super Admin actions for managing plans

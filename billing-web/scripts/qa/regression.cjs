@@ -490,6 +490,37 @@ const cron = (path, secret = CRON_SECRET) =>
     check('Cron', 'Auto-refill resets stock in one statement; a negative refill quantity is skipped', run.status === 200 && run.json?.refilled >= 1 && stockOf(refillId) === 25 && stockOf(negId) === 4, `status=${run.status} refilled=${run.json?.refilled} stock=${stockOf(refillId)}/${stockOf(negId)}`);
   }
 
+  // ---------------------------------------------------------------- M. manual payment restores access (H12)
+  // Shape seen on the real database 2026-12-23: a trial that ended weeks ago with the PENDING
+  // invoice created at signup. Marking that invoice paid must let the owner log in again.
+  if (actionIds.markInvoiceAsPaid) {
+    const R = await mkTenant('QA-REG-RENEW');
+    const lapsed = await mkSub(R, paidPlan, 'TRIAL', { endDays: -60, trial: true });
+    await mkUser(R, 'qa-reg-renew@qa.invalid');
+    const inv = (await one(`insert into "Invoice"(id,"tenantId","subscriptionId","invoiceNumber",amount,"discountAmount","netAmount",currency,status,"createdAt","updatedAt")
+      values ($1,$2,$3,$4,999,0,999,'INR','PENDING',now() - interval '150 days',now()) returning id`, [uuid(), R, lapsed, `QA-REG-${uuid().slice(0, 8)}`])).id;
+    const loginBefore = await client().mobileLogin('qa-reg-renew@qa.invalid');
+
+    const byOwner = await owner.action(`/tenants/${R}`, 'markInvoiceAsPaid', inv);
+    const byOwner2 = await owner.action('/settings/billing', 'markInvoiceAsPaid', inv);
+    const stillPending = (await one(`select status from "Invoice" where id=$1`, [inv])).status === 'PENDING';
+    // Next runs this action only from /tenants/[id], which proxy.ts closes to non-superadmins, so the
+    // owner is stopped before the action runs (requireSuperAdmin inside it is the second layer).
+    check('Billing', 'An owner calling the superadmin "mark paid" action is refused; invoice unchanged', !byOwner.ok && !byOwner2.ok && stillPending, `owner=${byOwner.status}/${byOwner2.status} ${byOwner2.error || ''} invoice=${stillPending ? 'PENDING' : 'CHANGED'}`);
+
+    const sys = await mkTenant('QA-REG-SYS2');
+    await mkUser(sys, 'qa-reg-super2@qa.invalid', 'SUPERADMIN');
+    const sa = client();
+    await sa.webLogin('qa-reg-super2@qa.invalid');
+    const paid = await sa.action(`/tenants/${R}`, 'markInvoiceAsPaid', inv);
+    const again = await sa.action(`/tenants/${R}`, 'markInvoiceAsPaid', inv);
+    const s = await one(`select status, ("endDate" > now() + interval '25 days') extended, ("endDate" < now() + interval '40 days') onePeriod from "TenantSubscription" where id=$1`, [lapsed]);
+    const loginAfter = await client().mobileLogin('qa-reg-renew@qa.invalid');
+    check('Billing', 'H12: paying a lapsed trial\'s invoice restores access for one period', paid.ok && s.status === 'ACTIVE' && s.extended && s.oneperiod && loginBefore.status !== 200 && loginAfter.status === 200,
+      `before=${loginBefore.status} paid=${paid.ok} sub=${s.status} extended=${s.extended}/${s.oneperiod} after=${loginAfter.status}`);
+    check('Billing', 'Marking the same invoice paid twice is refused (no double extension)', !again.ok && /already paid/i.test(again.error || ''), again.error);
+  }
+
   await cleanup(db);
   await db.end();
 
