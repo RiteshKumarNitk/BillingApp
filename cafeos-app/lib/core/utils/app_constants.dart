@@ -27,8 +27,8 @@ class AppConstants {
 
   /// Support contact, the same as on the website's policy and contact pages
   /// (billing-web/lib/legal/site.ts) and the Play Store listing.
-  static const String supportEmail = 'riteshkumar.nitk21@gmail.com';
-  static const String supportPhoneDisplay = '+91 89468 87702';
+  static const String supportEmail = 'info@innovatex-technology.com';
+  static const String supportPhoneDisplay = '+91 96643 61738';
   static Uri get supportEmailUri => Uri(scheme: 'mailto', path: supportEmail, query: 'subject=CafeOS app support');
   static Uri get supportPhoneUri => Uri(scheme: 'tel', path: supportPhoneDisplay.replaceAll(RegExp(r'[^\d+]'), ''));
 

@@ -37,7 +37,11 @@ production on the next deploy while email isn't configured (see `billing-web/doc
 `billing-web/lib/legal/site.ts` and shown in the footer and the app's Help & Support; app icon
 made for Android (adaptive + themed), iOS, web and the Play Store.
 
-**Still open (owner: you):** business address; upload key; Windows Developer Mode for building;
+**Second follow-up the same day:** contact details switched to the InnovateX Technology office in
+Jaipur (info@ and sales@innovatex-technology.com, +91 96643 61738, Kartarpura Rd address); the
+personal email and phone were removed. Operator stays Ritesh Kumar; terms now name the Jaipur courts.
+
+**Still open (owner: you):** check the site's name and address match your Razorpay KYC; upload key; Windows Developer Mode for building;
 Play Console forms (answers in `cafeos-app/docs/RELEASE.md`); feature graphic; have the policy
 wording reviewed by a lawyer; the earlier urgent items (database password, production migrations)
 still stand.

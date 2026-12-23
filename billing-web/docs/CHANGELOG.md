@@ -3,6 +3,18 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
+## 2026-12-23 — Office contact details and address (on `main`)
+
+### Changed
+- Published contact details switched to the office the owner chose (InnovateX Technology, Jaipur):
+  info@innovatex-technology.com, +91 96643 61738, address 18-19-A Pawan General Store, Kartarpura Rd,
+  Jaipur, Rajasthan 302006. sales@innovatex-technology.com is shown on the contact page only. The
+  personal email and phone were removed from the site and the app. The operator and Grievance
+  Officer stay Ritesh Kumar, to match the Google Play developer account.
+- Terms: disputes go to the courts at Jaipur (was "the competent courts in India").
+- With the address set, `missingLegalDetails()` is empty and the `startup.legal_details_missing`
+  warning no longer fires.
+
 ## 2026-12-23 — Contact details and app icon (on `main`)
 
 ### Changed

@@ -5,6 +5,7 @@ import { LEGAL_DETAILS, missingLegalDetails, operatorLine, telHref, type LegalDe
 const EMPTY: LegalDetails = {
   entityName: null,
   supportEmail: null,
+  salesEmail: null,
   supportPhone: null,
   address: null,
   grievanceOfficer: null,
@@ -16,6 +17,8 @@ test("the published contact details are set (Google Play and Razorpay check them
   assert.ok(LEGAL_DETAILS.supportPhone);
   assert.ok(LEGAL_DETAILS.entityName);
   assert.ok(LEGAL_DETAILS.grievanceOfficer);
+  assert.ok(LEGAL_DETAILS.address);
+  assert.deepEqual(missingLegalDetails(), []);
   assert.equal(operatorLine(), `CafeOS, operated by ${LEGAL_DETAILS.entityName}`);
 });
 
@@ -26,6 +29,6 @@ test("empty details are reported as missing and never replaced with invented val
 });
 
 test("phone links dial the digits only", () => {
-  assert.equal(telHref("+91 89468 87702"), "tel:+918946887702");
+  assert.equal(telHref("+91 96643 61738"), "tel:+919664361738");
   assert.equal(telHref("(0141) 222-3344"), "tel:01412223344");
 });

@@ -133,7 +133,7 @@ to object storage). Rollback procedure: runbook §7.
 - [ ] Log drain + alerts + uptime check
 - [ ] In-region staging load test at expected peak (runbook §8)
 - [ ] Flutter apps tested against staging
-- [x] Business contact details on the policy and contact pages (`lib/legal/site.ts`: name, email, phone, grievance officer)
-- [ ] Business address added to `lib/legal/site.ts` (Razorpay asks for it; start-up logs `startup.legal_details_missing` until then)
+- [x] Business contact details on the policy and contact pages (`lib/legal/site.ts`: name, email, phone, address, grievance officer)
+- [ ] The name and address on the site match the Razorpay account's KYC (`lib/legal/site.ts`)
 - [ ] Policy wording reviewed by someone qualified in Indian law (DPDP Act 2023, IT Rules 2011, Consumer Protection (E-Commerce) Rules 2020)
-- [ ] Mobile app: real launcher icon, upload key, Play Console App content and Data safety (`cafeos-app/docs/RELEASE.md`)
+- [ ] Mobile app: upload key, Play Console App content and Data safety (`cafeos-app/docs/RELEASE.md`); launcher icon done

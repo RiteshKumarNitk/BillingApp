@@ -4,12 +4,19 @@ import { getLegalDetails, PRODUCT_NAME, telHref } from "@/lib/legal/site";
 
 // The business's contact details (lib/legal/site.ts). Empty values are left out; the contact form
 // link is always there, so the block is never empty.
-export default function ContactDetails({ showGrievanceOfficer = true }: { showGrievanceOfficer?: boolean }) {
+export default function ContactDetails({
+  showGrievanceOfficer = true,
+  showSalesEmail = false,
+}: {
+  showGrievanceOfficer?: boolean;
+  showSalesEmail?: boolean;
+}) {
   const d = getLegalDetails();
   const rows: { icon: typeof Mail; label: string; value: ReactNode }[] = [];
 
   rows.push({ icon: Building2, label: "Business", value: d.entityName ? `${d.entityName} (${PRODUCT_NAME})` : PRODUCT_NAME });
   if (d.supportEmail) rows.push({ icon: Mail, label: "Email", value: <a href={`mailto:${d.supportEmail}`}>{d.supportEmail}</a> });
+  if (showSalesEmail && d.salesEmail) rows.push({ icon: Mail, label: "Sales", value: <a href={`mailto:${d.salesEmail}`}>{d.salesEmail}</a> });
   if (d.supportPhone) rows.push({ icon: Phone, label: "Phone", value: <a href={telHref(d.supportPhone)}>{d.supportPhone}</a> });
   if (d.address) rows.push({ icon: MapPin, label: "Address", value: d.address });
   if (showGrievanceOfficer && d.grievanceOfficer) {

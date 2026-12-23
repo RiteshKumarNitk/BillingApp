@@ -27,7 +27,7 @@ export default function ContactPage() {
           <ContactForm />
           <aside aria-label="Contact details" className="space-y-4">
             <h2 className="text-lg font-bold text-gray-900">Reach us directly</h2>
-            <ContactDetails />
+            <ContactDetails showSalesEmail />
             <p className="text-sm text-gray-500">
               Questions about an order you placed with a cafe? Contact the cafe first; we&apos;re happy to help if
               it can&apos;t be resolved.

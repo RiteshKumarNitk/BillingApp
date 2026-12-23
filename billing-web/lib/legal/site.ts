@@ -3,6 +3,10 @@
 // contact details. Set by the owner on 23 Dec 2026, kept here as plain constants so the server
 // pages and the client-rendered footer always show the same values. To change them, edit this file
 // and deploy. A value left as null is simply not shown.
+//
+// The operator named here must stay the name on the Google Play developer account and the Razorpay
+// account: Play requires the privacy policy to name the developer shown on the store listing. The
+// email, phone and address are the office contact the owner chose (InnovateX Technology, Jaipur).
 
 // Change this whenever the wording of a policy changes in a way users should know about.
 export const LEGAL_LAST_UPDATED = "23 December 2026";
@@ -13,6 +17,8 @@ export interface LegalDetails {
   /** Person or registered business that operates CafeOS. */
   entityName: string | null;
   supportEmail: string | null;
+  /** Sales enquiries; shown on the contact page only. */
+  salesEmail: string | null;
   /** Shown as written; links dial it with spaces removed. */
   supportPhone: string | null;
   /** Business address, one line or several separated by commas. Razorpay requires one. */
@@ -25,11 +31,12 @@ export interface LegalDetails {
 
 export const LEGAL_DETAILS: LegalDetails = {
   entityName: "Ritesh Kumar",
-  supportEmail: "riteshkumar.nitk21@gmail.com",
-  supportPhone: "+91 89468 87702",
-  address: null, // TODO(owner): add the business address; Razorpay's website review asks for it.
+  supportEmail: "info@innovatex-technology.com",
+  salesEmail: "sales@innovatex-technology.com",
+  supportPhone: "+91 96643 61738",
+  address: "18-19-A Pawan General Store, Kartarpura Rd, Jaipur, Rajasthan 302006, India",
   grievanceOfficer: "Ritesh Kumar",
-  jurisdictionCity: null,
+  jurisdictionCity: "Jaipur",
 };
 
 export function getLegalDetails(): LegalDetails {
@@ -41,7 +48,7 @@ export function operatorLine(details: LegalDetails = LEGAL_DETAILS): string {
   return details.entityName ? `${PRODUCT_NAME}, operated by ${details.entityName}` : PRODUCT_NAME;
 }
 
-/** tel: link target for a phone number as written ("+91 89468 87702" -> "tel:+918946887702"). */
+/** tel: link target for a phone number as written ("+91 96643 61738" -> "tel:+919664361738"). */
 export function telHref(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, "")}`;
 }

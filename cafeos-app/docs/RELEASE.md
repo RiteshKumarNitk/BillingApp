@@ -55,7 +55,8 @@ keeps the key that signs what users download, and the key above is only your upl
       change the design, edit `branding/generate-icons.cjs` and run it as its header says; it rewrites
       every Android, iOS and web icon.
 - [x] **Contact details on the website.** Done in `billing-web/lib/legal/site.ts` (name, email,
-      phone, grievance officer). Still missing: a **business address** (Razorpay asks for one).
+      phone, address, grievance officer). The privacy policy names **Ritesh Kumar** as the operator:
+      the Play developer account must be in the same name.
 - [ ] **Windows Developer Mode** on the build PC (Settings → System → For developers). This
       Flutter version needs it to build an app with plugins.
 - [ ] **Upload key** created and backed up (section 1).
@@ -109,8 +110,9 @@ something new, such as push notifications or crash reporting.
 - App name: CafeOS (the name under the icon is already "CafeOS").
 - Short description (80 characters max) and full description.
 - At least 2 phone screenshots; a feature graphic 1024×500.
-- Contact email (shown publicly on Play): riteshkumar.nitk21@gmail.com, the same as the website and
-  the app's Settings → Help & Support. Phone (optional on Play): +91 89468 87702.
+- Contact email (shown publicly on Play): info@innovatex-technology.com, the same as the website and
+  the app's Settings → Help & Support. Phone (optional on Play): +91 96643 61738. Play sends a
+  verification code to this address, and users' deletion requests arrive there.
 - Feature graphic 1024×500: not made yet.
 - Application ID `com.cafeos.cafeos_app` can never change once published. Change it now if you want a
   different one (`android/app/build.gradle.kts`, `namespace` and `applicationId`).
