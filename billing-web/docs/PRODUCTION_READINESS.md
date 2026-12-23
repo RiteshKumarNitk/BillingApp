@@ -41,6 +41,7 @@ in production when they're missing or look like placeholders.
 | `CLOUDINARY_*` | for uploads | set | configured |
 | `FIREBASE_*` | for push | missing | not configured |
 | `NEXT_PUBLIC_SITE_URL`, `MOBILE_API_CORS_ORIGIN` | recommended | missing | not visible |
+| `LEGAL_ENTITY_NAME`, `SUPPORT_EMAIL`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS`, `GRIEVANCE_OFFICER_NAME` (optional `LEGAL_JURISDICTION_CITY`) | **for Google Play and Razorpay review** | missing | not set yet. Until they are, the policy and contact pages show no email, phone or address, and start-up logs `startup.legal_details_missing`. The pages are static: redeploy after setting them |
 | `DB_POOL_MAX`, `DB_*_TIMEOUT_MS` | optional | defaults | keep `DB_TX_MAX_WAIT_MS` > `DB_CONNECT_TIMEOUT_MS` |
 | `SIGNUP_TRIAL_DAYS`, `RETENTION_*` | optional | defaults (90; retention ≥ 30) | |
 
@@ -72,9 +73,14 @@ comments: `.env.example`.
 | `/api/cron/retention` | delete old visits / read notifications | **not scheduled** |
 
 Requests must send `Authorization: Bearer $CRON_SECRET`. The `?secret=` query form was removed in
-this release (it leaked the secret into logs). `main` has no `vercel.json`; the unmerged branch
-`ci-cron-and-release-basics` has one (a single `/api/cron/daily` route that this release doesn't
-contain) — reconcile when merging.
+this release (it leaked the secret into logs). `main` has no `vercel.json`. The unmerged branch
+`ci-cron-and-release-basics` has one, plus a single `/api/cron/daily` route that runs all three
+jobs. It was deliberately **not** merged on 2026-12-23: production must already have `CRON_SECRET`
+(start-up refuses to boot without it, and production is up), so merging it would start the jobs
+in production on the next deploy, including dunning, while email is not configured (tenants would
+be moved to UNPAID without being told). Order: configure SMTP, decide to start the jobs, then
+bring over `vercel.json` and `app/api/cron/daily/route.ts` from that branch. Production already
+runs in `sin1` (Singapore, next to Neon), so the branch's `regions` setting changes nothing.
 
 ## 5. Monitoring and logging (runbook §6)
 
@@ -128,3 +134,6 @@ to object storage). Rollback procedure: runbook §7.
 - [ ] Log drain + alerts + uptime check
 - [ ] In-region staging load test at expected peak (runbook §8)
 - [ ] Flutter apps tested against staging
+- [ ] Business details (`LEGAL_*`, `SUPPORT_*`, `BUSINESS_ADDRESS`, `GRIEVANCE_OFFICER_NAME`) set in Vercel and redeployed; `/privacy`, `/contact` and `/refund-policy` show them
+- [ ] Policy wording reviewed by someone qualified in Indian law (DPDP Act 2023, IT Rules 2011, Consumer Protection (E-Commerce) Rules 2020)
+- [ ] Mobile app: real launcher icon, upload key, Play Console App content and Data safety (`cafeos-app/docs/RELEASE.md`)

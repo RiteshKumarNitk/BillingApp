@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import {
   User, Mail, Phone, Lock, Save, Loader2, Star, Calendar, ShoppingBag, Eye, EyeOff
 } from "lucide-react";
+import DeleteAccountSection from "./DeleteAccountSection";
 
 interface Profile {
   id: string;
@@ -52,7 +53,7 @@ export default function CustomerProfileClient() {
     setSuccess(false);
 
     try {
-      const body: any = { name, phone };
+      const body: { name: string; phone: string; currentPassword?: string; newPassword?: string } = { name, phone };
       if (newPassword) {
         if (!currentPassword) {
           setError("Current password is required to set a new password");
@@ -279,6 +280,8 @@ export default function CustomerProfileClient() {
           )}
         </button>
       </form>
+
+      <DeleteAccountSection />
 
       <div className="h-4" />
     </div>

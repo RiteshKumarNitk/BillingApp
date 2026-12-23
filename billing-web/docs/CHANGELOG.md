@@ -3,7 +3,37 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
-## 2026-12-23 — Audit round 2 (branch `audit/production-readiness-2026-12`, not yet on `main`)
+## 2026-12-23 — Google Play and Razorpay readiness (on `main`)
+
+### Added
+- **Customer account deletion** (Google Play requires it for apps with sign-up): `DELETE
+  /api/mobile/customer/profile` (app) and `DELETE /api/customer/profile` (website), both through
+  `lib/customerAccountDeletion.ts`. The password is checked again (wrong password = 400, so the
+  app doesn't sign out; 5 tries per 15 minutes). Deletes the account, saved addresses, favourite
+  cafes and notifications; orders and each cafe's own customer record stay with the cafe, unlinked.
+  Open web sessions end at once. Website: "Delete account" on My Profile. App: Settings → Delete
+  account.
+- **Policy pages:** new `/refund-policy`, `/shipping-policy` and `/delete-account`; `/privacy`,
+  `/terms` and `/cookie-policy` rewritten to match what the code does (app permissions, third-party
+  providers, retention periods, Indian law: DPDP Act, grievance officer). Shared layout
+  `components/legal/LegalPage.tsx` with a fixed "Last updated" date (it used to show today's date
+  on every visit).
+- **Business details from env** (`lib/legal/site.ts`): `LEGAL_ENTITY_NAME`, `SUPPORT_EMAIL`,
+  `SUPPORT_PHONE`, `BUSINESS_ADDRESS`, `GRIEVANCE_OFFICER_NAME`, `LEGAL_JURISDICTION_CITY`. Shown on
+  the policy and contact pages; nothing is shown for an unset value. Production start-up logs
+  `startup.legal_details_missing` until they are set.
+- Contact page shows the contact details next to the form; both sign-up pages say that signing up
+  means accepting the terms and privacy policy, with links.
+- App: Privacy Policy and Terms of Service links in Settings and on the sign-up screen.
+- App: release signing from `android/key.properties`, app name "CafeOS" on Android and iOS, and
+  `cafeos-app/docs/RELEASE.md` with the Play Console answers (Data safety, permissions, URLs).
+  Taken from branch `ci-cron-and-release-basics`.
+- Regression checks: account deletion (5) and public policy pages (2).
+
+### Removed
+- Footer social icons that linked to `#`.
+
+## 2026-12-23 — Audit round 2 (branch `audit/production-readiness-2026-12`, merged to `main`)
 
 ### Fixed
 - **H12 — "Mark Paid" now restores access.** Recording a payment received outside Razorpay

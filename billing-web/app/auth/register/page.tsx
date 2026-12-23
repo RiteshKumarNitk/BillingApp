@@ -50,8 +50,8 @@ export default function RegisterPage() {
 
       setSuccess('Registration successful! Your account is pending admin approval. Redirecting to login...');
       setTimeout(() => router.push('/auth/login'), 1500);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred during registration');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'An error occurred during registration');
     } finally {
       setLoading(false);
     }
@@ -219,6 +219,12 @@ export default function RegisterPage() {
                     </svg>
                   ) : 'Create Account'}
                 </button>
+                <p className="text-center text-xs text-gray-500">
+                  By creating an account you agree to our{' '}
+                  <Link href="/terms" target="_blank" className="font-medium text-indigo-600 hover:text-indigo-500">Terms of Service</Link>,{' '}
+                  <Link href="/refund-policy" target="_blank" className="font-medium text-indigo-600 hover:text-indigo-500">Refund Policy</Link> and{' '}
+                  <Link href="/privacy" target="_blank" className="font-medium text-indigo-600 hover:text-indigo-500">Privacy Policy</Link>.
+                </p>
               </form>
 
               <div className="mt-5 text-center">

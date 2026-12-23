@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, clearCustomerSessionCache } from "@/lib/auth/nextauth";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { deleteCustomerAccount } from "@/lib/customerAccountDeletion";
 
 // GET: Get customer profile
 export async function GET() {
@@ -117,6 +118,24 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ profile: updated, passwordChanged });
   } catch (error) {
     console.error("Error updating profile:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
+
+// DELETE: permanently deletes the signed-in customer's account from the website (the web half of
+// Google Play's account-deletion rule; the app uses /api/mobile/customer/profile). Body: { password }.
+export async function DELETE(request: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id || session.user.role !== "CUSTOMER") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const body = await request.json().catch(() => null);
+    const result = await deleteCustomerAccount(session.user.id, body?.password);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting customer account:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

@@ -19,6 +19,10 @@ abstract class AuthRepository {
 
   Future<Either<Failure, Unit>> forgotPassword(String email);
 
+  /// Permanently deletes the account after the server checks [password], then clears the local
+  /// session. On failure the account and the local session are left untouched.
+  Future<Either<Failure, Unit>> deleteAccount(String password);
+
   Future<Either<Failure, Unit>> resetPassword({required String email, required String code, required String newPassword});
 
   /// Updates name/phone, and optionally the account password (requires currentPassword when

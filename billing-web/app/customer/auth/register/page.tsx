@@ -133,6 +133,12 @@ export default function CustomerRegisterPage() {
                 </>
               )}
             </button>
+            <p className="text-center text-xs text-gray-500">
+              By creating an account you agree to our{" "}
+              <Link href="/terms" target="_blank" className="font-semibold text-[#2D2D2D] underline underline-offset-2">Terms of Service</Link>{" "}
+              and{" "}
+              <Link href="/privacy" target="_blank" className="font-semibold text-[#2D2D2D] underline underline-offset-2">Privacy Policy</Link>.
+            </p>
           </form>
 
           <div className="mt-5 text-center">

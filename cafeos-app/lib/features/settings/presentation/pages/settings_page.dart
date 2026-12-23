@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/storage/local_storage_service.dart';
 import '../../../../core/theme/theme_mode_controller.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_constants.dart';
+import '../../../../shared/utils/launch_external_url.dart';
 import '../../../authentication/presentation/cubit/auth_cubit.dart';
 import '../../../authentication/presentation/cubit/auth_state.dart';
 
@@ -79,16 +81,54 @@ class _SettingsPageState extends State<SettingsPage> {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: theme.colorScheme.outline),
               ),
-              child: ListTile(
-                leading: const Icon(Icons.logout_rounded),
-                title: const Text('Log Out'),
-                onTap: () {
-                  context.read<AuthCubit>().logout();
-                  context.go('/home');
-                },
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.logout_rounded),
+                    title: const Text('Log Out'),
+                    onTap: () {
+                      context.read<AuthCubit>().logout();
+                      context.go('/home');
+                    },
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.delete_forever_outlined, color: AppColors.error),
+                    title: const Text('Delete account', style: TextStyle(color: AppColors.error)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push('/settings/delete-account'),
+                  ),
+                ],
               ),
             ),
           ],
+          const SizedBox(height: 28),
+          Text('Legal', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: theme.colorScheme.outline),
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.privacy_tip_outlined),
+                  title: const Text('Privacy Policy'),
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  onTap: () => launchExternalUrl(context, AppConstants.privacyPolicyUri),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: const Text('Terms of Service'),
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  onTap: () => launchExternalUrl(context, AppConstants.termsUri),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 28),
           Text('About', style: theme.textTheme.titleMedium),
           const SizedBox(height: 10),

@@ -17,7 +17,7 @@ export async function proxy(request: NextRequest) {
   const MARKETING_PAGES = [
     '/', '/features', '/pricing', '/website-themes', '/qr-ordering', '/pos',
     '/kitchen-display', '/online-ordering', '/about', '/contact', '/faq',
-    '/privacy', '/terms', '/cookie-policy',
+    '/privacy', '/terms', '/cookie-policy', '/refund-policy', '/shipping-policy', '/delete-account',
   ];
 
   // Allow access to auth routes, API routes, customer routes, public tenant websites, and public

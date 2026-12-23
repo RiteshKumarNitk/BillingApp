@@ -7,6 +7,42 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-23 — Branch check, Google Play and Razorpay readiness
+
+**Scope:** make sure no work is stranded on another branch, move to `main`, and add what the
+website and app need for a Google Play listing (and Razorpay's website review).
+
+**Branches:** `POS` and `production-hardening-and-tier1` are fully contained in `main`.
+`audit/production-readiness-2026-12` was fast-forwarded into `main`. `ci-cron-and-release-basics`
+has 3 commits not on `main`: its server-action error handling is superseded by `main`'s newer
+`runAction`/`unwrapAction`; its Android release signing, "CafeOS" app name and release guide were
+brought over. Its CI workflow and nightly cron (`vercel.json`, `/api/cron/daily`) were left there
+on purpose: CI couldn't be verified here, and the cron would start dunning and data retention in
+production on the next deploy while email isn't configured (see `billing-web/docs/PRODUCTION_READINESS.md` §4).
+
+**Findings (all fixed):**
+- No way for a customer to delete their account; Google Play requires it in the app and on the web.
+  Added for both, with a password check, and tested end to end.
+- Policy pages were thin and didn't mention the mobile app, its permissions, the providers used,
+  retention, or Indian-law items (grievance officer, DPDP Act). Privacy, terms and cookie pages
+  rewritten from the code; refund, shipping and account-deletion pages added.
+- "Last updated" on every policy page showed the visitor's current date.
+- No contact details anywhere on the site (only a form). Now shown from env settings; nothing is
+  invented when a value isn't set.
+- Footer social icons linked to `#`. Removed.
+- Sign-up pages didn't mention the terms. Added, in the app too.
+- App name showed as "cafeos_app" on Android.
+
+**Still open (owner: you):** set the business details in Vercel (`LEGAL_ENTITY_NAME`,
+`SUPPORT_EMAIL`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS`, `GRIEVANCE_OFFICER_NAME`); real app icon; upload
+key; Play Console forms (answers in `cafeos-app/docs/RELEASE.md`); have the policy wording reviewed
+by a lawyer; the earlier urgent items (database password, production migrations) still stand.
+
+**Tests:** see `billing-web/docs/QA_TEST_REPORT.md` ("Re-run for the Google Play change"): 71/71
+regression, 32/32 unit, build and type check clean, Flutter analyzer clean.
+
+---
+
 ## 2026-12-23 — Full audit, Checkpoints 2–6 (fixes, UI, performance, QA, readiness)
 
 **Scope:** fixes for all Critical/High/Medium findings of Checkpoint 1 plus 15 found while fixing

@@ -17,6 +17,14 @@ class AppConstants {
   /// app calls it directly rather than duplicating it under the mobile-customer prefix.
   static String get websiteApiBaseUrl => apiBaseUrl.replaceFirst(RegExp(r'/api/mobile$'), '/api/website');
 
+  /// The public CafeOS website, derived the same way, so a build pointed at another backend links
+  /// to that backend's own policy pages. Google Play requires the privacy policy and the
+  /// account-deletion page to be reachable from inside the app.
+  static String get websiteBaseUrl => apiBaseUrl.replaceFirst(RegExp(r'/api/mobile$'), '');
+  static Uri get privacyPolicyUri => Uri.parse('$websiteBaseUrl/privacy');
+  static Uri get termsUri => Uri.parse('$websiteBaseUrl/terms');
+  static Uri get deleteAccountInfoUri => Uri.parse('$websiteBaseUrl/delete-account');
+
   static const String appName = 'CafeOS';
   static const String appTagline = 'Great cafes, right where you are.';
   static const String appVersion = '1.0.0';

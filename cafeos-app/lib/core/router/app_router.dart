@@ -29,6 +29,7 @@ import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/scanner/presentation/pages/scanner_page.dart';
 import '../../features/search/presentation/pages/search_page.dart';
+import '../../features/settings/presentation/pages/delete_account_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/welcome/presentation/pages/welcome_page.dart';
@@ -111,6 +112,9 @@ GoRouter buildAppRouter(AuthCubit authCubit) {
       GoRoute(path: '/loyalty', builder: (context, state) => const LoyaltyPage()),
       GoRoute(path: '/notifications', builder: (context, state) => const NotificationsPage()),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
+      // Deliberately not in _requiresLoginLocations: the page handles a signed-out visitor itself,
+      // and a redirect there would race the page's own navigation right after a deletion.
+      GoRoute(path: '/settings/delete-account', builder: (context, state) => const DeleteAccountPage()),
       GoRoute(path: '/profile/edit', builder: (context, state) => EditProfilePage(customer: state.extra as Customer)),
       GoRoute(path: '/search', builder: (context, state) => const SearchPage()),
       StatefulShellRoute.indexedStack(

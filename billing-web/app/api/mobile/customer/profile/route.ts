@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { clearCustomerSessionCache } from "@/lib/auth/nextauth";
 import { getCustomerIdFromAuthHeader, signCustomerToken } from "@/lib/auth/customer-mobile";
+import { deleteCustomerAccount } from "@/lib/customerAccountDeletion";
 
 export async function GET(request: NextRequest) {
   try {
@@ -92,6 +93,25 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ profile: updated, ...(newToken ? { token: newToken } : {}) });
   } catch (error) {
     console.error("Error updating profile:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
+
+// DELETE: permanently deletes the signed-in customer's account (Google Play account-deletion rule).
+// Body: { password }. 400 = missing or wrong password, 429 = too many attempts, 200 = deleted.
+// What is deleted and what stays with the cafes: lib/customerAccountDeletion.ts.
+export async function DELETE(request: NextRequest) {
+  try {
+    const customerAccountId = await getCustomerIdFromAuthHeader(request);
+    if (!customerAccountId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const body = await request.json().catch(() => null);
+    const result = await deleteCustomerAccount(customerAccountId, body?.password);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting customer account:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

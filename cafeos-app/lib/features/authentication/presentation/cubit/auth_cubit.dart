@@ -62,6 +62,19 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }
 
+  /// Deletes the account for good. Returns the failure (wrong password, offline...) for the page
+  /// to show inline; on success the app is signed out exactly as after [logout].
+  Future<Failure?> deleteAccount(String password) async {
+    final result = await _authRepository.deleteAccount(password);
+    return result.match(
+      (failure) => failure,
+      (_) {
+        emit(const AuthState(status: AuthStatus.unauthenticated));
+        return null;
+      },
+    );
+  }
+
   /// Returns the failure (if any) so the calling page can show it inline — the profile edit form
   /// wants a form-level error, not just cubit state, so this deliberately doesn't rely solely on
   /// AuthState.errorMessage the way login/register do.

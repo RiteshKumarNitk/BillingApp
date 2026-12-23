@@ -521,6 +521,68 @@ const cron = (path, secret = CRON_SECRET) =>
     check('Billing', 'Marking the same invoice paid twice is refused (no double extension)', !again.ok && /already paid/i.test(again.error || ''), again.error);
   }
 
+  // ---------------------------------------------------------------- N. customer account deletion (Play Store)
+  {
+    const email = `qa-reg-del-${uuid().slice(0, 8)}@qa.invalid`;
+    const app = client();
+    const reg = await app.req('POST', '/api/mobile/customer/auth/register', { name: 'QA-REG Delete Me', email, password: PASSWORD });
+    const token = reg.json?.token;
+    const auth = { authorization: `Bearer ${token}` };
+    const order = await app.req('POST', '/api/mobile/customer/orders', { tenantId: T, items: [{ productId: pTax, quantity: 1 }], idempotencyKey: uuid() }, auth);
+    const acct = await one(`select id from "CustomerAccount" where email=$1`, [email]);
+    await db.query(`insert into "CustomerAddress"(id,"customerAccountId","fullAddress","updatedAt") values ($1,$2,'QA-REG street 1',now())`, [uuid(), acct.id]);
+    await db.query(`insert into "CustomerFavorite"(id,"customerAccountId","tenantId") values ($1,$2,$3)`, [uuid(), acct.id, T]);
+    await db.query(`insert into "Notification"(id,title,message,"tenantId","customerAccountId","updatedAt") values ($1,'QA-REG','n',$2,$3,now())`, [uuid(), T, acct.id]);
+
+    const noToken = await client().req('DELETE', '/api/mobile/customer/profile', { password: PASSWORD });
+    const wrong = await app.req('DELETE', '/api/mobile/customer/profile', { password: 'not-the-password' }, auth);
+    const stillThere = !!(await one(`select 1 from "CustomerAccount" where id=$1`, [acct.id]));
+    check('Account deletion', 'No token -> 401; wrong password -> 400 (not 401, so the app keeps the session) and nothing deleted',
+      noToken.status === 401 && wrong.status === 400 && stillThere, `noToken=${noToken.status} wrong=${wrong.status} ${wrong.json?.error || ''} kept=${stillThere}`);
+
+    const del = await app.req('DELETE', '/api/mobile/customer/profile', { password: PASSWORD }, auth);
+    const left = await one(`select
+        (select count(*)::int from "CustomerAccount" where id=$1) accounts,
+        (select count(*)::int from "CustomerAddress" where "customerAccountId"=$1) addresses,
+        (select count(*)::int from "CustomerFavorite" where "customerAccountId"=$1) favorites,
+        (select count(*)::int from "Notification" where "customerAccountId"=$1) notifications`, [acct.id]);
+    const kept = await one(`select o."customerAccountId" o_acct, c."customerAccountId" c_acct, c.id c_id
+        from "OrderRequest" o left join "Customer" c on c.id = o."customerId" where o.id=$1`, [order.json?.order?.id || null]);
+    check('Account deletion', 'App: correct password deletes the account, addresses, favourites and notifications',
+      reg.status === 201 || reg.status === 200 ? del.status === 200 && left.accounts + left.addresses + left.favorites + left.notifications === 0 : false,
+      `register=${reg.status} delete=${del.status} left=${JSON.stringify(left)}`);
+    check('Account deletion', 'The cafe keeps the order and its customer record, unlinked from the deleted account',
+      order.status === 201 || order.status === 200 ? !!kept && kept.o_acct === null && !!kept.c_id && kept.c_acct === null : false,
+      `order=${order.status} kept=${JSON.stringify(kept)}`);
+    const reuse = await app.req('GET', '/api/mobile/customer/profile', undefined, auth);
+    const again = await app.req('DELETE', '/api/mobile/customer/profile', { password: PASSWORD }, auth);
+    check('Account deletion', 'The deleted account\'s token stops working at once', reuse.status === 401 && again.status === 401, `profile=${reuse.status} deleteAgain=${again.status}`);
+
+    // Website path: cookie session, then the session must be revoked by the deletion.
+    const webEmail = `qa-reg-delweb-${uuid().slice(0, 8)}@qa.invalid`;
+    await db.query(`insert into "CustomerAccount"(id,email,password,name,"updatedAt") values ($1,$2,$3,'QA-REG Web',now())`, [uuid(), webEmail, hash]);
+    const web = client();
+    const signedIn = await web.webLogin(webEmail, 'customer-credentials');
+    const before = await web.req('GET', '/api/customer/profile');
+    const webDel = await web.req('DELETE', '/api/customer/profile', { password: PASSWORD });
+    const after = await web.req('GET', '/api/customer/profile');
+    const gone = !(await one(`select 1 from "CustomerAccount" where email=$1`, [webEmail]));
+    check('Account deletion', 'Website: signed-in customer deletes the account; the session stops working',
+      signedIn && before.status === 200 && webDel.status === 200 && gone && after.status === 401,
+      `signedIn=${signedIn} before=${before.status} delete=${webDel.status} gone=${gone} after=${after.status}`);
+  }
+
+  // ---------------------------------------------------------------- O. public legal pages (Play Store / Razorpay)
+  {
+    const anon = client();
+    const pages = ['/privacy', '/terms', '/refund-policy', '/shipping-policy', '/cookie-policy', '/delete-account', '/contact'];
+    const statuses = [];
+    for (const p of pages) statuses.push(`${p}=${(await anon.req('GET', p)).status}`);
+    check('Legal pages', 'Every policy page opens without signing in', statuses.every((s) => s.endsWith('=200')), statuses.join(' '));
+    const footer = (await anon.req('GET', '/')).text;
+    check('Legal pages', 'The site footer links to every policy page', pages.every((p) => footer.includes(`href="${p}"`)), '');
+  }
+
   await cleanup(db);
   await db.end();
 
@@ -538,6 +600,8 @@ async function cleanup(db) {
   await db.query(`delete from "TransactionPayment" where "transactionId" = any($1)`, [txns]);
   await db.query(`delete from "TransactionItem" where "transactionId" = any($1)`, [txns]);
   await db.query(`delete from "Transaction" where id = any($1)`, [txns]);
+  await db.query(`delete from "Customer" where email like 'qa-reg-%@qa.invalid' or name like 'QA-REG%'`);
+  await db.query(`delete from "CustomerAccount" where email like 'qa-reg-%@qa.invalid'`);
   await db.query(`delete from "Product" where id = any($1)`, [products]);
   await db.query(`delete from "User" where email like 'qa-reg-%@qa.invalid'`);
   await db.query(`delete from "Invoice" where "tenantId" = any($1)`, [tenants]);

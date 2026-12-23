@@ -51,6 +51,17 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Either<Failure, Unit>> deleteAccount(String password) async {
+    try {
+      await remoteDataSource.deleteAccount(password);
+      await secureStorage.clearToken();
+      return right(unit);
+    } on DioException catch (e) {
+      return left(mapDioExceptionToFailure(e));
+    }
+  }
+
+  @override
   Future<Either<Failure, Unit>> forgotPassword(String email) async {
     try {
       await remoteDataSource.forgotPassword(email);

@@ -39,6 +39,10 @@ class AuthRemoteDataSource {
     return (data['token'] as String, CustomerModel.fromJson(data['user'] as Map<String, dynamic>));
   }
 
+  /// Permanently deletes the signed-in account (DELETE /api/mobile/customer/profile). The server
+  /// re-checks the password and answers 400 when it's wrong, so a typo never signs the user out.
+  Future<void> deleteAccount(String password) => dio.delete('/customer/profile', data: {'password': password});
+
   Future<void> forgotPassword(String email) => dio.post('/customer/auth/forgot-password', data: {'email': email});
 
   Future<void> resetPassword({required String email, required String code, required String newPassword}) {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/utils/app_constants.dart';
+import '../../../../shared/utils/launch_external_url.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../cubit/auth_cubit.dart';
@@ -99,6 +101,25 @@ class _RegisterPageState extends State<RegisterPage> {
                   ),
                   const SizedBox(height: 24),
                   PrimaryButton(label: 'Create Account', onPressed: _submit, isLoading: state.isSubmitting),
+                  const SizedBox(height: 12),
+                  Text(
+                    'By creating an account you agree to our Terms of Service and Privacy Policy.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: () => launchExternalUrl(context, AppConstants.termsUri),
+                        child: const Text('Terms of Service'),
+                      ),
+                      TextButton(
+                        onPressed: () => launchExternalUrl(context, AppConstants.privacyPolicyUri),
+                        child: const Text('Privacy Policy'),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
                   Center(
                     child: TextButton(

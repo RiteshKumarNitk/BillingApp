@@ -17,6 +17,35 @@
 Everything that writes data ran against the local container only. Each script refuses to run when
 `DATABASE_URL` looks like Neon or production.
 
+## Re-run for the Google Play / policy-pages change (on `main`, 2026-12-23)
+
+Same local setup (fresh PostgreSQL 17 container, all migrations, seed, production build,
+`next start`). Every suite below was executed on the final code of this change.
+
+| Suite | Checks | Result |
+|---|---|---|
+| TypeScript (app) | — | **Pass**, 0 errors |
+| Production build | 103 pages (3 new policy pages) | **Pass**, 0 warnings; policy pages are static |
+| ESLint on every changed file | — | **0 problems** (2 old `no-explicit-any` in touched files fixed) |
+| Unit tests | 32 (2 new: `legalSite.test.ts`) | **32 / 32 pass** |
+| Regression | 71 (7 new) | **71 / 71 pass** |
+| Tier-1 features / server actions / concurrency | 41 / 17 / 13 | **all pass** |
+| Flutter `dart analyze lib test` | — | **No issues** (`flutter analyze` itself needs Windows Developer Mode on this PC) |
+| Flutter tests | 1 (placeholder) | **Pass** |
+| Screenshots (headless Edge) | /privacy at 1280 px and 390 px, /delete-account at 390 px, /contact at 1280 px | Layout correct. Found and fixed 6 missing spaces after bold text (see below) |
+
+New regression checks: no token → 401 and wrong password → 400 with nothing deleted; app deletion
+removes the account, addresses, favourites and notifications; the cafe keeps the order and its
+customer record, unlinked; the deleted account's token stops working at once; website deletion ends
+the session; every policy page opens without signing in; the footer links to every policy page.
+
+Compiler note: in multi-line JSX text that also contains an HTML entity (`&apos;`, `&quot;`), a
+space right after `</strong>` or `{value}` was dropped from the built HTML ("Forgot passwordon").
+Those 6 places now use an explicit `{" "}`; the built HTML was re-checked.
+
+Not tested: the new app screens on a real phone (no device or emulator here), and the policy pages with real business
+details set (none are configured).
+
 ## Results
 
 | Suite | Command | Checks | Result |
