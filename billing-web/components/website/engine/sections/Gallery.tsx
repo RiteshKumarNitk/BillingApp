@@ -1,5 +1,6 @@
 import React from 'react';
 import { GallerySection, WebsiteConfig } from '@/lib/website/types';
+import { thumbnailUrl } from '@/lib/utils/imageUrl';
 
 export type GalleryStyle = 'featured' | 'caption' | 'simple';
 
@@ -17,7 +18,7 @@ export default function Gallery({ data, variant = 'featured' }: { data: GalleryS
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {data.images.map((img, idx) => (
               <div key={idx} className="relative aspect-square overflow-hidden bg-gray-100">
-                <img src={img.url} alt={img.caption || `Gallery ${idx + 1}`} className="w-full h-full object-cover" />
+                <img src={thumbnailUrl(img.url, 800)} loading="lazy" decoding="async" alt={img.caption || `Gallery ${idx + 1}`} className="w-full h-full object-cover" />
               </div>
             ))}
           </div>
@@ -37,7 +38,7 @@ export default function Gallery({ data, variant = 'featured' }: { data: GalleryS
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {data.images.map((img, idx) => (
               <div key={idx} className="relative aspect-square overflow-hidden rounded-xl group bg-gray-100">
-                <img src={img.url} alt={img.caption || `Gallery image ${idx + 1}`} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                <img src={thumbnailUrl(img.url, 800)} loading="lazy" decoding="async" alt={img.caption || `Gallery image ${idx + 1}`} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
                 {img.caption && (
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end">
                     <p className="text-white p-4 font-medium">{img.caption}</p>
@@ -62,7 +63,7 @@ export default function Gallery({ data, variant = 'featured' }: { data: GalleryS
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {data.images.map((img, idx) => (
             <div key={idx} className={`relative overflow-hidden rounded-2xl group bg-gray-100 ${idx === 0 ? 'col-span-2 row-span-2 aspect-square' : 'aspect-square'}`}>
-              <img src={img.url} alt={img.caption || `Gallery ${idx + 1}`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              <img src={thumbnailUrl(img.url, 800)} loading="lazy" decoding="async" alt={img.caption || `Gallery ${idx + 1}`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
             </div>
           ))}
         </div>

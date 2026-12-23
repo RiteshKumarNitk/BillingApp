@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { isSimulationMode, verifyRazorpayWebhook } from "@/lib/razorpay";
 import { clearSessionStateCache } from "@/lib/auth/nextauth";
 import { log } from "@/lib/logger";
+import { errorMessage } from "@/lib/utils/errorMessage";
 import {
   cancelRazorpaySubscriptionsQuietly,
   newInvoiceNumber,
@@ -22,6 +23,31 @@ function buildInvoiceDedupeFilter(
     ...(orderId ? [{ razorpayOrderId: orderId }] : []),
   ];
   return conditions.length > 0 ? { subscriptionId, OR: conditions } : null;
+}
+
+// The fields of Razorpay's webhook payload this handler reads (everything else is ignored).
+interface RazorpaySubscriptionEntity {
+  id?: string;
+  notes?: Record<string, string | undefined>;
+  current_start?: number;
+  current_end?: number;
+  start_at?: number;
+  amount?: number; // not sent by Razorpay; kept for the sandbox simulator's older payloads
+  currency?: string;
+  order_id?: string;
+}
+interface RazorpayPaymentEntity {
+  id?: string;
+  amount?: number;
+  currency?: string;
+  order_id?: string;
+}
+interface RazorpayWebhookBody {
+  event?: unknown;
+  payload?: {
+    subscription?: { entity?: RazorpaySubscriptionEntity };
+    payment?: { entity?: RazorpayPaymentEntity };
+  };
 }
 
 const ACCESS_EVENTS = new Set(["subscription.authenticated", "subscription.activated", "subscription.charged"]);
@@ -46,7 +72,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 });
     }
 
-    let payload: any;
+    let payload: RazorpayWebhookBody;
     try {
       payload = JSON.parse(rawBody);
     } catch {
@@ -65,10 +91,10 @@ export async function POST(request: NextRequest) {
 
     const subscriptionObj = payload?.payload?.subscription?.entity;
     const paymentObj = payload?.payload?.payment?.entity ?? null;
-    const rzpSubId: string | undefined = subscriptionObj?.id;
-    if (!rzpSubId) {
+    if (!subscriptionObj?.id) {
       return NextResponse.json({ message: "No subscription in payload, ignored" }, { status: 200 });
     }
+    const rzpSubId = subscriptionObj.id;
     const notes = subscriptionObj.notes || {};
 
     const dbSub = await prisma.tenantSubscription.findFirst({
@@ -265,8 +291,8 @@ export async function POST(request: NextRequest) {
     clearSessionStateCache();
 
     return NextResponse.json({ received: true });
-  } catch (error: any) {
-    log.error("razorpay_webhook.failed", { error: error?.message || String(error) });
+  } catch (error) {
+    log.error("razorpay_webhook.failed", { error: errorMessage(error) });
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

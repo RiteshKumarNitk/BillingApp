@@ -6,6 +6,7 @@ import {
   ShoppingBag, Clock, CheckCircle, XCircle, TrendingUp, Star, Store,
   MapPin, ArrowRight, Loader2, RefreshCw, Zap, Search, Bell, Package, User
 } from "lucide-react";
+import { thumbnailUrl } from '@/lib/utils/imageUrl';
 
 interface DashboardData {
   stats: {
@@ -235,7 +236,7 @@ export default function CustomerDashboardClient() {
               <Link key={store.id} href={`/site/${store.id}/shop`} className="bg-white rounded-2xl border border-gray-100 shadow-sm min-w-[160px] max-w-[160px] overflow-hidden active:scale-[0.97] transition-transform">
                 <div className="h-20 bg-gradient-to-br from-indigo-100 to-violet-100 flex items-center justify-center">
                   {store.logoUrl ? (
-                    <img src={store.logoUrl} alt="" className="w-full h-full object-cover" />
+                    <img src={thumbnailUrl(store.logoUrl, 128)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   ) : (
                     <Store className="w-8 h-8 text-indigo-300" />
                   )}

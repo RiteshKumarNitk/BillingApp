@@ -318,7 +318,7 @@ export async function getRecentTransactions(tenantId: string, take = 5) {
     take,
     orderBy: { createdAt: "desc" },
     where: { tenantId, status: NOT_HELD },
-    include: { user: true },
+    include: { user: { select: { name: true } } },
   });
 }
 

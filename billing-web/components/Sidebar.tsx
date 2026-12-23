@@ -21,7 +21,9 @@ import {
   ChefHat,
   BarChart3,
   Wallet,
-  Percent
+  Percent,
+  Boxes,
+  CreditCard
 } from 'lucide-react';
 import { getProductsAreaLabel } from '@/lib/productForm/businessTypeConfig';
 
@@ -35,12 +37,18 @@ export default function Sidebar({ user, tenant }: { user: any, tenant: any }) {
   const hasViewReports = user?.permissions?.includes('VIEW_REPORTS');
   const hasViewProfit = user?.permissions?.includes('VIEW_PROFIT');
   const hasEditProduct = user?.permissions?.includes('EDIT_PRODUCT');
+  const hasCreateBill = user?.permissions?.includes('CREATE_BILL');
+  const isOwner = user?.role === 'ADMIN';
 
   type NavLink = { name: string, href: string, icon: any };
   // A section with no `title` renders with no header (used for Dashboard, which sits above every
   // group rather than inside one). Grouping here is what actually separates POS Billing/
   // Transactions from Website Builder — previously both sat in one flat, unheaded list, easy to
   // mistake as related just because they were adjacent.
+  //
+  // Links follow the permission the page's actions check (U4): a link the person can't use only
+  // leads to a screen of failing buttons. This is navigation, not access control — every page and
+  // action still checks for itself.
   let navSections: { title?: string, links: NavLink[] }[] = [];
 
   if (isSuperAdmin) {
@@ -60,7 +68,7 @@ export default function Sidebar({ user, tenant }: { user: any, tenant: any }) {
     ];
   } else {
     const salesLinks: NavLink[] = [
-      { name: 'Billing', href: '/billing', icon: Receipt },
+      ...(hasCreateBill ? [{ name: 'Billing', href: '/billing', icon: Receipt }] : []),
       { name: 'Transactions', href: '/transactions', icon: History },
       { name: 'Customers', href: '/customers', icon: Users },
       { name: 'Order Requests', href: '/orders', icon: ClipboardList },
@@ -69,8 +77,12 @@ export default function Sidebar({ user, tenant }: { user: any, tenant: any }) {
 
     const catalogLinks: NavLink[] = [
       { name: productsAreaLabel, href: '/products', icon: Package },
-      { name: 'Base Units', href: '/products/units', icon: Ruler },
-      { name: 'Bulk Inventory', href: '/inventory', icon: Package },
+      ...(hasEditProduct
+        ? [
+            { name: 'Base Units', href: '/products/units', icon: Ruler },
+            { name: 'Bulk Inventory', href: '/inventory', icon: Boxes },
+          ]
+        : []),
       { name: 'Barcode Labels', href: '/barcodes', icon: Tag },
       ...(hasEditProduct ? [{ name: 'Discounts & Coupons', href: '/discounts', icon: Percent }] : []),
     ];
@@ -98,7 +110,7 @@ export default function Sidebar({ user, tenant }: { user: any, tenant: any }) {
     }
 
     const accountLinks: NavLink[] = [
-      { name: 'Billing & Subscriptions', href: '/settings/billing', icon: Receipt },
+      ...(isOwner ? [{ name: 'Billing & Subscriptions', href: '/settings/billing', icon: CreditCard }] : []),
       { name: 'Settings', href: '/settings', icon: Settings },
     ];
 
@@ -113,6 +125,12 @@ export default function Sidebar({ user, tenant }: { user: any, tenant: any }) {
     ];
   }
 
+  // Highlight only the most specific match: /products/units must not also light up /products.
+  const activeHref = navSections
+    .flatMap((section) => section.links.map((link) => link.href))
+    .filter((href) => pathname === href || pathname.startsWith(href + '/'))
+    .sort((x, y) => y.length - x.length)[0];
+
   const sidebarContent = (
     <>
       {/* Tenant Branding */}
@@ -126,7 +144,7 @@ export default function Sidebar({ user, tenant }: { user: any, tenant: any }) {
           </span>
         </div>
         {/* Close button on mobile */}
-        <button onClick={closeMobile} className="md:hidden p-1 text-gray-400 hover:text-gray-600" aria-label="Close sidebar">
+        <button onClick={closeMobile} className="lg:hidden p-1 text-gray-400 hover:text-gray-600" aria-label="Close sidebar">
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -143,7 +161,7 @@ export default function Sidebar({ user, tenant }: { user: any, tenant: any }) {
               )}
               <div className="space-y-1">
                 {section.links.map((link) => {
-                  const isActive = pathname === link.href || pathname.startsWith(link.href + '/');
+                  const isActive = link.href === activeHref;
                   const Icon = link.icon;
 
                   return (
@@ -173,14 +191,15 @@ export default function Sidebar({ user, tenant }: { user: any, tenant: any }) {
 
   return (
     <>
-      {/* Desktop sidebar */}
-      <aside className="hidden md:flex md:w-64 bg-white border-r border-gray-200 h-full flex-col">
+      {/* Desktop sidebar. Below 1024px (phones and portrait tablets — the usual POS device) it is a
+          drawer instead, so the 256px goes to the billing screen rather than to navigation. */}
+      <aside className="hidden lg:flex lg:w-64 shrink-0 bg-white border-r border-gray-200 h-full flex-col">
         {sidebarContent}
       </aside>
 
       {/* Mobile sidebar overlay */}
       {isMobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           {/* Backdrop */}
           <div 
             className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in"

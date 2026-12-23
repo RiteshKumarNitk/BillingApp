@@ -1,5 +1,6 @@
 import React from 'react';
 import { TeamSection, WebsiteConfig } from '@/lib/website/types';
+import { thumbnailUrl } from '@/lib/utils/imageUrl';
 
 export default function Team({ data }: { data: TeamSection['data']; config: WebsiteConfig }) {
   const members = data.members || [];
@@ -15,7 +16,7 @@ export default function Team({ data }: { data: TeamSection['data']; config: Webs
           {members.map((member) => (
             <div key={member.id} className="bg-white rounded-3xl p-4 pb-6 text-center shadow-sm border border-gray-100 group">
               <div className="w-full aspect-square rounded-2xl overflow-hidden mb-4 bg-gray-100">
-                <img src={member.imageUrl} alt={member.name} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" />
+                <img src={thumbnailUrl(member.imageUrl, 400)} loading="lazy" decoding="async" alt={member.name} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" />
               </div>
               <h4 className="font-bold text-gray-900 text-lg mb-1">{member.name}</h4>
               <p className="text-gray-500 text-sm">{member.role || 'Chef'}</p>

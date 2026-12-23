@@ -1,4 +1,5 @@
 import NextAuth, { NextAuthOptions } from "next-auth";
+import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
@@ -278,7 +279,7 @@ export const authOptions: NextAuthOptions = {
           const current = await loadCustomerTokenVersion(token.id as string);
           const signedWith = typeof token.customerTokenVersion === 'number' ? token.customerTokenVersion : 0;
           if (current === null || current !== signedWith) {
-            return {} as any;
+            return {} as JWT;
           }
         } catch (error) {
           // Fail open on a transient DB error, as the staff path does: a blip must not log every
@@ -296,7 +297,7 @@ export const authOptions: NextAuthOptions = {
 
           // User deleted, tenant deactivated, or no active subscription → force re-login
           if (!state.valid) {
-            return {} as any;
+            return {} as JWT;
           }
 
           // Revoked: the user's sessions were invalidated (password reset / forced logout) after
@@ -305,7 +306,7 @@ export const authOptions: NextAuthOptions = {
           if (state.sessionsValidAfter !== null) {
             const authTime = typeof token.authTime === 'number' ? token.authTime : 0;
             if (authTime < state.sessionsValidAfter) {
-              return {} as any;
+              return {} as JWT;
             }
           }
 

@@ -10,6 +10,7 @@ import { computeBillTotals } from '@/lib/billing/totals';
 import { newIdempotencyKey } from '@/lib/utils/idempotency';
 import { isOutOfStock as checkOutOfStock } from '@/lib/products/availability';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Search, Camera, Plus, Minus, Trash2, Barcode, X, ShoppingCart, AlertCircle, Printer, User, CreditCard, Landmark, Smartphone, ChevronDown, Check, Package, Tag, Star, PauseCircle, PlayCircle } from 'lucide-react';
 import ProductSelectionModal from './ProductSelectionModal';
 
@@ -23,6 +24,7 @@ const PAYMENT_METHODS = [
 export default function GenericBillingClient() {
   const router = useRouter();
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [searchTerm, setSearchTerm] = useState('');
   const [barcodeInput, setBarcodeInput] = useState('');
   const [products, setProducts] = useState<any[]>([]);
@@ -277,6 +279,16 @@ export default function GenericBillingClient() {
     setCart(newCart);
   };
 
+  // The Clear button empties the whole bill in one tap, so ask first. Cancelling a resume needs no
+  // prompt: the held bill stays held.
+  const confirmClearCart = async () => {
+    if (!resumingBillId && cart.length > 0) {
+      const ok = await confirm({ title: 'Clear the cart?', message: 'All items on this bill will be removed.', confirmLabel: 'Clear cart', tone: 'danger' });
+      if (!ok) return;
+    }
+    clearCart();
+  };
+
   const clearCart = () => {
     if (cart.length === 0 && !resumingBillId) return;
     const wasResuming = !!resumingBillId;
@@ -509,7 +521,7 @@ export default function GenericBillingClient() {
   // what's stored on the held record, not whatever the cart happens to show.
   const resumeHeldBill = async (bill: any) => {
     if (cart.length > 0) {
-      const proceed = window.confirm('Loading a held bill will replace your current cart. Continue?');
+      const proceed = await confirm({ title: 'Replace the current cart?', message: 'Loading this held bill replaces the items in your cart.', confirmLabel: 'Load held bill' });
       if (!proceed) return;
     }
     const restoredCart = bill.items.map((item: any) => ({
@@ -557,7 +569,7 @@ export default function GenericBillingClient() {
   };
 
   const deleteHeldBillHandler = async (billId: string) => {
-    if (!window.confirm('Delete this held bill? This cannot be undone.')) return;
+    if (!(await confirm({ title: 'Delete this held bill?', message: 'This cannot be undone.', confirmLabel: 'Delete bill', tone: 'danger' }))) return;
     try {
       const response = await fetch(`/api/transactions/${billId}`, { method: 'DELETE' });
       if (!response.ok) {
@@ -648,7 +660,7 @@ export default function GenericBillingClient() {
   const selectedPayment = PAYMENT_METHODS.find(p => p.value === paymentMethod);
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="md:h-full flex flex-col">
       {/* Header */}
       <header className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div>
@@ -680,9 +692,12 @@ export default function GenericBillingClient() {
         </div>
       )}
 
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
+      {/* Phone: one column that scrolls as a page. Tablet (md): items on the left, cart above the
+          summary on the right, so search and checkout are both visible without scrolling (U2).
+          Desktop (lg): three columns. */}
+      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 lg:grid-cols-12 lg:grid-rows-1 gap-4 md:min-h-0">
         {/* Left: Search + Products */}
-        <section className="lg:col-span-4 flex flex-col min-h-0">
+        <section className="md:row-span-2 lg:row-span-1 lg:col-span-4 flex flex-col min-h-0">
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col flex-1 min-h-0">
             {/* Barcode Input */}
             <div className="mb-4">
@@ -759,7 +774,7 @@ export default function GenericBillingClient() {
             </div>
 
             {/* Product List */}
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-2 -mx-1 px-1">
+            <div className="flex-1 min-h-0 max-h-[50vh] md:max-h-none overflow-y-auto space-y-2 -mx-1 px-1">
               {searchLoading && products.length === 0 && (
                 <div className="flex items-center justify-center py-16 text-gray-400">
                   <div className="flex flex-col items-center gap-2">
@@ -832,12 +847,12 @@ export default function GenericBillingClient() {
         {/* Middle: Cart */}
         <section className="lg:col-span-4 flex flex-col min-h-0">
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col flex-1 min-h-0">
-            <div className="flex items-center justify-between mb-4 shrink-0">
-              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-4 shrink-0">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2 whitespace-nowrap">
                 <ShoppingCart className="w-5 h-5 text-indigo-500" />
                 Cart
                 {cart.length > 0 && (
-                  <span className="text-sm font-normal text-gray-500">({totalItems} items)</span>
+                  <span className="text-sm font-normal text-gray-500">({totalItems} {totalItems === 1 ? 'item' : 'items'})</span>
                 )}
               </h2>
               {cart.length > 0 && (
@@ -853,7 +868,7 @@ export default function GenericBillingClient() {
                     </button>
                   )}
                   <button
-                    onClick={clearCart}
+                    onClick={confirmClearCart}
                     className="text-sm text-rose-500 hover:text-rose-700 flex items-center gap-1 transition-colors font-medium"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -1026,7 +1041,7 @@ export default function GenericBillingClient() {
               {/* Totals */}
               <div className="space-y-2.5">
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Subtotal ({totalItems} items)</span>
+                  <span className="text-gray-500">Subtotal ({totalItems} {totalItems === 1 ? 'item' : 'items'})</span>
                   <span className="font-medium text-gray-900 tabular-nums">₹{subtotal.toFixed(2)}</span>
                 </div>
 

@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { searchProducts } from '@/lib/actions/products';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Search, Printer, Plus, Minus, Trash2, Tag, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 
@@ -18,6 +19,7 @@ interface PrintItem {
 
 export default function BarcodePrintPage() {
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -79,7 +81,7 @@ export default function BarcodePrintPage() {
     setPrintQueue(prev => prev.filter(item => item.id !== id));
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (printQueue.length === 0) {
       addToast('error', 'Add items to the queue first');
       return;
@@ -87,7 +89,7 @@ export default function BarcodePrintPage() {
 
     const totalLabels = printQueue.reduce((sum, item) => sum + item.printQuantity, 0);
     if (totalLabels > 100) {
-      if (!confirm(`You are about to print ${totalLabels} labels. This might take a few pages. Continue?`)) {
+      if (!(await confirm({ title: `Print ${totalLabels} labels?`, message: 'This may take several pages.', confirmLabel: 'Print' }))) {
         return;
       }
     }

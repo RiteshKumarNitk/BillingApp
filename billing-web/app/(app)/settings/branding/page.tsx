@@ -11,8 +11,10 @@ export default async function BrandingPage() {
     redirect("/auth/login");
   }
 
+  // Only what BrandingClient reads; this object is serialized into the page.
   const tenant = await prisma.tenant.findUnique({
-    where: { id: session.user.tenantId }
+    where: { id: session.user.tenantId },
+    select: { primaryColor: true, fontFamily: true },
   });
 
   if (!tenant) {
@@ -20,7 +22,7 @@ export default async function BrandingPage() {
   }
 
   return (
-    <div className="p-6 sm:p-10 max-w-7xl mx-auto font-sans">
+    <div className="p-6 sm:p-10 max-w-7xl mx-auto">
       <BrandingClient tenant={tenant} />
     </div>
   );

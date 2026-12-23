@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from 'react';
+import { unwrapAction } from '@/lib/unwrapAction';
 import { createTable, updateTable, deleteTable } from '@/lib/actions/tables';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Plus, Trash2, Download, QrCode, X } from 'lucide-react';
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react';
 
@@ -29,6 +31,7 @@ interface Table {
 
 export default function TablesClient({ tables: initialTables, siteId }: { tables: Table[]; siteId: string }) {
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [tables, setTables] = useState<Table[]>(initialTables);
   const [newLabel, setNewLabel] = useState('');
   const [adding, setAdding] = useState(false);
@@ -42,7 +45,7 @@ export default function TablesClient({ tables: initialTables, siteId }: { tables
     if (!newLabel.trim()) return;
     setAdding(true);
     try {
-      const table = await createTable(newLabel.trim());
+      const table = unwrapAction(await createTable(newLabel.trim()));
       setTables(prev => [...prev, table].sort((a, b) => a.label.localeCompare(b.label)));
       setNewLabel('');
       addToast('success', `${table.label} added`);
@@ -55,7 +58,7 @@ export default function TablesClient({ tables: initialTables, siteId }: { tables
 
   const handleToggleActive = async (table: Table) => {
     try {
-      const updated = await updateTable(table.id, { isActive: !table.isActive });
+      const updated = unwrapAction(await updateTable(table.id, { isActive: !table.isActive }));
       setTables(prev => prev.map(t => (t.id === table.id ? updated : t)));
     } catch (err: any) {
       addToast('error', err.message || 'Failed to update table');
@@ -63,9 +66,9 @@ export default function TablesClient({ tables: initialTables, siteId }: { tables
   };
 
   const handleDelete = async (table: Table) => {
-    if (!window.confirm(`Delete "${table.label}"? Its QR code will stop working, including any copies already printed.`)) return;
+    if (!(await confirm({ title: `Delete "${table.label}"?`, message: 'Its QR code will stop working, including any copies already printed.', confirmLabel: 'Delete table', tone: 'danger' }))) return;
     try {
-      await deleteTable(table.id);
+      unwrapAction(await deleteTable(table.id));
       setTables(prev => prev.filter(t => t.id !== table.id));
       addToast('success', `${table.label} removed`);
     } catch (err: any) {

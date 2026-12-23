@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from 'react';
+import { unwrapAction } from '@/lib/unwrapAction';
 import { PERMISSIONS, hasClientPermission, Permission } from "@/lib/permissions.client";
 import { createRole, updateRole, deleteRole } from '@/lib/actions/roles';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Plus, Edit2, Trash2, Shield, X, Check } from 'lucide-react';
 
 export default function RolesClient({ initialRoles }: { initialRoles: any[] }) {
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [roles, setRoles] = useState(initialRoles);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<any>(null);
@@ -47,10 +50,10 @@ export default function RolesClient({ initialRoles }: { initialRoles: any[] }) {
 
     try {
       if (editingRole) {
-        const updated = await updateRole(editingRole.id, name, selectedPermissions);
+        const updated = unwrapAction(await updateRole(editingRole.id, name, selectedPermissions));
         setRoles(roles.map(r => r.id === updated.id ? { ...updated, _count: r._count } : r));
       } else {
-        const created = await createRole(name, selectedPermissions);
+        const created = unwrapAction(await createRole(name, selectedPermissions));
         setRoles([...roles, { ...created, _count: { users: 0 } }]);
       }
       setIsModalOpen(false);
@@ -62,10 +65,10 @@ export default function RolesClient({ initialRoles }: { initialRoles: any[] }) {
   };
 
   const handleDelete = async (roleId: string) => {
-    if (!confirm('Are you sure you want to delete this role?')) return;
+    if (!(await confirm({ title: 'Delete this role?', message: 'Team members must be moved to another role first.', confirmLabel: 'Delete role', tone: 'danger' }))) return;
 
     try {
-      await deleteRole(roleId);
+      unwrapAction(await deleteRole(roleId));
       setRoles(roles.filter(r => r.id !== roleId));
       addToast('success', 'Role deleted');
     } catch (err: any) {

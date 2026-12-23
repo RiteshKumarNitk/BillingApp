@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import Sidebar from "@/components/Sidebar";
 import TopNav from "@/components/TopNav";
 import { ToastProvider } from "@/components/ui/Toast";
+import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 import { SidebarProvider } from "@/components/SidebarContext";
 import SessionSync from "@/components/SessionSync";
 
@@ -46,7 +47,7 @@ export default async function AppLayout({
           <TopNav user={session.user} />
           <main className="flex-1 overflow-y-auto p-4 sm:p-6">
             <ToastProvider>
-              {children}
+              <ConfirmProvider>{children}</ConfirmProvider>
             </ToastProvider>
           </main>
         </div>

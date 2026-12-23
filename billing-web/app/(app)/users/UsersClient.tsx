@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from 'react';
+import { unwrapAction } from '@/lib/unwrapAction';
 import { createTenantUser, deleteTenantUser } from '@/lib/actions/users';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Plus, Trash2, User, Mail, Shield, X } from 'lucide-react';
 
 export default function UsersClient({ initialUsers, roles, currentUserId, isSuperAdmin = false }: { initialUsers: any[], roles: any[], currentUserId: string, isSuperAdmin?: boolean }) {
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [users, setUsers] = useState(initialUsers);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -35,14 +38,14 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
     setError(null);
 
     try {
-      await createTenantUser({ 
+      unwrapAction(await createTenantUser({ 
         name, 
         email, 
         phone, 
         password, 
         tenantRoleId: isSuperAdmin ? undefined : roleId,
         isSuperAdminUser: isSuperAdmin 
-      });
+      }));
       // Reload the page to get fresh data instead of complex client state sync
       window.location.reload();
     } catch (err: any) {
@@ -52,10 +55,10 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
   };
 
   const handleDelete = async (userId: string) => {
-    if (!confirm('Are you sure you want to delete this user?')) return;
+    if (!(await confirm({ title: 'Delete this team member?', message: 'They will be signed out and can no longer log in.', confirmLabel: 'Delete', tone: 'danger' }))) return;
 
     try {
-      await deleteTenantUser(userId);
+      unwrapAction(await deleteTenantUser(userId));
       setUsers(users.filter(u => u.id !== userId));
       addToast('success', 'User deleted');
     } catch (err: any) {

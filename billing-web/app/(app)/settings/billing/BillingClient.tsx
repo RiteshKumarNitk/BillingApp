@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrapAction } from '@/lib/unwrapAction';
 import { useState } from "react";
 import { 
   createCheckoutSession, 
@@ -81,7 +82,7 @@ export default function BillingClient({
     setCouponLoading(true);
     setCouponStatus(null);
     try {
-      const res = await applyCoupon(couponCode, planId);
+      const res = unwrapAction(await applyCoupon(couponCode, planId));
       setCouponStatus({
         success: true,
         message: `Coupon "${res.code}" applied successfully! Discount: ₹${res.discountAmount}`,
@@ -107,10 +108,10 @@ export default function BillingClient({
     setCheckoutLoading(planId);
     try {
       const isApplyingCoupon = selectedPlanForCoupon === planId && couponStatus?.success;
-      const res = await createCheckoutSession(
-        planId, 
+      const res = unwrapAction(await createCheckoutSession(
+        planId,
         isApplyingCoupon ? couponStatus.code : undefined
-      );
+      ));
       
       if (res.checkoutUrl) {
         window.location.href = res.checkoutUrl;
@@ -142,7 +143,7 @@ export default function BillingClient({
     }
     setPlanChangeLoading(true);
     try {
-      await changeSubscriptionPlan(tenant.id, planChange.id);
+      unwrapAction(await changeSubscriptionPlan(tenant.id, planChange.id));
       setPlanChange(null);
       window.location.reload();
     } catch (e: any) {
@@ -156,7 +157,7 @@ export default function BillingClient({
     if (!activeSub) return;
     setCancelLoading(true);
     try {
-      await cancelSubscription(activeSub.id, cancelAtPeriodEnd);
+      unwrapAction(await cancelSubscription(activeSub.id, cancelAtPeriodEnd));
       setShowCancelModal(false);
       window.location.reload();
     } catch (e: any) {

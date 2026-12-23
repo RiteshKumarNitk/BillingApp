@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Plus, Pencil, Trash2, Ticket, Sparkles, X } from 'lucide-react';
 import { createDiscount, updateDiscount, setDiscountActive, deleteDiscount, type DiscountInput } from '@/lib/actions/discounts';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 
 export interface DiscountRow {
   id: string;
@@ -34,6 +35,7 @@ const emptyForm = (): FormState => ({ kind: 'coupon', name: '', description: '',
 export default function DiscountsClient({ discounts, categories }: { discounts: DiscountRow[]; categories: string[] }) {
   const router = useRouter();
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -90,7 +92,7 @@ export default function DiscountsClient({ discounts, categories }: { discounts: 
   };
 
   const remove = async (d: DiscountRow) => {
-    if (!confirm(`Delete "${d.name}"? Past sales that used it are not affected.`)) return;
+    if (!(await confirm({ title: `Delete "${d.name}"?`, message: 'Past sales that used it are not affected.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     setBusyId(d.id);
     try {
       const result = await deleteDiscount(d.id);

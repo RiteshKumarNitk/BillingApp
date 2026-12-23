@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { productTracksStock } from '@/lib/products/availability';
 import { resolveTenant } from '@/lib/website/utils';
+import { isValidPhone, normalizePhone } from '@/lib/utils/phone';
 
 export interface CreateCustomerOrderItemInput {
   productId: string;
@@ -43,7 +44,12 @@ export type CreateCustomerOrderResult =
 // combo-content snapshotting, and discount application only exist in one place instead of two
 // independently-drifting copies.
 export async function createCustomerOrder(input: CreateCustomerOrderInput): Promise<CreateCustomerOrderResult> {
-  const { tenantIdOrSlug, items, notes, tableToken, customerAccountId, guest } = input;
+  const { tenantIdOrSlug, items, notes, tableToken, customerAccountId } = input;
+  // L6: the same guest typed "+91 98765-43210" one day and "9876543210" the next became two
+  // customers (the POS normalises; this path didn't). Stored in the POS's 10-digit form.
+  const guest = input.guest
+    ? { name: String(input.guest.name ?? '').slice(0, 100), phone: normalizePhone(String(input.guest.phone ?? '')) }
+    : undefined;
   const idempotencyKey = input.idempotencyKey || undefined;
 
   if (!tenantIdOrSlug || !Array.isArray(items) || items.length === 0) {
@@ -57,6 +63,9 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput): Prom
   }
   if (!customerAccountId && (!guest?.name?.trim() || !guest?.phone?.trim())) {
     return { ok: false, status: 401, error: 'Sign in or provide your name and phone to order' };
+  }
+  if (!customerAccountId && !isValidPhone(guest!.phone)) {
+    return { ok: false, status: 400, error: 'Enter a valid 10-digit mobile number' };
   }
 
   if (customerAccountId && idempotencyKey) {

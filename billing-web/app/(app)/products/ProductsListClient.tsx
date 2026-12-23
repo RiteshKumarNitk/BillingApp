@@ -1,5 +1,7 @@
 "use client";
 
+import { unwrapAction } from '@/lib/unwrapAction';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
 import { getFilteredProducts, getProductCategories, deleteProduct } from '@/lib/actions/products';
@@ -12,6 +14,7 @@ const ITEMS_PER_PAGE = 20;
 export default function ProductsListClient({ businessType }: { businessType: string | null }) {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const confirm = useConfirm();
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
@@ -64,11 +67,11 @@ export default function ProductsListClient({ businessType }: { businessType: str
   const totalPages = Math.ceil(total / ITEMS_PER_PAGE);
 
   const handleDelete = async (productId: string, productName: string) => {
-    if (!window.confirm(`Delete "${productName}"? This can't be undone.`)) return;
+    if (!(await confirm({ title: `Delete "${productName}"?`, message: 'This can\'t be undone.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     setDeleteError(null);
     setDeletingId(productId);
     try {
-      await deleteProduct(productId);
+      unwrapAction(await deleteProduct(productId));
       await fetchProducts();
     } catch (error: any) {
       setDeleteError(error?.message || `Failed to delete ${productNoun.toLowerCase()}.`);

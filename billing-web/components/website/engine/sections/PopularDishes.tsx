@@ -1,6 +1,7 @@
 import React from 'react';
 import { PopularDishesSection, WebsiteConfig } from '@/lib/website/types';
 import { ArrowLeft, ArrowRight, Star } from 'lucide-react';
+import { thumbnailUrl } from '@/lib/utils/imageUrl';
 
 export default function PopularDishes({ data, tenant }: { data: PopularDishesSection['data']; config: WebsiteConfig; tenant: any }) {
   const products = tenant?.products || [];
@@ -28,7 +29,7 @@ export default function PopularDishes({ data, tenant }: { data: PopularDishesSec
           {displayProducts.map((product: any) => (
             <div key={product.id} className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 hover:shadow-xl transition-shadow flex flex-col items-center text-center group cursor-pointer relative overflow-hidden">
               <div className="w-40 h-40 rounded-full overflow-hidden mb-6 shadow-md transform group-hover:scale-105 transition-transform duration-500 bg-gray-50 p-2">
-                <img src={product.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'} alt={product.name} className="w-full h-full object-cover rounded-full" />
+                <img src={thumbnailUrl(product.imageUrl, 600) || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'} alt={product.name} loading="lazy" decoding="async" className="w-full h-full object-cover rounded-full" />
               </div>
               <h3 className="text-xl font-bold text-gray-900 mb-2 truncate w-full">{product.name}</h3>
               <div className="flex text-yellow-400 mb-4 gap-1">{[1, 2, 3, 4, 5].map((i) => <Star key={i} className="w-4 h-4 fill-current" />)}</div>

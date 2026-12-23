@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { MenuGridSection, WebsiteConfig } from '@/lib/website/types';
 import { Coffee, Star } from 'lucide-react';
+import { thumbnailUrl } from '@/lib/utils/imageUrl';
 
 export type MenuGridStyle = 'cards' | 'list' | 'luxury';
 
@@ -75,7 +76,7 @@ export default function MenuGrid({ data, tenant, variant = 'cards' }: MenuGridPr
             {filtered.slice(0, 6).map((product: any) => (
               <div key={product.id} className="flex gap-4 group cursor-pointer p-4 rounded-2xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100">
                 <div className="w-24 h-24 rounded-full overflow-hidden flex-shrink-0 shadow-sm group-hover:shadow-md transition-shadow">
-                  <img src={product.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80'} alt={product.name} className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500" />
+                  <img src={thumbnailUrl(product.imageUrl, 400) || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80'} alt={product.name} loading="lazy" decoding="async" className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500" />
                 </div>
                 <div className="flex flex-col flex-1 py-1">
                   <h4 className="text-lg font-bold text-gray-900 leading-tight">{product.name}</h4>
@@ -116,7 +117,7 @@ export default function MenuGrid({ data, tenant, variant = 'cards' }: MenuGridPr
             <div key={product.id} className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-lg transition-shadow group">
               <div className="aspect-[4/3] bg-gray-100 overflow-hidden">
                 {product.imageUrl ? (
-                  <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={thumbnailUrl(product.imageUrl, 400)} alt={product.name} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: 'var(--theme-background)' }}>
                     <Coffee className="w-10 h-10 opacity-20" style={{ color: 'var(--theme-primary)' }} />

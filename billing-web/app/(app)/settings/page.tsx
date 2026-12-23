@@ -14,9 +14,15 @@ export default async function SettingsPage() {
     redirect('/auth/login');
   }
 
-  // Fetch the current tenant's settings
+  // Only the fields SettingsForm edits. This object is serialized into the page for every staff
+  // member, and the full row carries the owner's Aadhaar card URL and billing state.
   const tenant = await prisma.tenant.findUnique({
-    where: { id: session.user.tenantId }
+    where: { id: session.user.tenantId },
+    select: {
+      name: true, businessType: true, contactPerson: true, email: true, phone: true, gstin: true,
+      address: true, landmark: true, city: true, state: true, country: true, postalCode: true,
+      latitude: true, longitude: true, currency: true, timezone: true, website: true,
+    },
   });
 
   if (!tenant) {
@@ -24,7 +30,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <div className="font-sans mx-auto max-w-4xl p-6">
+    <div className="mx-auto max-w-4xl p-6">
       <header className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight text-gray-900">Settings</h1>
         <p className="mt-1 text-sm text-gray-500">Manage your business profile and preferences.</p>

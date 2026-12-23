@@ -1,3 +1,4 @@
+import { UserError } from "@/lib/actionResult";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/nextauth";
 import { PERMISSIONS, Permission } from "./permissions.client";
@@ -26,7 +27,8 @@ export async function requirePermission(permission: Permission) {
   const isAuthorized = await hasPermission(permission);
   
   if (!isAuthorized) {
-    throw new Error(`Unauthorized: Requires ${permission} permission.`);
+    // UserError: the message reaches the person (server actions mask ordinary errors, M12).
+    throw new UserError(`You don't have permission to do this (needs ${permission}).`);
   }
 }
 

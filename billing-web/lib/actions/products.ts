@@ -7,12 +7,13 @@ import { revalidatePath } from "next/cache";
 import { invalidatePublicCache } from "@/lib/publicCache";
 import { checkFeatureLimit } from "@/lib/subscription";
 import { requirePermission } from "@/lib/permissions";
+import { runAction, UserError, type ActionResult } from "@/lib/actionResult";
 
 export async function searchProducts(searchTerm: string) {
   const session = await getServerSession(authOptions);
   
   if (!session?.user?.tenantId) {
-    throw new Error("Unauthorized");
+    throw new UserError("Unauthorized");
   }
 
   const tenantId = session.user.tenantId;
@@ -53,7 +54,7 @@ export async function getFilteredProducts(searchTerm: string, categoryFilter: st
   const session = await getServerSession(authOptions);
   
   if (!session?.user?.tenantId) {
-    throw new Error("Unauthorized");
+    throw new UserError("Unauthorized");
   }
 
   const tenantId = session.user.tenantId;
@@ -159,11 +160,11 @@ export async function getProductsForComboPicker(excludeProductId?: string) {
   });
 }
 
-export async function createProduct(data: any) {
+async function createProductImpl(data: any) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.tenantId) {
-    throw new Error("Unauthorized");
+    throw new UserError("Unauthorized");
   }
 
   // H5: server actions are network-callable — the page hiding the button is not enforcement.
@@ -173,11 +174,11 @@ export async function createProduct(data: any) {
 
   const limitCheck = await checkFeatureLimit(tenantId, "products");
   if (!limitCheck.allowed) {
-    throw new Error(limitCheck.reason);
+    throw new UserError(limitCheck.reason);
   }
 
   if (!data.name) {
-    throw new Error("Product name is required");
+    throw new UserError("Product name is required");
   }
 
   const barcode = data.barcode?.trim() || null;
@@ -276,19 +277,19 @@ async function assertComboComponentsOwned(tenantId: string, components: any[], s
   if (rows.length === 0) return;
   const ids = [...new Set(rows.map((c: any) => String(c.componentId)))];
   if (selfId && ids.includes(selfId)) {
-    throw new Error("A combo can't include itself");
+    throw new UserError("A combo can't include itself");
   }
   const owned = await prisma.product.findMany({
     where: { id: { in: ids }, tenantId },
     select: { id: true, variants: { select: { id: true } } },
   });
   if (owned.length !== ids.length) {
-    throw new Error("One of the combo items no longer exists. Refresh and pick it again.");
+    throw new UserError("One of the combo items no longer exists. Refresh and pick it again.");
   }
   const variantsByProduct = new Map(owned.map((p) => [p.id, new Set(p.variants.map((v) => v.id))]));
   for (const c of rows) {
     if (c.componentVariantId && !variantsByProduct.get(String(c.componentId))?.has(String(c.componentVariantId))) {
-      throw new Error("A combo item's size/variant doesn't belong to that product. Pick it again.");
+      throw new UserError("A combo item's size/variant doesn't belong to that product. Pick it again.");
     }
   }
 }
@@ -305,11 +306,11 @@ function changedStock(value: any, loaded: any): number | undefined {
   return next;
 }
 
-export async function updateProduct(productId: string, data: any) {
+async function updateProductImpl(productId: string, data: any) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.tenantId) {
-    throw new Error("Unauthorized");
+    throw new UserError("Unauthorized");
   }
 
   // H5: server actions are network-callable — the page hiding the button is not enforcement.
@@ -387,7 +388,7 @@ export async function updateProduct(productId: string, data: any) {
       },
     });
     if (!existing) {
-      throw new Error("Product not found");
+      throw new UserError("Product not found");
     }
 
     if ((productType === 'VARIANT' || productType === 'WEIGHT') && Array.isArray(data.variants)) {
@@ -483,11 +484,11 @@ export async function updateProduct(productId: string, data: any) {
   return product;
 }
 
-export async function deleteProduct(productId: string) {
+async function deleteProductImpl(productId: string) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.tenantId) {
-    throw new Error("Unauthorized");
+    throw new UserError("Unauthorized");
   }
 
   // H5: server actions are network-callable — the page hiding the button is not enforcement.
@@ -504,11 +505,38 @@ export async function deleteProduct(productId: string) {
     // hard-deleted without rewriting sales history, so surface that as a clear message instead
     // of a raw FK-violation error.
     if (error?.code === 'P2003') {
-      throw new Error("Can't delete: this product has existing sales or order history. Mark it unavailable instead.");
+      throw new UserError("Can't delete: this product has existing sales or order history. Mark it unavailable instead.");
     }
     throw error;
   }
 
   invalidatePublicCache();
   revalidatePath('/products');
+}
+
+// M12: the product screens get the real reason back (a duplicate barcode, a missing permission,
+// a plan limit) instead of Next.js's masked "An error occurred" for thrown errors.
+function productWriteError(error: unknown): never {
+  if ((error as { code?: string })?.code === "P2002") {
+    throw new UserError("Another product already uses this barcode.");
+  }
+  throw error;
+}
+
+export async function createProduct(data: any): Promise<ActionResult<{ id: string }>> {
+  return runAction("products.create", async () => {
+    const product = await createProductImpl(data).catch(productWriteError);
+    return { id: product.id };
+  });
+}
+
+export async function updateProduct(productId: string, data: any): Promise<ActionResult<{ id: string }>> {
+  return runAction("products.update", async () => {
+    const product = await updateProductImpl(productId, data).catch(productWriteError);
+    return { id: product.id };
+  });
+}
+
+export async function deleteProduct(productId: string): Promise<ActionResult<void>> {
+  return runAction("products.delete", () => deleteProductImpl(productId));
 }

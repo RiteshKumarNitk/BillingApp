@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Store, MapPin, ShoppingBag, Star, ArrowRight, Loader2, Phone, Search } from "lucide-react";
+import { thumbnailUrl } from '@/lib/utils/imageUrl';
 
 interface StoreData {
   id: string;
@@ -74,7 +75,7 @@ export default function CustomerStoresClient() {
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center overflow-hidden flex-shrink-0">
                     {store.logoUrl ? (
-                      <img src={store.logoUrl} alt="" className="w-full h-full object-cover rounded-xl" />
+                      <img src={thumbnailUrl(store.logoUrl, 128)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover rounded-xl" />
                     ) : (
                       <Store className="w-6 h-6 text-white" />
                     )}

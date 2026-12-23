@@ -6,6 +6,7 @@ import { getMenuTheme, menuThemeCssVars } from '@/lib/website/menuTheme';
 import { WebsiteConfig } from '@/lib/website/types';
 import { useCart } from '@/components/website/CartContext';
 import { isOutOfStock as checkOutOfStock } from '@/lib/products/availability';
+import { thumbnailUrl } from '@/lib/utils/imageUrl';
 
 interface ShopClientProps {
   categorizedProducts: {
@@ -116,7 +117,7 @@ export default function ShopClient({ categorizedProducts, layoutStyle, config }:
         <div className="flex items-start gap-4 py-1">
           {item.imageUrl && (
             <div className="w-14 h-14 rounded-lg flex-shrink-0 overflow-hidden">
-              <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+              <img src={thumbnailUrl(item.imageUrl, 400)} alt={item.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
             </div>
           )}
           <div className="flex-1 min-w-0">
@@ -167,7 +168,7 @@ export default function ShopClient({ categorizedProducts, layoutStyle, config }:
       <div className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] p-3 flex items-center gap-3 shadow-sm">
         <div className="w-16 h-16 rounded-xl bg-[var(--bg)] flex items-center justify-center flex-shrink-0 overflow-hidden">
           {item.imageUrl ? (
-            <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+            <img src={thumbnailUrl(item.imageUrl, 200)} alt={item.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
           ) : (
             <UtensilsCrossed className="w-5 h-5 text-[var(--muted)] opacity-50" />
           )}

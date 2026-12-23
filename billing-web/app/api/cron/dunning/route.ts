@@ -4,6 +4,7 @@ import { sendEmail, EmailTemplates } from '@/lib/mail';
 import { isAuthorizedCronRequest } from '@/lib/cronAuth';
 import { clearSessionStateCache } from '@/lib/auth/nextauth';
 import { log } from '@/lib/logger';
+import { errorMessage } from '@/lib/utils/errorMessage';
 
 // Dunning for manually-settled invoices (superadmin-created plans, bank transfer). Razorpay runs
 // its own retries for card/UPI subscriptions and tells us through the webhook.
@@ -121,10 +122,10 @@ export async function GET(request: Request) {
             });
           }
         }
-      } catch (error: any) {
+      } catch (error) {
         // One bad invoice must not stop the rest of the run.
         failedCount++;
-        log.error('cron.dunning.invoice_failed', { invoiceId: invoice.id, error: error?.message || String(error) });
+        log.error('cron.dunning.invoice_failed', { invoiceId: invoice.id, error: errorMessage(error) });
       }
     }
 
@@ -138,8 +139,8 @@ export async function GET(request: Request) {
       skipped: skippedCount,
       failed: failedCount,
     });
-  } catch (error: any) {
-    log.error('cron.dunning.failed', { error: error?.message || String(error) });
+  } catch (error) {
+    log.error('cron.dunning.failed', { error: errorMessage(error) });
     return NextResponse.json({ success: false, error: 'Dunning run failed' }, { status: 500 });
   }
 }

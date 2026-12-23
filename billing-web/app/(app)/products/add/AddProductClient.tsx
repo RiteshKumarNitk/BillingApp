@@ -1,5 +1,6 @@
 "use client";
 
+import { unwrapAction } from '@/lib/unwrapAction';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createProduct, getProductsForComboPicker } from '@/lib/actions/products';
@@ -80,7 +81,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
     if (!newUnitName.trim()) return;
     setAddUnitLoading(true);
     try {
-      const unit = await createUnit(newUnitName);
+      const unit = unwrapAction(await createUnit(newUnitName));
       setUnits(prev => [...prev, unit].sort((a, b) => a.name.localeCompare(b.name)));
       setFormData(prev => ({ ...prev, unit: unit.name }));
       setNewUnitName('');
@@ -174,7 +175,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
         ? formData.customCategory
         : formData.category;
 
-      await createProduct({
+      unwrapAction(await createProduct({
         ...formData,
         category: finalCategory || null,
         variants: (formData.productType === 'VARIANT' || formData.productType === 'WEIGHT') ? variants : undefined,
@@ -182,7 +183,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
         serials: formData.productType === 'SERIAL' ? serials : undefined,
         addOns: showAddOns(businessType, formData.productType) ? addOns : undefined,
         comboComponents: showComboComponents(businessType, formData.productType) ? comboComponents : undefined,
-      });
+      }));
 
       setSuccess(true);
       setTimeout(() => router.push('/products'), 1200);

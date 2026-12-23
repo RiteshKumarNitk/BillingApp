@@ -7,6 +7,7 @@ import { Plus, Trash2, Wallet, Download } from 'lucide-react';
 import { createExpense, deleteExpense } from '@/lib/actions/expenses';
 import { EXPENSE_CATEGORIES, expenseCategoryLabel } from '@/lib/expenseCategories';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 
 interface ExpenseRow { id: string; name: string; category: string; amount: number; date: string; notes: string | null }
 
@@ -22,6 +23,7 @@ export default function ExpensesClient({ monthKey, isCurrentMonth, expenses, byC
 }) {
   const router = useRouter();
   const { addToast } = useToast();
+  const confirm = useConfirm();
   // Default the date to today in the current month, otherwise the 1st of the month being viewed.
   const [form, setForm] = useState({ name: '', category: 'SUPPLIES', amount: '', date: isCurrentMonth ? todayKey() : `${monthKey}-01`, notes: '' });
   const [saving, setSaving] = useState(false);
@@ -47,7 +49,7 @@ export default function ExpensesClient({ monthKey, isCurrentMonth, expenses, byC
   };
 
   const handleDelete = async (row: ExpenseRow) => {
-    if (!confirm(`Delete "${row.name}" (${inr(row.amount)})?`)) return;
+    if (!(await confirm({ title: 'Delete this expense?', message: `"${row.name}" (${inr(row.amount)}) will be removed from this month.`, confirmLabel: 'Delete', tone: 'danger' }))) return;
     setDeletingId(row.id);
     try {
       const result = await deleteExpense(row.id);

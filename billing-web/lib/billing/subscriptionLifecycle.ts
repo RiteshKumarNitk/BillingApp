@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma";
 import type { Prisma } from "../../generated/prisma";
 import razorpayClient from "@/lib/razorpay";
 import { log } from "@/lib/logger";
+import { errorMessage } from "@/lib/utils/errorMessage";
 import crypto from "crypto";
 
 // Shared subscription rules used by checkout, plan changes, the Razorpay webhook and tenant
@@ -79,12 +80,8 @@ export async function cancelRazorpaySubscriptionsQuietly(tenantId: string, razor
   for (const id of razorpayIds) {
     try {
       await razorpayClient.subscriptions.cancel(id, false);
-    } catch (error: any) {
-      log.error("billing.razorpay_cancel_failed", {
-        tenantId,
-        razorpaySubscriptionId: id,
-        error: error?.error?.description || error?.message || String(error),
-      });
+    } catch (error) {
+      log.error("billing.razorpay_cancel_failed", { tenantId, razorpaySubscriptionId: id, error: errorMessage(error) });
     }
   }
 }

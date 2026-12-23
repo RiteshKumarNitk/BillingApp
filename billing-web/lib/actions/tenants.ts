@@ -11,26 +11,39 @@ import { createDefaultRoles, seedTenantWorkspaceDefaults } from "@/lib/tenantOnb
 import { sendEmail, EmailTemplates } from "@/lib/mail";
 import { SITE_URL } from "@/lib/marketing/seo";
 import { addDays, ensureStarterSubscription, newInvoiceNumber } from "@/lib/billing/subscriptionLifecycle";
+import { runAction, UserError, type ActionResult } from "@/lib/actionResult";
+import { hasPermission } from "@/lib/permissions";
 
 const VALID_BUSINESS_TYPES = ['CAFE', 'LAUNDRY', 'SALON'];
 
-export async function updateBranding(data: { primaryColor: string; fontFamily: string }) {
-  const session = await getServerSession(authOptions);
-  if (!session) throw new Error("Unauthorized");
+// Branding is shop-wide, so it takes the same right as the rest of Settings (MANAGE_USERS, see
+// app/api/settings/route.ts): previously any signed-in staff member could restyle the storefront.
+// Both values are written into inline styles on the public site, so their shape is checked.
+const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const FONT_STACK = /^[A-Za-z0-9 ,'"-]{1,100}$/;
 
-  const tenantId = session.user.tenantId;
-
-  await prisma.tenant.update({
-    where: { id: tenantId },
-    data: {
-      primaryColor: data.primaryColor,
-      fontFamily: data.fontFamily,
+export async function updateBranding(data: { primaryColor: string; fontFamily: string }): Promise<ActionResult<void>> {
+  return runAction("updateBranding", async () => {
+    const session = await getServerSession(authOptions);
+    const tenantId = session?.user?.tenantId;
+    if (!session || !tenantId) throw new UserError("Please sign in again.");
+    if (!(await hasPermission("MANAGE_USERS"))) {
+      throw new UserError("Only the owner or a manager with Manage Users can change branding.");
     }
-  });
 
-  invalidatePublicCache();
-  revalidatePath("/settings/branding");
-  return true;
+    const primaryColor = String(data?.primaryColor ?? "").trim();
+    const fontFamily = String(data?.fontFamily ?? "").trim();
+    if (!HEX_COLOR.test(primaryColor)) throw new UserError("Pick a colour in #RRGGBB format.");
+    if (!FONT_STACK.test(fontFamily)) throw new UserError("Pick a font from the list.");
+
+    await prisma.tenant.update({
+      where: { id: tenantId },
+      data: { primaryColor, fontFamily },
+    });
+
+    invalidatePublicCache();
+    revalidatePath("/settings/branding");
+  });
 }
 
 async function requireSuperAdmin() {
@@ -360,6 +373,13 @@ export async function updateTenantTheme(theme: string) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.tenantId) {
     throw new Error("Unauthorized");
+  }
+  // Same owner-only rule as updateMenuContent / the Website Builder.
+  if (session.user.role !== 'ADMIN' && session.user.role !== 'SUPERADMIN') {
+    throw new Error("Unauthorized");
+  }
+  if (typeof theme !== 'string' || theme.length > 50) {
+    throw new Error("Invalid theme");
   }
 
   await prisma.tenant.update({

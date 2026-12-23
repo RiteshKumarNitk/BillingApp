@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { sendEmail, EmailTemplates } from "@/lib/mail";
 import { clearSessionStateCache } from "@/lib/auth/nextauth";
 import { log } from "@/lib/logger";
+import { runAction, UserError } from "@/lib/actionResult";
 import {
   addDays,
   addPlanInterval,
@@ -23,10 +24,10 @@ import {
 async function requireAuth() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.tenantId) {
-    throw new Error("Unauthorized: Authentication required");
+    throw new UserError("Unauthorized: Authentication required");
   }
   if (session.user.role !== "ADMIN" && session.user.role !== "SUPERADMIN") {
-    throw new Error("Forbidden: Only the store owner can manage billing");
+    throw new UserError("Forbidden: Only the store owner can manage billing");
   }
   return session;
 }
@@ -35,7 +36,7 @@ async function requireAuth() {
 async function requireSuperAdmin() {
   const session = await getServerSession(authOptions);
   if (!session || session.user.role !== "SUPERADMIN") {
-    throw new Error("Unauthorized: Superadmin access required");
+    throw new UserError("Unauthorized: Superadmin access required");
   }
   return session;
 }
@@ -46,7 +47,7 @@ async function requireSuperAdmin() {
 // until Razorpay confirms the new one (subscription.activated / .charged), and the webhook then
 // ends the old one here and at Razorpay. A zero-amount result (free plan, or a 100%-off coupon)
 // activates immediately without Razorpay.
-export async function createCheckoutSession(planId: string, couponCode?: string) {
+async function createCheckoutSessionImpl(planId: string, couponCode?: string) {
   // S3: refuse to run the billing flow in simulation mode when deployed to production.
   assertRazorpayConfigured();
   const session = await requireAuth();
@@ -56,7 +57,7 @@ export async function createCheckoutSession(planId: string, couponCode?: string)
   const plan = await prisma.subscriptionPlan.findUnique({
     where: { id: planId }
   });
-  if (!plan || !plan.isActive) throw new Error("This plan is no longer available");
+  if (!plan || !plan.isActive) throw new UserError("This plan is no longer available");
 
   // 2. Validate Coupon if provided — a supplied-but-invalid code is a hard error, never a silent
   // "no discount" (M2).
@@ -67,13 +68,13 @@ export async function createCheckoutSession(planId: string, couponCode?: string)
       where: { code: couponCode.trim().toUpperCase() }
     });
     if (!coupon || !coupon.isActive) {
-      throw new Error("Invalid or inactive coupon code");
+      throw new UserError("Invalid or inactive coupon code");
     }
     if (coupon.expiryDate && coupon.expiryDate < new Date()) {
-      throw new Error("Coupon has expired");
+      throw new UserError("Coupon has expired");
     }
     if (coupon.maxRedemptions && coupon.redemptions >= coupon.maxRedemptions) {
-      throw new Error("Coupon redemption limit reached");
+      throw new UserError("Coupon redemption limit reached");
     }
     if (coupon.discountType === "PERCENTAGE") {
       discountAmount = (plan.amount * coupon.discountValue) / 100;
@@ -89,7 +90,7 @@ export async function createCheckoutSession(planId: string, couponCode?: string)
   // invoice while the card was charged in full. Until Razorpay Offers are set up for coupons, a
   // coupon can only be used when it covers the whole price.
   if (coupon && finalAmount > 0) {
-    throw new Error("This coupon can't be used with online payment yet. Contact support and we'll apply it to your account.");
+    throw new UserError("This coupon can't be used with online payment yet. Contact support and we'll apply it to your account.");
   }
 
   const trialEligible = plan.trialDays > 0 && !(await hasUsedTrialOrPaid(tenantId));
@@ -99,7 +100,7 @@ export async function createCheckoutSession(planId: string, couponCode?: string)
   if (finalAmount === 0) {
     const isTrialPlan = plan.amount === 0 && plan.trialDays > 0;
     if (isTrialPlan && !trialEligible) {
-      throw new Error("Your free trial has already been used. Please choose a paid plan.");
+      throw new UserError("Your free trial has already been used. Please choose a paid plan.");
     }
     const endDate = isTrialPlan ? addDays(now, plan.trialDays) : addPlanInterval(now, plan.interval);
 
@@ -112,7 +113,7 @@ export async function createCheckoutSession(planId: string, couponCode?: string)
           data: { redemptions: { increment: 1 } },
         });
         if (redeemed.count !== 1) {
-          throw new Error("Coupon redemption limit reached");
+          throw new UserError("Coupon redemption limit reached");
         }
       }
 
@@ -218,7 +219,7 @@ export async function createCheckoutSession(planId: string, couponCode?: string)
       planId,
       error: error?.error?.description || error?.message || String(error),
     });
-    throw new Error("Couldn't start the payment with Razorpay. Please try again in a minute.");
+    throw new UserError("Couldn't start the payment with Razorpay. Please try again in a minute.");
   }
 
   // Local record stays UNPAID (no access) until Razorpay confirms it; the current plan, if any,
@@ -246,7 +247,7 @@ export async function createCheckoutSession(planId: string, couponCode?: string)
 }
 
 // Cancel a subscription (immediate vs end-of-cycle)
-export async function cancelSubscription(subscriptionId: string, cancelAtPeriodEnd: boolean) {
+async function cancelSubscriptionImpl(subscriptionId: string, cancelAtPeriodEnd: boolean) {
   // S3: refuse to run the billing flow in simulation mode when deployed to production.
   assertRazorpayConfigured();
   const session = await requireAuth();
@@ -256,14 +257,14 @@ export async function cancelSubscription(subscriptionId: string, cancelAtPeriodE
     where: { id: subscriptionId, tenantId }
   });
 
-  if (!sub) throw new Error("Subscription not found");
+  if (!sub) throw new UserError("Subscription not found");
 
   if (sub.razorpaySubscriptionId) {
     try {
       await razorpayClient.subscriptions.cancel(sub.razorpaySubscriptionId, cancelAtPeriodEnd);
     } catch (e: any) {
       console.error("Razorpay subscription cancellation failed:", e);
-      throw new Error(`Failed to cancel in billing gateway: ${e.message || e}`);
+      throw new UserError(`Failed to cancel in billing gateway: ${e.message || e}`);
     }
   }
 
@@ -317,28 +318,28 @@ export async function cancelSubscription(subscriptionId: string, cancelAtPeriodE
 }
 
 // Apply a Coupon Code to check validity and discount value
-export async function applyCoupon(code: string, planId: string) {
+async function applyCouponImpl(code: string, planId: string) {
   await requireAuth();
 
   const plan = await prisma.subscriptionPlan.findUnique({
     where: { id: planId }
   });
-  if (!plan) throw new Error("Plan not found");
+  if (!plan) throw new UserError("Plan not found");
 
   const coupon = await prisma.coupon.findUnique({
     where: { code: code.trim().toUpperCase() }
   });
 
   if (!coupon || !coupon.isActive) {
-    throw new Error("Invalid or inactive coupon code");
+    throw new UserError("Invalid or inactive coupon code");
   }
 
   if (coupon.expiryDate && coupon.expiryDate < new Date()) {
-    throw new Error("Coupon has expired");
+    throw new UserError("Coupon has expired");
   }
 
   if (coupon.maxRedemptions && coupon.redemptions >= coupon.maxRedemptions) {
-    throw new Error("Coupon redemption limit reached");
+    throw new UserError("Coupon redemption limit reached");
   }
 
   let discountAmount = 0;
@@ -365,22 +366,22 @@ export async function validateCouponByPlanName(code: string, planName: string) {
   const plan = await prisma.subscriptionPlan.findFirst({
     where: { name: planName }
   });
-  if (!plan) throw new Error("Plan not found");
+  if (!plan) throw new UserError("Plan not found");
 
   const coupon = await prisma.coupon.findUnique({
     where: { code: code.trim().toUpperCase() }
   });
 
   if (!coupon || !coupon.isActive) {
-    throw new Error("Invalid or inactive coupon code");
+    throw new UserError("Invalid or inactive coupon code");
   }
 
   if (coupon.expiryDate && coupon.expiryDate < new Date()) {
-    throw new Error("Coupon has expired");
+    throw new UserError("Coupon has expired");
   }
 
   if (coupon.maxRedemptions && coupon.redemptions >= coupon.maxRedemptions) {
-    throw new Error("Coupon redemption limit reached");
+    throw new UserError("Coupon redemption limit reached");
   }
 
   let discountAmount = 0;
@@ -412,8 +413,8 @@ export async function markInvoiceAsPaid(invoiceId: string, paymentMethod: string
     }
   });
 
-  if (!invoice) throw new Error("Invoice not found");
-  if (invoice.status === 'PAID') throw new Error("Invoice is already paid");
+  if (!invoice) throw new UserError("Invoice not found");
+  if (invoice.status === 'PAID') throw new UserError("Invoice is already paid");
 
   await prisma.$transaction(async (tx) => {
     // 1. Mark invoice as paid
@@ -453,7 +454,7 @@ export async function createSubscriptionPlan(data: any) {
   await requireSuperAdmin();
 
   if (!data.name || data.amount === undefined || !data.interval) {
-    throw new Error("Missing required fields (name, amount, interval)");
+    throw new UserError("Missing required fields (name, amount, interval)");
   }
 
   const plan = await prisma.subscriptionPlan.create({
@@ -509,7 +510,7 @@ export async function deleteSubscriptionPlan(id: string) {
   });
 
   if (activeSubs > 0) {
-    throw new Error("Cannot delete plan. There are active subscriptions using this plan.");
+    throw new UserError("Cannot delete plan. There are active subscriptions using this plan.");
   }
 
   await prisma.subscriptionPlan.delete({
@@ -525,7 +526,7 @@ export async function createCoupon(data: any) {
   await requireSuperAdmin();
 
   if (!data.code || !data.discountType || data.discountValue === undefined) {
-    throw new Error("Missing required fields (code, discountType, discountValue)");
+    throw new UserError("Missing required fields (code, discountType, discountValue)");
   }
 
   const coupon = await prisma.coupon.create({
@@ -547,7 +548,7 @@ export async function toggleCouponStatus(id: string) {
   await requireSuperAdmin();
 
   const coupon = await prisma.coupon.findUnique({ where: { id } });
-  if (!coupon) throw new Error("Coupon not found");
+  if (!coupon) throw new UserError("Coupon not found");
 
   const updated = await prisma.coupon.update({
     where: { id },
@@ -556,4 +557,19 @@ export async function toggleCouponStatus(id: string) {
 
   revalidatePath("/admin/coupons");
   return updated;
+}
+
+// M12: tenant-facing billing actions return their errors ("coupon expired", "plan no longer
+// available", "this coupon can't be used with online payment yet") instead of throwing them,
+// because production Next.js masks a thrown error's message.
+export async function createCheckoutSession(planId: string, couponCode?: string) {
+  return runAction("billing.checkout", () => createCheckoutSessionImpl(planId, couponCode));
+}
+
+export async function cancelSubscription(subscriptionId: string, cancelAtPeriodEnd: boolean) {
+  return runAction("billing.cancel", () => cancelSubscriptionImpl(subscriptionId, cancelAtPeriodEnd));
+}
+
+export async function applyCoupon(code: string, planId: string) {
+  return runAction("billing.apply_coupon", () => applyCouponImpl(code, planId));
 }

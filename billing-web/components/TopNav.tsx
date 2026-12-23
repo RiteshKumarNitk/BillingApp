@@ -44,7 +44,7 @@ export default function TopNav({ user }: { user: any }) {
         {/* Mobile hamburger */}
         <button
           onClick={toggleMobile}
-          className="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+          className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
           aria-label="Toggle sidebar"
         >
           <Menu className="w-5 h-5" />

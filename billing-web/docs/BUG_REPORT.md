@@ -1,7 +1,8 @@
 # CafeOS (billing-web) — Bug Report
 
-**Audit date:** 2026-12-23 · **Scope:** whole billing-web repository (Checkpoint 1 of the
-production-readiness programme: audit only — nothing in this file has been fixed yet).
+**Audit date:** 2026-12-23 · **Scope:** whole billing-web repository. Findings C1–U7 are from
+Checkpoint 1 (audit only); their fix status and the findings added during Checkpoints 2–3 are in
+**Fix status** below.
 Architecture context: `ARCHITECTURE.md`. Earlier audits and their fixes: `../../REPORTS.md`.
 
 ## How this was verified — read this first
@@ -19,7 +20,79 @@ Architecture context: `ARCHITECTURE.md`. Earlier audits and their fixes: `../../
 code (e.g. the shape of a Razorpay payload) it is marked **Needs verification**. Nothing here is
 a guess about code that wasn't read.
 
-## Summary
+## Fix status — Checkpoints 2 and 3 (updated 2026-12-23)
+
+Fixes were made in code and verified against a **throwaway local PostgreSQL 17 container** with
+all 11 migrations applied, the production build served by `next start`, and the load-test dataset
+seeded at reduced scale. No staging or production system was touched. "Verified" below means an
+automated check now passes against that local stack; the scripts and their results are in
+`QA_TEST_REPORT.md`. None of the original findings was reproduced *before* its fix — they were
+code-confirmed in Checkpoint 1 — so the evidence is the post-fix test, not a before/after pair.
+
+| ID | Status | How verified |
+|---|---|---|
+| C1 | Fixed — staff-app user routes need `MANAGE_USERS`, create `USER` (never `ADMIN`), tenant-checked role, seat limit, can't delete self/owner | regression.cjs (Staff app: create paths; delete guards by code review) |
+| C2 | Fixed — paid plan changes go through Razorpay checkout; old plan ends only when the new one activates (webhook); free-plan switch is direct | regression.cjs (Billing, Plans) |
+| C3 | Fixed — dunning only touches overdue invoices with an amount due, never TRIAL; 3 attempts, 3 days apart, then UNPAID | regression.cjs (Dunning) |
+| H1 | Fixed — server computes GST and totals (`lib/billing/totals.ts`); bill discount limited to 0–100 %; loyalty over-redemption capped | unit tests (totals) + regression.cjs (POS) |
+| H2 | Fixed — product type taken from the catalog, not the request | regression.cjs (POS) |
+| H3 | Fixed — permission checks on every staff-app write route | regression.cjs (Staff app) |
+| H4 | Fixed — staff bearer tokens re-validated (tenant status, subscription, revocation) | regression.cjs (Staff app) |
+| H5 | Fixed — product actions and Bulk Inventory check `CREATE/EDIT/DELETE_PRODUCT` | regression.cjs (Products, Inventory) |
+| H6 | Fixed — approving a signup gives it the entry plan with a trial (plan's trial days, default 90) | regression.cjs (Plans) |
+| H7 | Fixed (rule change) — partial coupons are refused for online payment with a clear message; 100 % coupons activate at once | regression.cjs (Billing) |
+| H8 | Fixed — renewal amount read from the payment entity; tenant taken from our record, not webhook notes | regression.cjs (Webhook) |
+| H9 | Fixed — `OrderRequestItem.variantId` (migration `20261223100000`); completion deducts the chosen variant | regression.cjs (Orders) |
+| H10 | Fixed — product save updates variants/batches/serials in place and writes stock only if the editor changed it | regression.cjs (Products) |
+| M1 | Fixed — webhook processing serialized per subscription with a transaction-scoped advisory lock | regression.cjs (Webhook) |
+| M2 | Fixed — invoice edit routes COMBO/SERVICE lines correctly | code review |
+| M3 | Fixed (rule change) — GST charged on the discounted amount, same function on POS and server | unit tests (totals) |
+| M4 | Fixed — `CHECK (stock >= 0)` re-added as `NOT VALID` (migration `20261223100100`); validate step documented | migration applied locally; constraints present |
+| M5 | Fixed — customer web sessions re-validated against `tokenVersion` (30 s cache, cleared on logout/password change) | regression.cjs (Customers) |
+| M6 | Fixed — only PENDING/ON_HOLD/REJECTED/CANCELLED orders without a sale can be deleted (409 otherwise) | regression.cjs (Orders) |
+| M7 | Fixed — customer sessions are kept out of the staff app (`proxy.ts` + layout) | regression.cjs (Customers) |
+| M8 | Fixed — layout sends only tenant name and business type | code review |
+| M9 | Fixed in the working tree — credentials removed from README. **They remain in git history: rotate them.** | manual |
+| M10 | Fixed — bulk inventory validates numbers; one transaction | regression.cjs (Inventory) |
+| M11 | Fixed — order placement and completion load products in one query | paths exercised by features.cjs / concurrency.cjs |
+| M12 | Fixed for product, subscription, plan-change, team, role, unit, table and branding actions (they return `ActionResult`) | regression.cjs (Errors, Billing, Validation) |
+| L1 | Fixed — constant-time comparison for cron secret and webhook signature | unit tests (safeCompare) |
+| L2 | Fixed — staff email lookup is case-insensitive (exact match first, unique fallback) | regression.cjs (Auth) |
+| L3 | Fixed — retention days validated (minimum 30, fallback with warning) | code review |
+| L4 | Fixed — coupon redemption counted atomically against the cap (superadmin tenant creation) | code review (the same pattern in checkout is covered by regression.cjs Billing) |
+| L5 | Fixed — combo components must belong to the same tenant | code review |
+| L6 | Fixed — guest phone normalized and validated like the POS | features.cjs |
+| L7 | Fixed — retired plans can't be bought | regression.cjs (Billing) |
+| L8 | Fixed — `middleware.ts` → `proxy.ts`; build has 0 warnings | `next build` |
+| L9 | Partly fixed — render-time components in `NavbarShell` hoisted; lint 446 → 436 errors (mostly `no-explicit-any`, unchanged) | eslint |
+| U1 | Fixed — in-app `ConfirmDialog` replaces all 15 `confirm()` calls | headless-browser screenshot (Base Units → delete) |
+| U2 | Fixed — tablet layouts for both POS screens; sidebar becomes a drawer below 1024 px | headless-browser screenshots (390, 820, 1180 px) |
+| U3 | Fixed — page-shaped skeleton for every staff page; POS skeleton; menu skeleton | build only (not screenshotted) |
+| U4 | Fixed — sidebar follows permissions | regression.cjs (UI) |
+| U5 | Fixed — Inter mapped to `font-sans` for the whole admin app | screenshots |
+| U6 | Partly fixed — Cloudinary images served resized/auto-format and lazy-loaded; still `<img>` (no `next/image`) | unit tests (imageUrl) |
+| U7 | Fixed with M12 | — |
+
+### New findings during Checkpoints 2–3 (all fixed)
+
+| ID | Severity | Where | Problem → fix | Verified |
+|---|---|---|---|---|
+| H11 | High | `lib/actions/users.ts` `getTenantUsers` → `/users` page | `include` returned whole `User` rows, so the Team page sent every member's **bcrypt password hash** (and token fields) to the browser of anyone with `MANAGE_USERS` (e.g. a Manager could take the owner's hash offline). → explicit field list | regression.cjs (Exposure) |
+| M13 | Medium | `app/(app)/settings/page.tsx`, `settings/branding/page.tsx`, `settings/billing/page.tsx` | Full tenant row (owner's **Aadhaar card URL**, billing state) serialized to any staff member who opened Settings. → select only the fields each form uses | regression.cjs (Exposure) |
+| M14 | Medium | `lib/actions/tenants.ts` `updateBranding`, `updateTenantTheme` | Any signed-in staff member could restyle the public storefront; values went unvalidated into inline styles. → `MANAGE_USERS` (same as Settings) / owner-only; hex colour and font-stack validation | regression.cjs (Permissions, Validation) |
+| M15 | Medium | `lib/subscription.ts` | Free-plan subscriptions lapsed after one interval, locking free tenants out. → active free plans don't expire | regression.cjs (Plans) |
+| M16 | Medium | `lib/mail.ts` | Names and codes interpolated into HTML emails unescaped. → escaped | code review |
+| L10 | Low | `prisma/seed.ts`, `prisma/seed.js` | Seed scripts would run against a production database. → refuse when `NODE_ENV=production` unless explicitly allowed | code review |
+| L11 | Low | `lib/actions/roles.ts` `updateRole` | Owner-role check read the role without tenant scope. → scoped; "Role not found" | code review |
+| L12 | Low | `lib/actions/users.ts` | Duplicate-email check used the raw email while storage is lower-case (→ unique-violation crash, generic error); tenant-user path had no password length check. → normalized check, 6-character minimum, readable errors | regression.cjs (Validation) |
+| U8 | UI | Generic POS "Clear" | Emptied the whole bill in one tap. → confirmation | build only |
+| U9 | UI | Cafe POS, Website Builder | Full-height screens were 4 rem short (empty strip under the POS). → `calc(100dvh - 4rem)` | screenshot |
+| U10 | UI | Billing & Subscriptions | Staff saw a page of owner-only buttons that all failed. → owner-only page with an explanation; link hidden for staff | regression.cjs (Exposure) |
+
+**Still open:** see `PRODUCTION_READINESS.md` (operational gates) and the "Outstanding" list in
+`QA_TEST_REPORT.md`.
+
+## Summary (Checkpoint 1)
 
 | Severity | Count | Theme |
 |---|---|---|
@@ -234,7 +307,7 @@ endpoint; security headers; tenant timezone handling.
 
 ---
 
-## Production readiness — items the runbook marks NOT VERIFIED (all still open)
+## Production readiness — items the runbook marks NOT VERIFIED (all still open; see PRODUCTION_READINESS.md)
 
 | Runbook § | Item | Status |
 |---|---|---|
@@ -245,8 +318,9 @@ endpoint; security headers; tenant timezone handling.
 | §6 | Log drain + alerts | Not configured |
 | — | CI pipeline (none in repo), `.gitattributes` / line-ending policy (runbook §3.5) | Not done |
 
-**Verdict: not production-ready.** Three Critical and ten High defects are open, and the
-operational gates from 2026-10-28 (monitoring, backup/recovery, deployment) are still unmet.
+**Verdict (updated after Checkpoints 2–3): still not production-ready.** The Critical and High
+code defects are fixed and verified locally, but the operational gates (staging load test,
+backups/PITR drill, cron scheduler, monitoring, credential rotation) are unmet.
 
 ---
 

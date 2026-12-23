@@ -81,10 +81,26 @@ Two layers:
    (`lib/permissions.client.ts`).
 
 "Owner only" features (billing/subscription, website builder, tables, menu content) check
-`role === 'ADMIN'`; permission-gated features check the tenant role. `middleware.ts` only
-redirects anonymous users and keeps superadmin out of tenant pages / tenants out of `/tenants`;
-every route handler and server action must authorize itself (enforcement is per handler, not
-central — the main source of the gaps listed in `BUG_REPORT.md`).
+`role === 'ADMIN'`; permission-gated features check the tenant role. `proxy.ts` (Next 16's
+rename of `middleware.ts`) only redirects anonymous users, keeps superadmin out of tenant pages /
+tenants out of `/tenants`, and keeps customer sessions out of the staff app (403 for `/api/*`,
+redirect to `/customer` for pages). Every route handler and server action must authorize itself
+(enforcement is per handler, not central — the main source of the gaps listed in `BUG_REPORT.md`).
+
+Helpers: `requirePermission()` (`lib/permissions.ts`) for server actions, `getStaffSession()` for
+web route handlers, `requireMobileStaff(request, permission?)` for the staff mobile API,
+`getCustomerIdFromAuthHeader()` for the customer mobile API, `isAuthorizedCronRequest()` for cron.
+The sidebar (`components/Sidebar.tsx`) hides links the person can't use, but that is navigation
+only — never rely on it for access control.
+
+**Server actions return `ActionResult`.** Production Next.js replaces a thrown error's message
+with a digest, so actions wrap their body in `runAction()` (`lib/actionResult.ts`): a `UserError`
+becomes `{ ok: false, error }` shown to the user, anything else is logged and becomes a generic
+message. Client components call `unwrapAction(await action(...))` (`lib/unwrapAction.ts`).
+
+**Never serialize whole rows to client components.** Props passed to a `"use client"` component
+are sent to the browser. Select only the fields the component renders (the full `Tenant` row
+carries the owner's Aadhaar URL; the full `User` row carries the password hash).
 
 ## 5. Multi-tenancy
 

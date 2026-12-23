@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { updateBranding } from "@/lib/actions/tenants";
+import { unwrapAction } from "@/lib/unwrapAction";
 import { useToast } from "@/components/ui/Toast";
 import { Palette, Type, CheckCircle, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -25,7 +26,7 @@ export default function BrandingSettingsPage({ tenant }: { tenant: any }) {
     setIsSubmitting(true);
     setSuccess(false);
     try {
-      await updateBranding(data);
+      unwrapAction(await updateBranding(data));
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch (e: any) {

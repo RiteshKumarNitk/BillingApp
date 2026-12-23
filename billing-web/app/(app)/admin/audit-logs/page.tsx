@@ -14,8 +14,8 @@ export default async function AdminAuditLogsPage() {
 
   const logs = await prisma.auditLog.findMany({
     include: {
-      tenant: true,
-      user: true
+      tenant: { select: { name: true } },
+      user: { select: { email: true } }
     },
     orderBy: { createdAt: "desc" },
     take: 100

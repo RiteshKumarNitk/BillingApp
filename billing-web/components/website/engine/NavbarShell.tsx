@@ -14,6 +14,37 @@ interface NavbarShellProps {
   variant?: NavStyle;
 }
 
+function CartButton({ variant, cartCount, onOpen, small = false }: { variant: NavStyle; cartCount: number; onOpen: () => void; small?: boolean }) {
+  if (variant === 'minimal') {
+    return (
+      <button onClick={onOpen} className="relative text-gray-500 hover:text-[var(--theme-primary)] transition-colors">
+        <ShoppingCart className={small ? 'w-5 h-5' : 'w-5 h-5'} />
+        {cartCount > 0 && (
+          <span className="absolute -top-2 -right-2 bg-[var(--theme-primary)] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">{cartCount}</span>
+        )}
+      </button>
+    );
+  }
+  if (variant === 'cta') {
+    return (
+      <button onClick={onOpen} className="w-10 h-10 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-600 hover:border-[var(--theme-primary)] hover:text-[var(--theme-primary)] transition-all relative">
+        <ShoppingCart className="w-4 h-4" />
+        {cartCount > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full border-2 border-white flex items-center justify-center">{cartCount}</span>
+        )}
+      </button>
+    );
+  }
+  return (
+    <button onClick={onOpen} className={`relative ${small ? 'p-2' : 'ml-2 p-2.5'} rounded-full text-white`} style={{ backgroundColor: 'var(--theme-primary)' }}>
+      <ShoppingCart className="w-4 h-4" />
+      {cartCount > 0 && (
+        <span className="absolute -top-1.5 -right-1.5 bg-[var(--theme-accent)] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">{cartCount}</span>
+      )}
+    </button>
+  );
+}
+
 // The ~70% of every theme's old Navbar.tsx that was byte-for-byte identical (link construction
 // from config.pages, isActive(), mobile-menu state, cart-badge wiring via useCart()) lives here
 // once. `variant` covers the real structural fork found across the 4 themes: minimal-cafe's plain
@@ -26,6 +57,7 @@ export default function NavbarShell({ tenant, config, variant = 'pill' }: Navbar
   const brandName = tenant?.name || 'Cafe';
   const siteId = tenant.websiteSlug || tenant.id;
   const LogoIcon = variant === 'cta' ? UtensilsCrossed : Coffee;
+  const openCart = () => setShowCart(true);
 
   const links = [
     { label: 'Home', href: `/site/${siteId}` },
@@ -37,37 +69,6 @@ export default function NavbarShell({ tenant, config, variant = 'pill' }: Navbar
   const isActive = (href: string) => {
     if (href === `/site/${siteId}`) return pathname === href;
     return pathname.startsWith(href);
-  };
-
-  const CartButton = ({ small = false }: { small?: boolean }) => {
-    if (variant === 'minimal') {
-      return (
-        <button onClick={() => setShowCart(true)} className="relative text-gray-500 hover:text-[var(--theme-primary)] transition-colors">
-          <ShoppingCart className={small ? 'w-5 h-5' : 'w-5 h-5'} />
-          {cartCount > 0 && (
-            <span className="absolute -top-2 -right-2 bg-[var(--theme-primary)] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">{cartCount}</span>
-          )}
-        </button>
-      );
-    }
-    if (variant === 'cta') {
-      return (
-        <button onClick={() => setShowCart(true)} className="w-10 h-10 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-600 hover:border-[var(--theme-primary)] hover:text-[var(--theme-primary)] transition-all relative">
-          <ShoppingCart className="w-4 h-4" />
-          {cartCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 bg-red-500 text-white text-[10px] font-bold rounded-full border-2 border-white flex items-center justify-center">{cartCount}</span>
-          )}
-        </button>
-      );
-    }
-    return (
-      <button onClick={() => setShowCart(true)} className={`relative ${small ? 'p-2' : 'ml-2 p-2.5'} rounded-full text-white`} style={{ backgroundColor: 'var(--theme-primary)' }}>
-        <ShoppingCart className="w-4 h-4" />
-        {cartCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 bg-[var(--theme-accent)] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">{cartCount}</span>
-        )}
-      </button>
-    );
   };
 
   const linkClass = (href: string) => {
@@ -107,10 +108,10 @@ export default function NavbarShell({ tenant, config, variant = 'pill' }: Navbar
                 {link.label}
               </Link>
             ))}
-            {variant !== 'cta' && <CartButton />}
+            {variant !== 'cta' && <CartButton variant={variant} cartCount={cartCount} onOpen={openCart} />}
             {variant === 'cta' && (
               <div className="flex items-center gap-3 ml-3">
-                <CartButton />
+                <CartButton variant={variant} cartCount={cartCount} onOpen={openCart} />
                 {config.pages?.shop !== false && (
                   <Link href={`/site/${siteId}/shop`} className="px-5 py-2.5 bg-[var(--theme-primary)] text-white font-semibold rounded-full hover:opacity-90 transition-all text-sm shadow-sm">
                     Order Online
@@ -121,7 +122,7 @@ export default function NavbarShell({ tenant, config, variant = 'pill' }: Navbar
           </div>
 
           <div className="md:hidden flex items-center gap-2">
-            <CartButton small />
+            <CartButton variant={variant} cartCount={cartCount} onOpen={openCart} small />
             <button onClick={() => setIsOpen(!isOpen)} className="p-2" style={{ color: variant === 'minimal' ? '#6b7280' : 'var(--theme-primary)' }}>
               {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>

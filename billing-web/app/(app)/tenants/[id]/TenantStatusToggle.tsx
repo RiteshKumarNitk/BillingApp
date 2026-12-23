@@ -3,14 +3,21 @@
 import { useState } from 'react';
 import { toggleTenantStatus } from '@/lib/actions/tenants';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 
 export default function TenantStatusToggle({ tenantId, currentStatus }: { tenantId: string, currentStatus: string }) {
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [loading, setLoading] = useState(false);
   const isActive = currentStatus === 'ACTIVE';
 
   const handleToggle = async () => {
-    if (!confirm(`Are you sure you want to ${isActive ? 'deactivate' : 'activate'} this tenant?`)) return;
+    if (!(await confirm({
+      title: isActive ? 'Deactivate this tenant?' : 'Activate this tenant?',
+      message: isActive ? 'Their staff will be signed out and blocked until the tenant is activated again.' : 'Their staff will be able to sign in again.',
+      confirmLabel: isActive ? 'Deactivate' : 'Activate',
+      tone: isActive ? 'danger' : 'default',
+    }))) return;
     
     setLoading(true);
     try {

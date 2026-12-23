@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createSubscriptionPlan, updateSubscriptionPlan, deleteSubscriptionPlan } from "@/lib/actions/subscription";
 import { themes } from "@/lib/website/registry";
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Plus, Edit2, ShieldAlert, Check, X } from "lucide-react";
 
 type PlansClientProps = {
@@ -12,6 +13,7 @@ type PlansClientProps = {
 
 export default function PlansClient({ plans }: PlansClientProps) {
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [showModal, setShowModal] = useState(false);
   const [editingPlan, setEditingPlan] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
@@ -103,7 +105,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete the plan "${name}"? This cannot be undone.`)) return;
+    if (!(await confirm({ title: `Delete plan "${name}"?`, message: 'This cannot be undone.', confirmLabel: 'Delete plan', tone: 'danger' }))) return;
     
     try {
       await deleteSubscriptionPlan(id);

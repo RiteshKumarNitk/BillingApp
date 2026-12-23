@@ -82,7 +82,9 @@ function client() {
         body: JSON.stringify(args),
       });
       const text = await res.text();
-      return { status: res.status, ok: res.status === 200 && !/"digest"/.test(text), text };
+      // Actions return ActionResult ({ ok, data } | { ok: false, error }) inside the RSC payload.
+      const err = /"ok":false,"error":"((?:[^"\\]|\\.)*)"/.exec(text);
+      return { status: res.status, ok: res.status === 200 && /"ok":true/.test(text), error: err ? JSON.parse(`"${err[1]}"`) : null, text };
     },
   };
   return api;
@@ -307,6 +309,7 @@ const cron = (path, secret = CRON_SECRET) =>
     r = await cashier.action(`/products/${pEdit}/edit`, 'updateProduct', pEdit, { ...base, stock: '1', stockLoaded: 65 });
     s = await one(`select stock from "Product" where id=$1`, [pEdit]);
     check('Products', 'H5: cashier cannot edit products', !r.ok && Number(s.stock) === 65, `status=${r.status} stock=${s.stock}`);
+    check('Products', 'M12: the refusal reaches the screen with its real reason', /permission/i.test(r.error || ''), r.error);
   } else {
     check('Products', 'server action ids available', false, 'build manifest not found');
   }
@@ -402,6 +405,91 @@ const cron = (path, secret = CRON_SECRET) =>
     check('Plans', 'H6: approving a signup gives it a trial; owner can log in', approve.status === 200 && sub?.status === 'TRIAL' && firstLogin.status === 200, `approve=${approve.status} sub=${sub?.status}/${sub?.name} login=${firstLogin.status}`);
   }
 
+  // ---------------------------------------------------------------- J. checkout + coupons (server actions)
+  if (actionIds.createCheckoutSession) {
+    const C = await mkTenant('QA-REG-CO');
+    const prior = await mkSub(C, freePlan.id, 'ACTIVE');
+    await mkUser(C, 'qa-reg-co@qa.invalid');
+    await db.query(`insert into "Coupon"(id,code,"discountType","discountValue","maxRedemptions","updatedAt") values
+      ($1,'QAREG10','PERCENTAGE',10,null,now()), ($2,'QAREGFULL','PERCENTAGE',100,1,now())`, [uuid(), uuid()]);
+    const co = client();
+    await co.webLogin('qa-reg-co@qa.invalid');
+
+    let r = await co.action('/settings/billing', 'createCheckoutSession', paidPlan, 'QAREG10');
+    check('Billing', 'H7: a partial coupon is refused for online payment, with its reason', !r.ok && /online payment/.test(r.error || ''), r.error);
+
+    r = await co.action('/settings/billing', 'createCheckoutSession', paidPlan, 'QAREGFULL');
+    const subs = await all(`select id, status, "planId" from "TenantSubscription" where "tenantId"=$1`, [C]);
+    const inv = await one(`select "netAmount", "discountAmount", status from "Invoice" where "tenantId"=$1`, [C]);
+    const cp = await one(`select redemptions from "Coupon" where code='QAREGFULL'`);
+    const active = subs.find((x) => x.planId === paidPlan);
+    check('Billing', 'H7: a 100% coupon activates the plan at once, invoice PAID ₹0', r.ok && active?.status === 'ACTIVE' && inv?.status === 'PAID' && inv?.netAmount === 0 && inv?.discountAmount === 999, `ok=${r.ok} sub=${active?.status} inv=${JSON.stringify(inv)}`);
+    check('Billing', 'C2: the previous plan ended; redemption counted once', subs.find((x) => x.id === prior)?.status === 'CANCELLED' && cp.redemptions === 1, `prior=${subs.find((x) => x.id === prior)?.status} redemptions=${cp.redemptions}`);
+
+    r = await co.action('/settings/billing', 'createCheckoutSession', paidPlan, 'QAREGFULL');
+    check('Billing', 'Coupon cap enforced (single-use coupon cannot be reused)', !r.ok && /limit/i.test(r.error || ''), r.error);
+
+    await db.query(`update "SubscriptionPlan" set "isActive"=false where id=$1`, [paidPlan]);
+    r = await co.action('/settings/billing', 'createCheckoutSession', paidPlan);
+    check('Billing', 'L7: a retired plan cannot be bought', !r.ok && /no longer available/.test(r.error || ''), r.error);
+
+    const cashierCo = await cashier.action('/settings/billing', 'createCheckoutSession', paidPlan);
+    check('Billing', 'Staff (non-owner) cannot start a checkout', !cashierCo.ok && /owner/i.test(cashierCo.error || ''), cashierCo.error);
+  }
+
+  // ---------------------------------------------------------------- K. data exposure, permissions, readable errors
+  {
+    const team = await owner.req('GET', '/users');
+    check('Exposure', 'H11: Team page carries no password hashes', team.status === 200 && team.text.includes('cashier@loadtest.invalid') && !/\$2[aby]\$\d\d\$/.test(team.text), `status=${team.status}`);
+
+    const before = await one(`select "aadharCardUrl", "primaryColor", "fontFamily" from "Tenant" where id=$1`, [T]);
+    await db.query(`update "Tenant" set "aadharCardUrl"='https://qa.invalid/QA-REG-AADHAAR-MARKER' where id=$1`, [T]);
+    const settings = await cashier.req('GET', '/settings');
+    check('Exposure', 'Settings page does not send the owner\'s Aadhaar URL to staff', settings.status === 200 && settings.text.includes('LOADTEST-BIG') && !settings.text.includes('QA-REG-AADHAAR-MARKER'), `status=${settings.status}`);
+
+    const staffBilling = await cashier.req('GET', '/settings/billing');
+    const ownerBilling = await owner.req('GET', '/settings/billing');
+    check('Exposure', 'Subscription billing page is owner-only', staffBilling.text.includes('managed by the business owner') && !staffBilling.text.includes('Manage your SaaS plan') && ownerBilling.text.includes('Manage your SaaS plan'), `staff=${staffBilling.status} owner=${ownerBilling.status}`);
+
+    const cashierNav = await cashier.req('GET', '/dashboard');
+    const ownerNav = await owner.req('GET', '/dashboard');
+    check('UI', 'U4: sidebar hides Bulk Inventory / Subscriptions from a cashier, shows them to the owner', !cashierNav.text.includes('href="/inventory"') && !cashierNav.text.includes('href="/settings/billing"') && ownerNav.text.includes('href="/inventory"') && ownerNav.text.includes('href="/settings/billing"'), `cashier=${cashierNav.status} owner=${ownerNav.status}`);
+
+    let r = await cashier.action('/settings/branding', 'updateBranding', { primaryColor: '#112233', fontFamily: 'Inter, sans-serif' });
+    check('Permissions', 'Branding: a cashier cannot restyle the storefront', !r.ok && /Manage Users/.test(r.error || ''), r.error);
+    r = await owner.action('/settings/branding', 'updateBranding', { primaryColor: 'red;background:url(x)', fontFamily: 'Inter, sans-serif' });
+    check('Validation', 'Branding: a non-hex colour is refused', !r.ok && /#RRGGBB/.test(r.error || ''), r.error);
+    r = await owner.action('/settings/branding', 'updateBranding', { primaryColor: '#112233', fontFamily: "'Roboto', sans-serif" });
+    const branded = await one(`select "primaryColor" from "Tenant" where id=$1`, [T]);
+    check('Permissions', 'Branding: the owner can change it', r.ok && branded.primaryColor === '#112233', r.error || branded.primaryColor);
+    await db.query(`update "Tenant" set "aadharCardUrl"=$2, "primaryColor"=$3, "fontFamily"=$4 where id=$1`, [T, before.aadharCardUrl, before.primaryColor, before.fontFamily]);
+
+    r = await owner.action('/products/units', 'createUnit', 'qa-reg unit');
+    const again = await owner.action('/products/units', 'createUnit', 'QA-REG UNIT');
+    check('Errors', 'M12: a duplicate unit name returns a readable message', r.ok && !again.ok && /already exists/.test(again.error || ''), again.error);
+
+    r = await owner.action('/users', 'createTenantUser', { name: 'QA-REG short', email: 'qa-reg-short@qa.invalid', password: '123', tenantRoleId: cashierRole.id });
+    check('Validation', 'Team: a password shorter than 6 characters is refused', !r.ok && /at least 6/.test(r.error || ''), r.error);
+    r = await owner.action('/users', 'createTenantUser', { name: 'QA-REG dup', email: 'CASHIER@LoadTest.invalid', password: 'LongEnough1', tenantRoleId: cashierRole.id });
+    check('Validation', 'Team: an existing email in different case is refused with its reason', !r.ok && /already exists/.test(r.error || ''), r.error);
+    r = await cashier.action('/users', 'deleteTenantUser', crypto.randomUUID());
+    check('Permissions', 'Team: a cashier cannot delete users, and is told why', !r.ok && /MANAGE_USERS/.test(r.error || ''), r.error);
+  }
+
+  // ---------------------------------------------------------------- L. scheduled jobs
+  {
+    const refillId = uuid();
+    const negId = uuid();
+    await db.query(`insert into "Product"(id,"tenantId",name,"salePrice","purchasePrice",stock,"productType","inventoryMode","autoRefillQuantity","updatedAt") values
+      ($1,$3,'QA-REG refill',50,0,3,'SIMPLE','AUTO_REFILL',25,now()), ($2,$3,'QA-REG refill negative',50,0,4,'SIMPLE','AUTO_REFILL',-5,now())`, [refillId, negId, T]);
+    const viaQuery = await fetch(`${BASE}/api/cron/auto-refill-stock?secret=${encodeURIComponent(CRON_SECRET)}`).then((r) => r.status);
+    const run = await cron('/api/cron/auto-refill-stock');
+    const after = await all(`select id, stock from "Product" where id = any($1)`, [[refillId, negId]]);
+    const stockOf = (id) => after.find((x) => x.id === id)?.stock;
+    check('Cron', 'L1: the cron secret in the URL is no longer accepted', viaQuery === 401, `status=${viaQuery}`);
+    check('Cron', 'Auto-refill resets stock in one statement; a negative refill quantity is skipped', run.status === 200 && run.json?.refilled >= 1 && stockOf(refillId) === 25 && stockOf(negId) === 4, `status=${run.status} refilled=${run.json?.refilled} stock=${stockOf(refillId)}/${stockOf(negId)}`);
+  }
+
   await cleanup(db);
   await db.end();
 
@@ -425,6 +513,8 @@ async function cleanup(db) {
   await db.query(`delete from "AuditLog" where "tenantId" = any($1)`, [tenants]);
   await db.query(`delete from "TenantSubscription" where "tenantId" = any($1)`, [tenants]);
   await db.query(`delete from "Tenant" where id = any($1)`, [tenants]);
+  await db.query(`delete from "Coupon" where code like 'QAREG%'`);
   await db.query(`delete from "SubscriptionPlan" where name like 'QA-REG%'`);
   await db.query(`delete from "Role" where name like 'QA-REG%'`);
+  await db.query(`delete from "Unit" where name like 'QA-REG%'`);
 }

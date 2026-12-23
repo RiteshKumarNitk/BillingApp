@@ -8,11 +8,13 @@ import { isValidPhone } from '@/lib/utils/phone';
 import { newIdempotencyKey } from '@/lib/utils/idempotency';
 import { computeBillTotals } from '@/lib/billing/totals';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import {
   ShoppingCart, Trash2, Plus, Minus, X, User, CreditCard, Landmark, Smartphone,
-  PauseCircle, PlayCircle, UtensilsCrossed, ShoppingBag, Bike
+  PauseCircle, PlayCircle, UtensilsCrossed, ShoppingBag, Bike, Search, ChevronRight
 } from 'lucide-react';
 import CafeItemModal from './CafeItemModal';
+import { thumbnailUrl } from '@/lib/utils/imageUrl';
 
 const PAYMENT_METHODS = [
   { value: 'CASH', label: 'Cash', icon: CreditCard },
@@ -47,11 +49,13 @@ interface CartLine {
 export default function CafeBillingClient() {
   const router = useRouter();
   const { addToast } = useToast();
+  const confirm = useConfirm();
 
   const [menu, setMenu] = useState<any[]>([]);
   const [loadingMenu, setLoadingMenu] = useState(true);
   const [menuError, setMenuError] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All');
+  const [menuSearch, setMenuSearch] = useState('');
   const [modalProduct, setModalProduct] = useState<any | null>(null);
 
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -96,10 +100,23 @@ export default function CafeBillingClient() {
     return ['All', ...Array.from(set).sort()];
   }, [menu]);
 
+  // Typing searches the whole menu (a cashier looking for "latte" shouldn't first have to guess its
+  // category); with an empty box the category chips filter as before.
   const visibleProducts = useMemo(() => {
+    const term = menuSearch.trim().toLowerCase();
+    if (term) return menu.filter(p => String(p.name || '').toLowerCase().includes(term));
     if (activeCategory === 'All') return menu;
     return menu.filter(p => p.category === activeCategory);
-  }, [menu, activeCategory]);
+  }, [menu, activeCategory, menuSearch]);
+
+  // Units of each product already in the order, shown as a badge on its menu card so a second tap
+  // is a deliberate choice, not an accidental double add.
+  const cartQtyByProduct = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const line of cart) map.set(line.productId, (map.get(line.productId) || 0) + line.quantity);
+    return map;
+  }, [cart]);
+  const cartItemCount = useMemo(() => cart.reduce((sum, l) => sum + l.quantity, 0), [cart]);
 
   const handleProductTap = (product: any) => {
     if (resumingBillId) return; // cart locked while resuming a held bill
@@ -320,7 +337,7 @@ export default function CafeBillingClient() {
   };
 
   const handleDeleteHeldBill = async (billId: string) => {
-    if (!window.confirm('Delete this held order? This cannot be undone.')) return;
+    if (!(await confirm({ title: 'Delete this held order?', message: 'This cannot be undone.', confirmLabel: 'Delete order', tone: 'danger' }))) return;
     try {
       await fetch(`/api/transactions/${billId}`, { method: 'DELETE' });
       refreshHeldBills();
@@ -331,7 +348,7 @@ export default function CafeBillingClient() {
   };
 
   return (
-    <div className="h-[calc(100vh-8rem)] -mx-4 sm:-mx-6 -my-4 sm:-my-6 flex flex-col bg-gray-50">
+    <div className="h-[calc(100dvh-4rem)] -mx-4 sm:-mx-6 -my-4 sm:-my-6 flex flex-col bg-gray-50">
       {/* Top bar: order type + table + held orders */}
       <div className="bg-white border-b border-gray-200 px-4 py-3 flex flex-wrap items-center gap-3">
         <div className="flex gap-1.5 bg-gray-100 rounded-xl p-1">
@@ -369,30 +386,54 @@ export default function CafeBillingClient() {
           onClick={() => setShowCart(true)}
           className="lg:hidden relative flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600"
         >
-          <ShoppingCart className="w-4 h-4" /> {cart.length}
+          <ShoppingCart className="w-4 h-4" /> {cartItemCount}
         </button>
       </div>
 
       <div className="flex-1 flex overflow-hidden">
         {/* Menu grid */}
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex gap-2 px-4 py-3 overflow-x-auto bg-white border-b border-gray-100">
-            {categories.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-bold transition-colors ${
-                  activeCategory === cat ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          <div className="flex items-center gap-2 px-4 py-3 bg-white border-b border-gray-100">
+            <label className="relative shrink-0 w-40 sm:w-56">
+              <span className="sr-only">Search menu</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="search"
+                value={menuSearch}
+                onChange={(e) => setMenuSearch(e.target.value)}
+                placeholder="Search menu"
+                className="w-full pl-9 pr-3 py-2 rounded-full bg-gray-100 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </label>
+            <div className={`flex gap-2 overflow-x-auto ${menuSearch.trim() ? 'opacity-40' : ''}`}>
+              {categories.map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => { setActiveCategory(cat); setMenuSearch(''); }}
+                  aria-pressed={activeCategory === cat && !menuSearch.trim()}
+                  className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-bold transition-colors ${
+                    activeCategory === cat ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="@container flex-1 overflow-y-auto p-4">
             {loadingMenu ? (
-              <p className="text-center text-gray-400 py-16">Loading menu…</p>
+              <div className="grid grid-cols-2 @md:grid-cols-3 @2xl:grid-cols-4 @5xl:grid-cols-5 gap-4" aria-busy="true" aria-label="Loading menu">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="bg-white rounded-2xl border border-gray-100 overflow-hidden animate-pulse">
+                    <div className="aspect-square bg-gray-100" />
+                    <div className="p-3 space-y-2">
+                      <div className="h-3 bg-gray-100 rounded w-3/4" />
+                      <div className="h-3 bg-gray-100 rounded w-1/3" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : menuError ? (
               <div className="flex flex-col items-center justify-center py-16 text-gray-400">
                 <p className="text-sm font-medium text-rose-500">Failed to load the menu.</p>
@@ -401,18 +442,30 @@ export default function CafeBillingClient() {
                 </button>
               </div>
             ) : visibleProducts.length === 0 ? (
-              <p className="text-center text-gray-400 py-16">No items in this category yet.</p>
+              <p className="text-center text-gray-400 py-16">
+                {menuSearch.trim() ? `No items match "${menuSearch.trim()}".` : 'No items in this category yet.'}
+              </p>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
-                {visibleProducts.map(product => (
+              <div className="grid grid-cols-2 @md:grid-cols-3 @2xl:grid-cols-4 @5xl:grid-cols-5 gap-4">
+                {visibleProducts.map(product => {
+                  const inCart = cartQtyByProduct.get(product.id) || 0;
+                  return (
                   <button
                     key={product.id}
                     onClick={() => handleProductTap(product)}
-                    className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all text-left overflow-hidden active:scale-[0.97]"
+                    disabled={!!resumingBillId}
+                    className={`relative bg-white rounded-2xl border shadow-sm hover:shadow-md transition-all text-left overflow-hidden active:scale-[0.97] disabled:opacity-60 disabled:active:scale-100 ${
+                      inCart > 0 ? 'border-indigo-300 ring-1 ring-indigo-200' : 'border-gray-100 hover:border-indigo-200'
+                    }`}
                   >
+                    {inCart > 0 && (
+                      <span className="absolute top-2 right-2 z-10 min-w-[24px] h-6 px-1.5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shadow" aria-label={`${inCart} in order`}>
+                        {inCart}
+                      </span>
+                    )}
                     <div className="aspect-square bg-gray-50 flex items-center justify-center overflow-hidden">
                       {product.imageUrl ? (
-                        <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                        <img src={thumbnailUrl(product.imageUrl, 320)} alt={product.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       ) : (
                         <UtensilsCrossed className="w-8 h-8 text-gray-300" />
                       )}
@@ -426,10 +479,29 @@ export default function CafeBillingClient() {
                       </p>
                     </div>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
+
+          {/* Phones and tablets: the order panel is a drawer, so keep the running total and the way
+              into checkout on screen at all times instead of only a small icon in the top bar. */}
+          {cart.length > 0 && !showCart && (
+            <div className="lg:hidden border-t border-gray-200 bg-white px-4 py-3">
+              <button
+                onClick={() => setShowCart(true)}
+                className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-indigo-600 text-white font-bold shadow-sm active:scale-[0.99]"
+              >
+                <span className="flex items-center gap-2 text-sm">
+                  <ShoppingCart className="w-4 h-4" /> {cartItemCount} {cartItemCount === 1 ? 'item' : 'items'}
+                </span>
+                <span className="flex items-center gap-1 text-base">
+                  ₹{netAmount.toFixed(2)} <ChevronRight className="w-4 h-4" />
+                </span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Mobile cart drawer backdrop: only mounted while open, and never rendered at lg+ widths */}
@@ -445,7 +517,7 @@ export default function CafeBillingClient() {
           cafe-cart-panel
           ${showCart ? 'fixed inset-y-0 right-0 z-40 flex' : 'hidden'}
           lg:z-0 lg:flex
-          w-full max-w-sm lg:w-96 bg-white border-l border-gray-200 flex-col h-full
+          w-full max-w-sm lg:w-80 xl:w-96 bg-white border-l border-gray-200 flex-col h-full
         `}>
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
               <h2 className="font-bold text-gray-900">{resumingBillId ? 'Resuming Order' : 'Current Order'}</h2>
@@ -583,6 +655,9 @@ export default function CafeBillingClient() {
                   {submitting ? 'Placing…' : resumingBillId ? 'Complete Order' : 'Place Order'}
                 </button>
               </div>
+              {cart.length > 0 && !isValidPhone(customerPhone) && (
+                <p className="text-xs text-gray-500 text-center">Enter the customer&apos;s 10-digit mobile number to place the order.</p>
+              )}
               {resumingBillId && (
                 <button onClick={resetOrder} className="w-full text-xs text-gray-400 hover:text-gray-600 text-center">
                   Cancel resume

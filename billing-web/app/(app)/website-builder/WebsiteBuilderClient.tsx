@@ -5,6 +5,7 @@ import { WebsiteConfig } from '@/lib/website/types';
 import { getThemesForBusinessType } from '@/lib/website/registry';
 import { Save, Layout, Palette, Settings, Layers, ChevronDown, ChevronUp, Eye, EyeOff, FileText, ShoppingBag, Info, PhoneCall, ExternalLink, BookOpen, MessageCircle, Search, Lock, Image as ImageIcon } from 'lucide-react';
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { updateMenuContent, type MenuContentInput } from '@/lib/actions/tenants';
 import SectionEditor from './SectionEditor';
 import ImageUpload from '@/components/ImageUpload';
@@ -44,6 +45,7 @@ export default function WebsiteBuilderClient({
   const availableThemes = getThemesForBusinessType(tenant?.businessType);
   const siteId = tenantWebsiteSlug || tenantId;
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [config, setConfig] = useState<WebsiteConfig>(initialConfig);
   const [aboutInfo, setAboutInfo] = useState<MenuContentInput>(initialAboutInfo);
   const [isSaving, setIsSaving] = useState(false);
@@ -81,7 +83,12 @@ export default function WebsiteBuilderClient({
       return;
     }
     if (config.theme !== themeId) {
-      const useDefaults = window.confirm("Switch theme? This will load the default sections for the selected theme.");
+      const useDefaults = await confirm({
+        title: 'Load the new theme\'s sections?',
+        message: 'Yes replaces your current sections with the theme\'s defaults. Keep switches the look but keeps your sections.',
+        confirmLabel: 'Use theme sections',
+        cancelLabel: 'Keep my sections',
+      });
       if (useDefaults) {
         try {
           const res = await fetch(`/api/website/theme-defaults?theme=${themeId}`);

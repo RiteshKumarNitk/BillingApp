@@ -49,7 +49,7 @@ export default async function TransactionsPage({
       skip,
       take: ITEMS_PER_PAGE,
       include: {
-        user: true,
+        user: { select: { name: true } },
         _count: { select: { items: true } }
       }
     }),

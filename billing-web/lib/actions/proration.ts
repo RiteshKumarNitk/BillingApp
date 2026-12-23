@@ -1,5 +1,6 @@
 "use server";
 
+import { runAction, UserError } from '@/lib/actionResult';
 import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth/nextauth';
@@ -21,12 +22,12 @@ function calculateDaysDifference(startDate: Date, endDate: Date) {
 // subscription. Superadmins may act on any tenant; tenant users only on their own.
 async function requireOwnerOrSuperAdmin(tenantId?: string) {
   const session = await getServerSession(authOptions);
-  if (!session) throw new Error("Unauthorized");
+  if (!session) throw new UserError("Unauthorized");
   if (session.user.role !== "ADMIN" && session.user.role !== "SUPERADMIN") {
-    throw new Error("Forbidden: Only the store owner can change the subscription plan");
+    throw new UserError("Forbidden: Only the store owner can change the subscription plan");
   }
   if (tenantId !== undefined && session.user.role !== "SUPERADMIN" && tenantId !== session.user.tenantId) {
-    throw new Error("Forbidden: You can only manage your own tenant's subscription");
+    throw new UserError("Forbidden: You can only manage your own tenant's subscription");
   }
   return session;
 }
@@ -44,7 +45,7 @@ export async function calculateProration(tenantId: string, newPlanId: string) {
     where: { id: newPlanId }
   });
 
-  if (!newPlan) throw new Error("Target plan not found");
+  if (!newPlan) throw new UserError("Target plan not found");
 
   if (!currentSubscription) {
     // No active subscription, full price
@@ -101,15 +102,15 @@ export async function calculateProration(tenantId: string, newPlanId: string) {
 // subscription kept billing, and the promised proration credit was never charged or refunded.
 // Paid plans now always go through createCheckoutSession (Razorpay confirms the payment, then the
 // webhook retires the old plan). This action only handles switching to a free plan.
-export async function changeSubscriptionPlan(tenantId: string, newPlanId: string) {
+async function changeSubscriptionPlanImpl(tenantId: string, newPlanId: string) {
   await requireOwnerOrSuperAdmin(tenantId);
 
   const newPlan = await prisma.subscriptionPlan.findUnique({
     where: { id: newPlanId }
   });
-  if (!newPlan || !newPlan.isActive) throw new Error("This plan is no longer available");
+  if (!newPlan || !newPlan.isActive) throw new UserError("This plan is no longer available");
   if (newPlan.amount > 0) {
-    throw new Error("Paid plans are started through checkout so the payment is confirmed first.");
+    throw new UserError("Paid plans are started through checkout so the payment is confirmed first.");
   }
 
   const now = new Date();
@@ -139,4 +140,8 @@ export async function changeSubscriptionPlan(tenantId: string, newPlanId: string
   clearSessionStateCache();
   revalidatePath("/settings/billing");
   return true;
+}
+
+export async function changeSubscriptionPlan(tenantId: string, newPlanId: string) {
+  return runAction("billing.change_plan", () => changeSubscriptionPlanImpl(tenantId, newPlanId));
 }

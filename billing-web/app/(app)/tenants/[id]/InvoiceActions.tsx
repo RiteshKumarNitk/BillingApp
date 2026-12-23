@@ -3,16 +3,18 @@
 import { useState } from "react";
 import { markInvoiceAsPaid } from "@/lib/actions/subscription";
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export default function InvoiceActions({ invoiceId, status }: { invoiceId: string, status: string }) {
   const { addToast } = useToast();
+  const confirm = useConfirm();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const handleMarkPaid = async () => {
-    if (!confirm("Are you sure you want to mark this invoice as paid?")) return;
+    if (!(await confirm({ title: 'Mark this invoice as paid?', message: 'Use this only when payment was received outside Razorpay.', confirmLabel: 'Mark as paid' }))) return;
     setLoading(true);
     try {
       await markInvoiceAsPaid(invoiceId);

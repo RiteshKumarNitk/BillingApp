@@ -53,7 +53,8 @@ process alive rather than exiting; check logs for `startup.env_invalid`.)
 | `DB_POOL_MAX` | optional | See §1 |
 | `DB_CONNECT_TIMEOUT_MS` (10000), `DB_QUERY_TIMEOUT_MS` (30000), `DB_TX_MAX_WAIT_MS` (connect+5000), `DB_TX_TIMEOUT_MS` (15000) | optional | Keep `DB_TX_MAX_WAIT_MS` **greater than** `DB_CONNECT_TIMEOUT_MS` (§3.4) |
 | `MOBILE_API_CORS_ORIGIN` | optional | Restrict browser access to `/api/mobile/*`; default `*` |
-| `RETENTION_VISIT_DAYS` (180), `RETENTION_READ_NOTIFICATION_DAYS` (90) | optional | Retention cron |
+| `RETENTION_VISIT_DAYS` (180), `RETENTION_READ_NOTIFICATION_DAYS` (90) | optional | Retention cron. Values below 30 or non-numbers fall back to the default (logged) |
+| `SIGNUP_TRIAL_DAYS` (90) | optional | Trial length given to an approved self-serve signup when the entry plan has no `trialDays` of its own |
 | `LOG_LEVEL` | optional | `info` in production |
 | `SKIP_ENV_VALIDATION=1` | **never in production** | Escape hatch for local `next start` only |
 
@@ -102,6 +103,9 @@ Migrations in this release, in order — all additive except one:
 | `20261028100100_order_request_tenant_idempotency` | unique index | |
 | `20261028100200_user_sessions_valid_after` | new nullable column | |
 | `20261028110000_query_plan_indexes` | `pg_trgm` + indexes, `IF NOT EXISTS` | see 3.3 |
+| `20261223100000_order_item_variant` | new nullable column `OrderRequestItem.variantId` | needed by the H9 order-stock fix; deploy **before** the new app build |
+| `20261223100100_stock_nonnegative_checks` | `CHECK (stock >= 0)` on Product / ProductVariant / ProductBatch, added `NOT VALID` | see 3.6 — run the pre-check first |
+| `20261223100200_fk_lookup_indexes` | new indexes, `IF NOT EXISTS` | see 3.3 |
 
 ### 3.3 Index migrations on large tables
 
@@ -120,6 +124,10 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS "Customer_name_idx" ON "Customer" USING 
 CREATE INDEX CONCURRENTLY IF NOT EXISTS "Customer_phone_idx" ON "Customer" USING GIN ("phone" gin_trgm_ops);
 CREATE INDEX CONCURRENTLY IF NOT EXISTS "AuditLog_tenantId_createdAt_idx" ON "AuditLog"("tenantId","createdAt");
 CREATE INDEX CONCURRENTLY IF NOT EXISTS "Tenant_website_idx" ON "Tenant"("website");
+-- 20261223100200_fk_lookup_indexes
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "OrderRequestItem_orderRequestId_idx" ON "OrderRequestItem"("orderRequestId");
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "ProductVariant_productId_idx" ON "ProductVariant"("productId");
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "ProductBatch_productId_idx" ON "ProductBatch"("productId");
 ```
 
 (`20261026120100_transaction_item_indexes` was written without `IF NOT EXISTS` and is already
@@ -151,11 +159,38 @@ any applied migration whose bytes differ. Recommendation (decide once, then keep
 `prisma/migrations/** text eol=lf` to `.gitattributes`, and apply production migrations only from
 the CI/Linux checkout.
 
+
+### 3.6 Stock CHECK constraints (`20261223100100`)
+
+The baseline lost the `CHECK (stock >= 0)` constraints the old history had, so a database built
+from the current migrations (staging, a fresh production) had no database-level guard against
+negative stock. The migration re-adds them as `NOT VALID`: new writes are checked at once,
+existing rows are not scanned, so it can't fail on old data. Before deploying, count offenders:
+
+```sql
+SELECT 'Product' t, count(*) FROM "Product" WHERE stock < 0
+UNION ALL SELECT 'ProductVariant', count(*) FROM "ProductVariant" WHERE stock < 0
+UNION ALL SELECT 'ProductBatch', count(*) FROM "ProductBatch" WHERE stock < 0;
+```
+
+If all are 0, validate afterwards (takes only a share lock, safe while live):
+
+```sql
+ALTER TABLE "Product" VALIDATE CONSTRAINT "Product_stock_nonnegative";
+ALTER TABLE "ProductVariant" VALIDATE CONSTRAINT "ProductVariant_stock_nonnegative";
+ALTER TABLE "ProductBatch" VALIDATE CONSTRAINT "ProductBatch_stock_nonnegative";
+```
+
+If any are negative, correct those rows with the business first (a stock count), then validate.
+**NOT VERIFIED on production** (no access): run the count before deploying.
+
 ---
 
 ## 4. Scheduled jobs
 
-All require `Authorization: Bearer $CRON_SECRET` (what Vercel Cron sends) or `?secret=`.
+All require `Authorization: Bearer $CRON_SECRET` — what Vercel Cron sends automatically when the
+`CRON_SECRET` env var is set. The `?secret=` query form was **removed on 2026-12-23** (secrets in
+URLs end up in access logs); a scheduler must send the header.
 
 | Route | Schedule | Does |
 |---|---|---|
@@ -163,7 +198,25 @@ All require `Authorization: Bearer $CRON_SECRET` (what Vercel Cron sends) or `?s
 | `/api/cron/auto-refill-stock` | daily, before opening | Resets AUTO_REFILL product stock |
 | `/api/cron/retention` | daily, off-peak | Deletes website visits > 180 days and *read* notifications > 90 days, in 5k batches, ≤50 s per run. Never touches sales/orders/invoices/audit logs |
 
-**NOT VERIFIED:** no scheduler is configured in this repo (no `vercel.json`). Configure one.
+Dunning was safe to enable only after C3 was fixed (it is, 2026-12-23): it now acts on overdue
+invoices with an amount due, never on trials, at most 3 reminders 3 days apart, then UNPAID.
+
+**NOT VERIFIED:** no scheduler is configured in this repo. Adding one turns real jobs on in
+production (dunning emails and suspensions), so it is left to whoever operates production. On
+Vercel, a `vercel.json` like this would do it (times are UTC; 00:30 UTC = 06:00 IST):
+
+```json
+{
+  "crons": [
+    { "path": "/api/cron/auto-refill-stock", "schedule": "30 0 * * *" },
+    { "path": "/api/cron/dunning", "schedule": "30 4 * * *" },
+    { "path": "/api/cron/retention", "schedule": "30 21 * * *" }
+  ]
+}
+```
+
+After enabling, confirm each job's first run in the logs (`cron.*` events) and that a wrong
+secret gets 401.
 
 ---
 
