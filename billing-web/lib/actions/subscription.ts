@@ -6,6 +6,16 @@ import { authOptions } from "@/lib/auth/nextauth";
 import razorpayClient, { isSimulationMode, assertRazorpayConfigured } from "@/lib/razorpay";
 import { revalidatePath } from "next/cache";
 import { sendEmail, EmailTemplates } from "@/lib/mail";
+import { clearSessionStateCache } from "@/lib/auth/nextauth";
+import { log } from "@/lib/logger";
+import {
+  addDays,
+  addPlanInterval,
+  cancelRazorpaySubscriptionsQuietly,
+  hasUsedTrialOrPaid,
+  newInvoiceNumber,
+  supersedeOtherSubscriptions,
+} from "@/lib/billing/subscriptionLifecycle";
 
 // Ensure the caller is authenticated AND the tenant's owner/administrator (or a superadmin).
 // Billing/subscription actions mutate the tenant's plan and payment state — ordinary staff with
@@ -31,22 +41,25 @@ async function requireSuperAdmin() {
 }
 
 // Create a subscription checkout session (Razorpay)
+//
+// Also the only way to move to a paid plan (C2): the tenant's current subscription keeps working
+// until Razorpay confirms the new one (subscription.activated / .charged), and the webhook then
+// ends the old one here and at Razorpay. A zero-amount result (free plan, or a 100%-off coupon)
+// activates immediately without Razorpay.
 export async function createCheckoutSession(planId: string, couponCode?: string) {
   // S3: refuse to run the billing flow in simulation mode when deployed to production.
   assertRazorpayConfigured();
   const session = await requireAuth();
   const tenantId = session.user.tenantId;
 
-  // 1. Fetch Plan
+  // 1. Fetch Plan — a retired plan can no longer be bought (L7).
   const plan = await prisma.subscriptionPlan.findUnique({
     where: { id: planId }
   });
-  if (!plan) throw new Error("Plan not found");
+  if (!plan || !plan.isActive) throw new Error("This plan is no longer available");
 
   // 2. Validate Coupon if provided — a supplied-but-invalid code is a hard error, never a silent
-  // "no discount" (M2). Redemptions are deliberately NOT incremented here: an abandoned or retried
-  // checkout must not burn the cap. The redemption is counted on the payment-confirmed webhook
-  // instead (see app/api/webhooks/razorpay/route.ts), which re-validates the coupon at that point.
+  // "no discount" (M2).
   let discountAmount = 0;
   let coupon = null;
   if (couponCode && couponCode.trim() !== "") {
@@ -69,106 +82,157 @@ export async function createCheckoutSession(planId: string, couponCode?: string)
     }
   }
 
-  const finalAmount = Math.max(0, plan.amount - discountAmount);
+  discountAmount = Math.min(plan.amount, Math.round(discountAmount * 100) / 100);
+  const finalAmount = Math.max(0, Math.round((plan.amount - discountAmount) * 100) / 100);
 
-  // 3. Check if there's trial days (Free Trial) and finalAmount is 0
-  const isTrial = plan.trialDays > 0 && finalAmount === 0;
+  // H7: Razorpay charges the plan price; a partial discount would only have been written on our
+  // invoice while the card was charged in full. Until Razorpay Offers are set up for coupons, a
+  // coupon can only be used when it covers the whole price.
+  if (coupon && finalAmount > 0) {
+    throw new Error("This coupon can't be used with online payment yet. Contact support and we'll apply it to your account.");
+  }
 
-  let rzpSubscriptionId = null;
-  let shortUrl = `/settings/billing/checkout?success=true`; // fallback mock checkout page
+  const trialEligible = plan.trialDays > 0 && !(await hasUsedTrialOrPaid(tenantId));
+  const now = new Date();
 
-  if (finalAmount > 0) {
-    // Call Razorpay API to create subscription
-    try {
-      let rzpPlanId = plan.razorpayPlanId;
-      if (!rzpPlanId) {
-        // Create plan on Razorpay
-        const rzpPlan = await razorpayClient.plans.create({
-          period: plan.interval === "YEARLY" ? "yearly" : "monthly",
-          interval: 1,
-          item: {
-            name: plan.name,
-            amount: Math.round(plan.amount * 100), // in paise
-            currency: plan.currency,
-            description: plan.description || ""
-          }
+  // 3a. Nothing to charge: a free plan, a free-trial plan, or a fully covered coupon.
+  if (finalAmount === 0) {
+    const isTrialPlan = plan.amount === 0 && plan.trialDays > 0;
+    if (isTrialPlan && !trialEligible) {
+      throw new Error("Your free trial has already been used. Please choose a paid plan.");
+    }
+    const endDate = isTrialPlan ? addDays(now, plan.trialDays) : addPlanInterval(now, plan.interval);
+
+    const { subscription, razorpayIdsToCancel } = await prisma.$transaction(async (tx) => {
+      // Coupon redemption counted atomically against the cap (count === 1), so two tenants can't
+      // both take the last redemption.
+      if (coupon) {
+        const redeemed = await tx.coupon.updateMany({
+          where: { id: coupon.id, ...(coupon.maxRedemptions ? { redemptions: { lt: coupon.maxRedemptions } } : {}) },
+          data: { redemptions: { increment: 1 } },
         });
-        rzpPlanId = rzpPlan.id;
+        if (redeemed.count !== 1) {
+          throw new Error("Coupon redemption limit reached");
+        }
+      }
 
-        // Save the generated Plan ID back to DB
-        await prisma.subscriptionPlan.update({
-          where: { id: plan.id },
-          data: { razorpayPlanId: rzpPlanId }
+      const created = await tx.tenantSubscription.create({
+        data: {
+          tenantId,
+          planId,
+          status: isTrialPlan ? "TRIAL" : "ACTIVE",
+          startDate: now,
+          endDate,
+          ...(isTrialPlan ? { trialStartDate: now, trialEndDate: endDate } : {}),
+        },
+      });
+
+      if (coupon) {
+        await tx.invoice.create({
+          data: {
+            tenantId,
+            subscriptionId: created.id,
+            invoiceNumber: newInvoiceNumber(),
+            amount: plan.amount,
+            discountAmount,
+            netAmount: 0,
+            currency: plan.currency || "INR",
+            status: "PAID",
+            paidAt: now,
+            dueDate: now,
+            couponId: coupon.id,
+          },
         });
       }
 
-      // Create subscription on Razorpay
-      const trialEndTimestamp = plan.trialDays > 0
-        ? Math.floor((Date.now() + plan.trialDays * 24 * 60 * 60 * 1000) / 1000)
-        : undefined;
-
-      const rzpSub = await razorpayClient.subscriptions.create({
-        plan_id: rzpPlanId!,
-        total_count: plan.interval === "YEARLY" ? 12 : 36,
-        quantity: 1,
-        customer_notify: 1,
-        start_at: trialEndTimestamp,
-        notes: {
+      const toCancel = await supersedeOtherSubscriptions(tx, tenantId, created.id);
+      await tx.tenant.update({ where: { id: tenantId }, data: { subscriptionPlan: plan.name } });
+      await tx.auditLog.create({
+        data: {
           tenantId,
-          // M2: carried in the subscription notes so the payment-confirmed webhook can attribute the
-          // redemption (and the invoice discount) to the right coupon — no schema change needed.
-          ...(coupon ? { couponCode: coupon.code } : {})
-        }
+          action: isTrialPlan ? "TRIAL_STARTED" : "PLAN_ACTIVATED",
+          details: isTrialPlan
+            ? `Started free trial for ${plan.name} plan (${plan.trialDays} days).`
+            : `Switched to the ${plan.name} plan${coupon ? ` with coupon ${coupon.code}` : ""}.`,
+        },
       });
+      return { subscription: created, razorpayIdsToCancel: toCancel };
+    });
 
-      rzpSubscriptionId = rzpSub.id;
-      shortUrl = rzpSub.short_url || shortUrl;
-    } catch (error: any) {
-      console.error("Razorpay subscription creation failed:", error);
-      throw new Error(`Billing integration failed: ${error.message || error}`);
-    }
+    await cancelRazorpaySubscriptionsQuietly(tenantId, razorpayIdsToCancel);
+    clearSessionStateCache();
+    revalidatePath("/settings/billing");
+
+    return {
+      subscriptionId: subscription.id,
+      checkoutUrl: `/settings/billing/checkout?success=true`,
+      razorpaySubscriptionId: null,
+      isTrial: isTrialPlan,
+      isSimulation: isSimulationMode
+    };
   }
 
-  // Create local TenantSubscription record as PENDING
-  const trialStartDate = plan.trialDays > 0 ? new Date() : null;
-  const trialEndDate = plan.trialDays > 0 ? new Date(Date.now() + plan.trialDays * 24 * 60 * 60 * 1000) : null;
+  // 3b. Paid: create the Razorpay subscription; the customer pays on Razorpay's hosted page.
+  let rzpSubscriptionId: string | null = null;
+  let shortUrl = `/settings/billing/checkout?success=true`;
+  try {
+    let rzpPlanId = plan.razorpayPlanId;
+    if (!rzpPlanId) {
+      const rzpPlan = await razorpayClient.plans.create({
+        period: plan.interval === "YEARLY" ? "yearly" : "monthly",
+        interval: 1,
+        item: {
+          name: plan.name,
+          amount: Math.round(plan.amount * 100), // in paise
+          currency: plan.currency,
+          description: plan.description || ""
+        }
+      });
+      rzpPlanId = rzpPlan.id;
+      await prisma.subscriptionPlan.update({
+        where: { id: plan.id },
+        data: { razorpayPlanId: rzpPlanId }
+      });
+    }
 
+    // First-time subscribers get the plan's trial: Razorpay authorises the mandate now and starts
+    // charging at start_at. The webhook's subscription.authenticated marks the trial locally.
+    const trialEndTimestamp = trialEligible
+      ? Math.floor(addDays(now, plan.trialDays).getTime() / 1000)
+      : undefined;
+
+    const rzpSub = await razorpayClient.subscriptions.create({
+      plan_id: rzpPlanId!,
+      total_count: plan.interval === "YEARLY" ? 12 : 36,
+      quantity: 1,
+      customer_notify: 1,
+      start_at: trialEndTimestamp,
+      notes: { tenantId }
+    });
+
+    rzpSubscriptionId = rzpSub.id;
+    shortUrl = rzpSub.short_url || shortUrl;
+  } catch (error: any) {
+    log.error("billing.razorpay_subscription_create_failed", {
+      tenantId,
+      planId,
+      error: error?.error?.description || error?.message || String(error),
+    });
+    throw new Error("Couldn't start the payment with Razorpay. Please try again in a minute.");
+  }
+
+  // Local record stays UNPAID (no access) until Razorpay confirms it; the current plan, if any,
+  // is untouched until then.
   const subscription = await prisma.tenantSubscription.create({
     data: {
       tenantId,
       planId,
-      status: isTrial ? "TRIAL" : "UNPAID",
+      status: "UNPAID",
       razorpaySubscriptionId: rzpSubscriptionId,
-      startDate: new Date(),
-      endDate: trialEndDate || new Date(Date.now() + (plan.interval === "YEARLY" ? 365 : 30) * 24 * 60 * 60 * 1000),
-      trialStartDate,
-      trialEndDate
+      startDate: now,
+      endDate: addPlanInterval(now, plan.interval),
     }
   });
-
-  // Coupon redemptions are intentionally NOT recorded here (M2) — incrementing at checkout-session
-  // creation lets abandoned/retried sessions burn the cap. The webhook's subscription.charged
-  // handler counts the redemption only once the payment actually succeeds (and only once per
-  // subscription, so renewals don't re-consume the coupon).
-
-
-  // If Free Trial is active, update the Tenant model directly
-  if (isTrial) {
-    await prisma.tenant.update({
-      where: { id: tenantId },
-      data: {
-        subscriptionPlan: plan.name
-      }
-    });
-
-    await prisma.auditLog.create({
-      data: {
-        tenantId,
-        action: "TRIAL_STARTED",
-        details: `Started free trial for ${plan.name} plan (${plan.trialDays} days).`
-      }
-    });
-  }
 
   revalidatePath("/settings/billing");
 
@@ -176,7 +240,7 @@ export async function createCheckoutSession(planId: string, couponCode?: string)
     subscriptionId: subscription.id,
     checkoutUrl: shortUrl,
     razorpaySubscriptionId: rzpSubscriptionId,
-    isTrial,
+    isTrial: false,
     isSimulation: isSimulationMode
   };
 }

@@ -10,6 +10,7 @@ import { toUrlSlug } from "@/lib/website/slug";
 import { createDefaultRoles, seedTenantWorkspaceDefaults } from "@/lib/tenantOnboarding";
 import { sendEmail, EmailTemplates } from "@/lib/mail";
 import { SITE_URL } from "@/lib/marketing/seo";
+import { addDays, ensureStarterSubscription, newInvoiceNumber } from "@/lib/billing/subscriptionLifecycle";
 
 const VALID_BUSINESS_TYPES = ['CAFE', 'LAUNDRY', 'SALON'];
 
@@ -194,22 +195,29 @@ export async function createTenant(data: any) {
         data: {
           tenantId: createdTenant.id,
           subscriptionId: subscription.id,
-          invoiceNumber: `INV-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 1000)}`,
+          invoiceNumber: newInvoiceNumber(),
           amount: selectedPlan.amount,
           discountAmount: discountAmount,
           netAmount: netAmount,
           currency: selectedPlan.currency || 'INR',
           status: netAmount === 0 ? "PAID" : "PENDING",
+          // C3: the dunning job only chases invoices past their due date. A trial is paid for at
+          // its end; otherwise the owner gets a week to settle the first invoice.
+          dueDate: netAmount === 0 ? startDate : status === 'TRIAL' ? endDate : addDays(startDate, 7),
           couponId: coupon?.id,
           ...(netAmount === 0 ? { paidAt: new Date() } : {})
         }
       });
 
       if (coupon) {
-        await tx.coupon.update({
-          where: { id: coupon.id },
+        // L4: atomic cap check — two creations can't both take the last redemption.
+        const redeemed = await tx.coupon.updateMany({
+          where: { id: coupon.id, ...(coupon.maxRedemptions ? { redemptions: { lt: coupon.maxRedemptions } } : {}) },
           data: { redemptions: { increment: 1 } }
         });
+        if (redeemed.count !== 1) {
+          throw new Error("Discount code redemption limit reached.");
+        }
       }
     }
 
@@ -325,10 +333,18 @@ export async function toggleTenantStatus(tenantId: string) {
 
   const newStatus = tenant.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
 
-  // Bump version to invalidate all active sessions for this tenant
-  await prisma.tenant.update({
-    where: { id: tenantId },
-    data: { status: newStatus, version: { increment: 1 } }
+  await prisma.$transaction(async (tx) => {
+    // Bump version to invalidate all active sessions for this tenant
+    await tx.tenant.update({
+      where: { id: tenantId },
+      data: { status: newStatus, version: { increment: 1 } }
+    });
+    // H6: approving a self-serve signup (PENDING -> ACTIVE) used to leave it with no subscription,
+    // so the owner's first login failed with "trial has ended". A tenant that has never had one
+    // gets the entry plan (trial of the paid plan, or the free plan). No-op for everyone else.
+    if (newStatus === 'ACTIVE') {
+      await ensureStarterSubscription(tx, tenantId);
+    }
   });
   clearSessionStateCache();
 

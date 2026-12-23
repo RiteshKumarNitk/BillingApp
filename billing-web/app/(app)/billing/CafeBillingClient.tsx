@@ -6,6 +6,7 @@ import { getCafeMenu } from '@/lib/actions/products';
 import { findCustomerByPhone } from '@/lib/actions/customers';
 import { isValidPhone } from '@/lib/utils/phone';
 import { newIdempotencyKey } from '@/lib/utils/idempotency';
+import { computeBillTotals } from '@/lib/billing/totals';
 import { useToast } from '@/components/ui/Toast';
 import {
   ShoppingCart, Trash2, Plus, Minus, X, User, CreditCard, Landmark, Smartphone,
@@ -158,21 +159,19 @@ export default function CafeBillingClient() {
 
   const removeLine = (cartId: string) => setCart(prev => prev.filter(l => l.cartId !== cartId));
 
-  const subtotal = cart.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-  const discountValue = parseFloat(discount) || 0;
-  const discountAmount = (subtotal * discountValue) / 100;
-  // GST-inclusive items already have tax baked into unitPrice (no separate add-on to the total —
-  // it's shown as an "Incl. GST" note instead); only exclusive-rate items add tax on top.
-  const exclusiveTaxAmount = cart.reduce((sum, l) => {
-    if (!l.gstRate || l.gstInclusive) return sum;
-    return sum + (l.unitPrice * l.quantity * l.gstRate) / 100;
-  }, 0);
-  const inclusiveTaxAmount = cart.reduce((sum, l) => {
-    if (!l.gstRate || !l.gstInclusive) return sum;
-    const lineTotal = l.unitPrice * l.quantity;
-    return sum + (lineTotal - lineTotal / (1 + l.gstRate / 100));
-  }, 0);
-  const netAmount = Math.max(0, subtotal - discountAmount) + exclusiveTaxAmount;
+  // Same function the server uses to record the sale (lib/billing/totals.ts): GST is charged on
+  // the discounted value; GST-inclusive items already carry tax inside unitPrice (shown as an
+  // "Incl. GST" note), only exclusive-rate items add tax on top.
+  const discountValue = Math.min(100, Math.max(0, parseFloat(discount) || 0));
+  const totals = computeBillTotals({
+    lines: cart.map((l) => ({ lineNet: l.unitPrice * l.quantity, gstRate: l.gstRate, gstInclusive: l.gstInclusive })),
+    billDiscountPercent: discountValue,
+  });
+  const subtotal = totals.subtotal;
+  const discountAmount = totals.billDiscount;
+  const exclusiveTaxAmount = totals.exclusiveTax;
+  const inclusiveTaxAmount = totals.inclusiveTax;
+  const netAmount = totals.netAmount;
   const changeAmount = Math.max(0, (parseFloat(amountReceived) || 0) - netAmount);
 
   const handleLookupCustomer = async () => {

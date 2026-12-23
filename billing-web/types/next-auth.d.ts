@@ -20,6 +20,8 @@ declare module "next-auth" {
     role: string
     tenantRoleName?: string
     permissions?: string[]
+    // Customer sign-ins only: CustomerAccount.tokenVersion at sign-in time
+    customerTokenVersion?: number
   }
 }
 
@@ -34,5 +36,6 @@ declare module "next-auth/jwt" {
     tokenVersion?: number
     tenantVersion?: number
     authTime?: number
+    customerTokenVersion?: number
   }
 }

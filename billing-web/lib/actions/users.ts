@@ -173,10 +173,23 @@ export async function deleteTenantUser(userId: string) {
   });
 
   if (!user) throw new Error("User not found");
+  // The tenant owner account can only be removed by the platform (superadmin), never by staff
+  // who merely hold MANAGE_USERS.
+  if (user.role === "ADMIN" && session.user.role !== "SUPERADMIN") {
+    throw new Error("The store owner's account can't be deleted");
+  }
 
-  await prisma.user.delete({
-    where: { id: userId }
-  });
+  try {
+    await prisma.user.delete({
+      where: { id: userId }
+    });
+  } catch (error: any) {
+    // Transaction.userId has no cascade: someone who has billed keeps the audit trail.
+    if (error?.code === "P2003") {
+      throw new Error("This user has billing history and can't be deleted. Change their role or password instead.");
+    }
+    throw error;
+  }
 
   // Note: deleted user's JWT becomes invalid because the JWT callback
   // re-fetches the user and returns empty token if user not found.

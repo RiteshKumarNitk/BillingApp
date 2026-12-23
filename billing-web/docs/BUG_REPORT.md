@@ -1,0 +1,274 @@
+# CafeOS (billing-web) — Bug Report
+
+**Audit date:** 2026-12-23 · **Scope:** whole billing-web repository (Checkpoint 1 of the
+production-readiness programme: audit only — nothing in this file has been fixed yet).
+Architecture context: `ARCHITECTURE.md`. Earlier audits and their fixes: `../../REPORTS.md`.
+
+## How this was verified — read this first
+
+| Check | Result |
+|---|---|
+| `npm ci` (lockfile) | OK |
+| `npx tsc --noEmit` | **Pass** — 0 errors |
+| `npx eslint .` | 446 errors / 77 warnings — identical to the 2026-10-28 baseline (381 are `no-explicit-any`) |
+| `next build` (placeholder env, `SKIP_ENV_VALIDATION=1`) | **Pass** — 100/100 pages; 1 warning: `middleware.ts` convention is deprecated (→ `proxy.ts`) |
+| Database / runtime tests | **Not run.** No `.env`, no database credentials on this machine; Docker Desktop is installed but its daemon was not running. |
+
+**Every finding below was confirmed by tracing the code path end to end, not by executing it.**
+"Reproduced" is therefore *No* for all of them. Where a finding depends on behaviour outside the
+code (e.g. the shape of a Razorpay payload) it is marked **Needs verification**. Nothing here is
+a guess about code that wasn't read.
+
+## Summary
+
+| Severity | Count | Theme |
+|---|---|---|
+| Critical | 3 | Privilege escalation (staff app API); subscription changes that lock paying tenants out |
+| High | 10 | Server trusting client money inputs; missing permission checks; broken onboarding; Razorpay billing mismatches; stock correctness |
+| Medium | 12 | Webhook robustness, tax rule, session revocation gaps, data exposure, DB constraint gap |
+| Low | 9 | Hardening and hygiene |
+| UI/UX | 7 | Inputs for Checkpoint 3 |
+
+---
+
+## Critical
+
+### C1 — Any staff member can create owner-level accounts and delete users via the staff-app API
+- **Where:** `app/api/mobile/users/route.ts:35-60` (POST), `app/api/mobile/users/[id]/route.ts:5-24` (DELETE)
+- **Problem:** Any valid staff bearer token — a Cashier's included — can `POST /api/mobile/users`.
+  The new user is created with global `role: 'ADMIN'` (the tenant-owner role, which passes every
+  "owner only" check: billing, plan change, website, tables) and any `tenantRoleId` the caller
+  sends. `DELETE` removes any user of the tenant, including the owner.
+- **Root cause:** no `MANAGE_USERS` check; role hard-coded to `ADMIN` (web creates staff as
+  `USER`); `tenantRoleId` not checked against the tenant; no seat limit (`checkFeatureLimit('users')`).
+- **Reachability:** any staff user can get a token from `POST /api/mobile/auth/login` with their
+  normal password — the staff app was deleted but these routes are live.
+- **Fix:** shared `requireMobileStaff(request, permission)` helper; require `MANAGE_USERS`;
+  create as `USER`; verify the role belongs to the tenant; enforce the seat limit; refuse
+  deleting yourself or the last owner; bump `sessionsValidAfter` on delete.
+- **Reproduced:** No (code-confirmed).
+
+### C2 — "Upgrade plan" logs the owner out, locks the account, and leaves the old Razorpay subscription charging
+- **Where:** `lib/actions/proration.ts:93-150`, called from Settings → Billing
+  (`app/(app)/settings/billing/BillingClient.tsx:129-160`) whenever the tenant already has a subscription.
+- **Problem:** `changeSubscriptionPlan` cancels the `ACTIVE` subscription and creates the new one
+  with status `'PENDING'` whenever the prorated amount is > 0. `getActiveSubscription` only
+  accepts `ACTIVE | TRIAL | PAST_DUE`, so within ~30 s the `jwt` callback invalidates every
+  session of the tenant and login is refused ("no active subscription"). There is no payment
+  step — a `PENDING` invoice is created with no way to pay it — and the old Razorpay subscription
+  is never cancelled, so the old plan keeps charging.
+- **Fix (needs a business decision):** paid upgrades go through `createCheckoutSession`; the old
+  subscription is ended only when the new one activates (webhook); cancel the old Razorpay
+  subscription at that point. Zero-amount changes (downgrades) can stay immediate.
+- **Reproduced:** No (code-confirmed; the UI path reaches it).
+
+### C3 — Dunning cron moves trial tenants to PAST_DUE then UNPAID within ~6 days
+- **Where:** `app/api/cron/dunning/route.ts:16-86`; invoices created by `lib/actions/tenants.ts:131-139, 192-205` and `lib/actions/proration.ts:139-148`.
+- **Problem:** the cron treats every `PENDING` invoice as a failed payment. It ignores
+  `dueDate` (never set by any creator) and never attempts a payment. A superadmin-created tenant
+  on a paid plan with a trial gets status `TRIAL` **and** an immediate `PENDING` invoice: run 1
+  → invoice FAILED, subscription overwritten to `PAST_DUE`, "Payment Failed" email; run 3 (day 6)
+  → `UNPAID` → the tenant can no longer log in, mid-trial. Once the daily scheduler from runbook
+  §4 is configured this happens to every such tenant.
+- **Fix:** set `dueDate` on invoices (trial end / period start); dunning only acts on invoices
+  past `dueDate`, never downgrades a `TRIAL` subscription, and is documented as "count overdue
+  invoices", not "retry payments" (Razorpay retries Razorpay subscriptions itself).
+- **Reproduced:** No (code-confirmed).
+
+## High
+
+### H1 — POS server trusts the browser's tax amount and an unbounded bill discount
+- **Where:** `lib/services/transactions.ts:306-307, 345-346, 359-362`
+- **Problem:** `taxAmount` is stored as sent — any value, including negative, which lowers
+  `netAmount`. The bill discount % has no bounds (e.g. 100 = free) and no permission, while a
+  per-item price change needs `OVERRIDE_PRICE`. Anyone with `CREATE_BILL` can under-charge with a
+  crafted request.
+- **Fix:** compute tax server-side from the catalog (`gstRate`/`gstInclusive`), exactly as invoice
+  edit already does (`transactions.ts:1081`); clamp discount to 0–100 (decide whether a discount
+  above a threshold needs a permission).
+- **Reproduced:** No (code-confirmed).
+
+### H2 — Client-supplied `productType` decides stock deduction and which price is checked
+- **Where:** `lib/services/transactions.ts:188, 232, 553` (also hold `647` and edit `997`)
+- **Problem:** the catalog `productType` is never read. Sending `"SERVICE"` or `"COMBO"` for an
+  inventory-managed product skips the stock decrement; sending `"SIMPLE"` for a variant product
+  prices it at the parent product's `salePrice` instead of the variant's — without `OVERRIDE_PRICE`.
+- **Fix:** select `productType` from the catalog and ignore the client's value.
+- **Reproduced:** No (code-confirmed).
+
+### H3 — Staff-app API: missing permission checks on products, shop settings, employees, customers
+- **Where:** `app/api/mobile/products/route.ts:61`, `products/[id]/route.ts:5,56`,
+  `shop/route.ts:33`, `employees/route.ts:38`, `employees/[id]/route.ts:6,47`, `customers/[id]/route.ts:41`
+- **Problem:** any staff token can create/re-price/delete products, change shop settings
+  (including the **UPI id printed on receipts** — a payment-diversion risk), manage employees and
+  delete customers. Roles/discounts/inventory-bulk routes in the same folder do check.
+- **Fix:** the helper from C1, with `CREATE_PRODUCT` / `EDIT_PRODUCT` / `DELETE_PRODUCT` /
+  `MANAGE_USERS` as appropriate; product create also needs `checkFeatureLimit('products')`.
+- **Reproduced:** No (code-confirmed).
+
+### H4 — Staff-app tokens keep working after the tenant is suspended or the subscription lapses
+- **Where:** `lib/auth/mobile.ts:40-73`
+- **Problem:** tenant `ACTIVE` and subscription are checked at login only. A suspended or lapsed
+  tenant keeps full API access (billing, catalog) for the token's 30-day life. The web path
+  re-checks both on every request.
+- **Fix:** run the same cached `loadSessionState` check the web uses.
+- **Reproduced:** No (code-confirmed).
+
+### H5 — Web: product server actions and Bulk Inventory have no permission checks
+- **Where:** `lib/actions/products.ts:161, 267, 370`; `app/api/inventory/bulk/route.ts:8-12`
+- **Problem:** server actions are network-callable. Any logged-in staff member can create, edit
+  (prices, stock) or delete products, and rewrite sale/purchase price and stock in bulk. The
+  pages hide the buttons; the server doesn't enforce it.
+- **Fix:** `requirePermission('CREATE_PRODUCT' | 'EDIT_PRODUCT' | 'DELETE_PRODUCT')`; `EDIT_PRODUCT`
+  on inventory bulk (the mobile twin already requires it).
+- **Reproduced:** No (code-confirmed).
+
+### H6 — Self-serve signups can never log in
+- **Where:** `app/api/register/route.ts` (creates tenant `PENDING`, no subscription);
+  `lib/actions/tenants.ts:317-341` (approval only flips status); `lib/auth/nextauth.ts:183`.
+- **Problem:** after the superadmin approves, the owner's login fails with "Your trial has
+  ended…" because no `TenantSubscription` exists — and subscribing requires being logged in. No
+  superadmin UI creates a subscription for an existing tenant.
+- **Fix (needs a decision):** create the entry plan's trial subscription at approval (or at
+  signup), mirroring `createTenant`.
+- **Reproduced:** No (code-confirmed).
+
+### H7 — Subscription coupon discounts are shown but never charged as discounted
+- **Where:** `lib/actions/subscription.ts:48-69` (discount computed), `110-121` (Razorpay
+  subscription created on the full-price plan; coupon only in `notes`).
+- **Problem:** the tenant is told the discounted price and Razorpay charges the full plan price;
+  the webhook then records an invoice with the coupon discount, so our books disagree with what
+  was actually charged.
+- **Fix (needs a decision):** map coupons to Razorpay Offers (dashboard + `offer_id`) or stop
+  accepting coupons on Razorpay checkout until that exists.
+- **Reproduced:** No (code-confirmed).
+
+### H8 — Renewal invoices read the amount from the wrong Razorpay object
+- **Where:** `app/api/webhooks/razorpay/route.ts:93-94`
+- **Problem:** amount and order id come from `subscription.entity.amount` / `.order_id`. As far
+  as I know, Razorpay's subscription entity has neither (the charge lives in
+  `payment.entity.amount` / `.order_id`), which would make every live renewal invoice `NaN` and
+  weaken dedupe.
+- **Fix:** use the payment entity, falling back to the plan amount.
+- **Reproduced:** No. **Needs verification** with a Razorpay test-mode webhook (Razorpay has
+  never been exercised with real keys — REPORTS.md 10-28).
+
+### H9 — Online orders for variant products deduct the wrong stock on completion
+- **Where:** `lib/orders/createCustomerOrder.ts:131-146` (variant validated, `variantId` not
+  stored); `app/api/tenant/orders/[id]/route.ts:171-193` and
+  `app/api/mobile/merchant/orders/[id]/route.ts:151-157` (decrement the parent product).
+- **Problem:** `OrderRequestItem` has no `variantId`. Completing an order decrements the parent
+  product's stock. For an inventory-managed variant product (parent stock usually 0) the order
+  can never be completed (409 "Insufficient stock"); otherwise the wrong row is drained and the
+  variant's stock never moves.
+- **Fix:** additive nullable column `OrderRequestItem.variantId` (migration — needs approval) and
+  variant-aware decrement in both completion paths (one shared function).
+- **Reproduced:** No (code-confirmed).
+
+### H10 — Saving a product recreates its variants/batches/serials and overwrites stock
+- **Where:** `lib/actions/products.ts:289, 307-339`
+- **Problem:** every save deletes and re-creates variants, batches and serials (new ids) and sets
+  `stock` to the value the form loaded. Effects: held bills and same-day invoice edits that
+  reference the old variant id fail with "Variant not found"; edit credits to a deleted variant
+  silently vanish; sales made while the form was open are wiped from stock.
+- **Fix:** upsert child rows by id; don't write stock from the edit form (or guard it with
+  optimistic concurrency).
+- **Reproduced:** No (code-confirmed).
+
+## Medium
+
+| ID | Where | Problem → fix | Reproduced |
+|---|---|---|---|
+| M1 | `app/api/webhooks/razorpay/route.ts:232`, invoice dedupe | Events applied in arrival order with no staleness guard (a late `subscription.charged` can re-activate a cancelled subscription); invoice dedupe is check-then-insert with no unique index, so two concurrent redeliveries can both insert. → compare event `created_at`; partial unique index on `Invoice(razorpayPaymentId)` (migration) | No |
+| M2 | `lib/services/transactions.ts:1219-1272` | Invoice edit sends COMBO/SERVICE lines to the base-product stock branch (sale never touched it): raising quantity fails 409, lowering adds phantom stock; edits also drop the `comboComponents` snapshot. → reuse the sale's routing; carry the snapshot | No |
+| M3 | `app/(app)/billing/CafeBillingClient.tsx:161-175`, `transactions.ts:1081` | Cafe POS charges GST on the pre-discount line total when a bill discount applies; online orders tax the discounted value. Same basket, two tax amounts. → tax the discounted value everywhere (part of H1; changes totals — confirm the rule) | No |
+| M4 | `prisma/migrations/0_baseline_current_schema` vs `migrations_archive/20260708190000_add_stock_check_constraints` | `CHECK (stock >= 0)` on Product/ProductVariant/ProductBatch is missing from the re-baselined history. Existing DBs keep it; any DB built from migrations (staging, new prod, CI) has no constraint, and Prisma's drift check can't see CHECKs. → idempotent migration (`NOT VALID` + `VALIDATE`) — needs approval | No |
+| M5 | `lib/auth/nextauth.ts:237` | Customer web sessions are never re-validated: password reset, "log out all devices" and account changes don't end them for 30 days. → check `CustomerAccount.tokenVersion` (cached) | No |
+| M6 | `app/api/tenant/orders/[id]/route.ts:300-320` | Any staff member can delete any order, including COMPLETED ones (the invoice survives, the order history doesn't). → allow delete only for PENDING/REJECTED/CANCELLED; owner/permission gate | No |
+| M7 | `middleware.ts:64-96`, `app/(app)/layout.tsx:16-20` | A logged-in *customer* passes the staff middleware and sees the staff app shell (data is empty because `tenantId` is ""). → redirect `CUSTOMER` to `/customer` in middleware and layout | No |
+| M8 | `app/(app)/layout.tsx:25` | The full tenant row (Aadhaar document URL, GSTIN, subscription fields) is serialized to every staff member's browser via Sidebar/SessionSync. → select only display fields | No |
+| M9 | `billing-web/README.md:16,156,226-241` | Plaintext login credentials committed (open since 2026-10-26). → remove; rotate any that are real | No |
+| M10 | `app/api/inventory/bulk/route.ts:43-48` | `parseFloat` of a blank field writes `NaN` into price/stock. → validate, reject non-finite. (Whether Prisma rejects NaN first is unverified) | No — **Needs verification** |
+| M11 | `lib/orders/createCustomerOrder.ts:116`, `app/api/tenant/orders/[id]/route.ts:172` | One query per cart line (up to 200 sequential round trips, ~72 ms each cross-region) on public checkout and on completion. → one `findMany` per request | No |
+| M12 | `lib/actions/*` (older actions) | Actions that `throw` have their message replaced by a digest in production, so users see a generic error (open since 2026-10-28). → migrate to `ActionResult` | No |
+
+## Low
+
+| ID | Where | Problem |
+|---|---|---|
+| L1 | `lib/cronAuth.ts:15`, `lib/razorpay.ts:135` | Secret and signature compared with `===` (not constant-time); `?secret=` puts the cron secret into access logs |
+| L2 | `lib/auth/nextauth.ts` staff `authorize`, `app/api/mobile/auth/login/route.ts` | Staff email lookup is case-sensitive; superadmin-created owners keep the typed case |
+| L3 | `app/api/cron/retention/route.ts` | `RETENTION_*_DAYS=0` deletes every visit / read notification; a non-number → NaN cutoff error |
+| L4 | `lib/actions/tenants.ts:150-210` | Coupon cap checked then incremented separately (race can exceed `maxRedemptions`) |
+| L5 | `lib/actions/products.ts:350-359` | Combo `componentId` not checked to be the same tenant's product |
+| L6 | `lib/orders/createCustomerOrder.ts` | Guest phone not normalized like the POS → duplicate CRM customers |
+| L7 | `lib/actions/subscription.ts:39-45` | Inactive plans can still be checked out |
+| L8 | `middleware.ts` | Next 16 deprecates `middleware` → `proxy` (build warning) |
+| L9 | lint | 446 errors; real-impact subset: components declared during render in `components/website/engine/NavbarShell.tsx:110-124` (remount every render), 14× setState-in-effect, 26× `<img>` |
+
+## Still open from earlier reports (not re-counted)
+Money as `Float`; per-instance rate limiter and public cache; no server-side `statement_timeout`
+through the pooler; tenant-wide aggregates scale with history; Flutter app changes uncompiled.
+
+## UI/UX findings (input for Checkpoint 3)
+
+| ID | Finding |
+|---|---|
+| U1 | 15 screens use the browser's native `confirm()` instead of an in-app dialog |
+| U2 | Both POS screens have no `md:` breakpoints — tablet (the most common POS device) falls between the phone and desktop layouts |
+| U3 | Only 3 `loading.tsx` boundaries; skeletons in 10 files; most lists have no skeleton |
+| U4 | Sidebar shows Bulk Inventory, Base Units and Barcodes regardless of permission |
+| U5 | No type system — `body` is Arial; headings/sizes vary per page |
+| U6 | 26 raw `<img>` (no `next/image`); storefront shop page measured 642 KB for 300 items |
+| U7 | Production users see generic errors from older server actions (M12) |
+
+## What was checked and held up
+
+Idempotent POS checkout and order placement; compare-and-set order transitions and kitchen
+ticket advance; invoice-edit optimistic concurrency; held-bill resume atomicity; loyalty
+redemption race guard; webhook signature verification (HMAC on raw body, missing secret
+rejected, simulation refused in production); upload validation (magic bytes, size, staff-only,
+rate limit); CSV export (permission-gated, formula-injection safe); customer API ownership
+scoping; superadmin gating on tenant/plan/coupon APIs; production env validation; health
+endpoint; security headers; tenant timezone handling.
+
+---
+
+## Production readiness — items the runbook marks NOT VERIFIED (all still open)
+
+| Runbook § | Item | Status |
+|---|---|---|
+| §1 | Capacity of the production topology (in-region load test on staging) | Not done |
+| §3.1 | Baseline step on the production database | Not done (no prod access) |
+| §4 | Scheduler for the 3 cron jobs (no `vercel.json` in repo) | Not configured — **do not enable dunning until C3 is fixed** |
+| §5 | Neon PITR window, who can restore, restore drill, off-platform `pg_dump` | Not done |
+| §6 | Log drain + alerts | Not configured |
+| — | CI pipeline (none in repo), `.gitattributes` / line-ending policy (runbook §3.5) | Not done |
+
+**Verdict: not production-ready.** Three Critical and ten High defects are open, and the
+operational gates from 2026-10-28 (monitoring, backup/recovery, deployment) are still unmet.
+
+---
+
+## Prioritized plan
+
+**Checkpoint 2 — Group A: code-only, no schema change, no business-rule change** (can start on approval)
+C1, H3, H4 (one shared staff-app auth helper) · H5, M6, M7, M8 · H2 · M2 · M5 · M10 · L1, L2, L5, L7.
+
+**Group B: needs your decision on the business rule first**
+- C2 — paid upgrades through Razorpay checkout; end the old plan on activation.
+- C3 — dunning acts only on overdue invoices; never touches TRIAL.
+- H6 — what new self-serve tenants get on approval (entry-plan trial? length?).
+- H7 — Razorpay Offers vs. disabling coupons on Razorpay checkout.
+- H1 + M3 — server-computed GST on the discounted value (changes some bill totals); discount cap / permission.
+- H10 — upsert variants; stop writing stock from the product form.
+
+**Group C: additive migrations — need approval, then staging first**
+H9 (`OrderRequestItem.variantId`), M4 (stock CHECK constraints), M1 (partial unique index on
+`Invoice.razorpayPaymentId`).
+
+**Group D: needs access I don't have**
+H8 (Razorpay test-mode webhook), every runbook NOT VERIFIED item, production baseline.
+
+Then Checkpoint 3 (UI/UX), 4 (performance: M11, image optimization, dashboard queries),
+5 (QA: unit tests for `transactions.ts`, concurrency suite on a test DB), 6 (docs + readiness).

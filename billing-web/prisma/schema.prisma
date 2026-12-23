@@ -413,6 +413,9 @@ model OrderRequestItem {
   id             String       @id @default(uuid())
   orderRequestId String
   productId      String
+  // The size/variant ordered (H9), so completion deducts that variant's stock. Plain id like
+  // TransactionItem.variantId (no FK): the line keeps its snapshot if the variant is later removed.
+  variantId      String?
   name           String
   barcode        String?
   salePrice      Float

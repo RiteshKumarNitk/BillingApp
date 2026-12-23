@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth/nextauth";
 import { revalidatePath } from "next/cache";
 import { invalidatePublicCache } from "@/lib/publicCache";
 import { checkFeatureLimit } from "@/lib/subscription";
+import { requirePermission } from "@/lib/permissions";
 
 export async function searchProducts(searchTerm: string) {
   const session = await getServerSession(authOptions);
@@ -165,6 +166,9 @@ export async function createProduct(data: any) {
     throw new Error("Unauthorized");
   }
 
+  // H5: server actions are network-callable — the page hiding the button is not enforcement.
+  await requirePermission("CREATE_PRODUCT");
+
   const tenantId = session.user.tenantId;
 
   const limitCheck = await checkFeatureLimit(tenantId, "products");
@@ -248,6 +252,7 @@ export async function createProduct(data: any) {
     };
   }
   if (productType === 'COMBO' && data.comboComponents && data.comboComponents.length > 0) {
+    await assertComboComponentsOwned(tenantId, data.comboComponents);
     createData.comboComponents = {
       create: data.comboComponents.filter((c: any) => c.componentId).map((c: any) => ({
         componentId: c.componentId,
@@ -264,6 +269,42 @@ export async function createProduct(data: any) {
   return product;
 }
 
+// L5: combo components are product ids sent by the client. Without this check a combo could point
+// at another tenant's product (and later deduct its stock / leak its name and price on receipts).
+async function assertComboComponentsOwned(tenantId: string, components: any[], selfId?: string) {
+  const rows = components.filter((c: any) => c?.componentId);
+  if (rows.length === 0) return;
+  const ids = [...new Set(rows.map((c: any) => String(c.componentId)))];
+  if (selfId && ids.includes(selfId)) {
+    throw new Error("A combo can't include itself");
+  }
+  const owned = await prisma.product.findMany({
+    where: { id: { in: ids }, tenantId },
+    select: { id: true, variants: { select: { id: true } } },
+  });
+  if (owned.length !== ids.length) {
+    throw new Error("One of the combo items no longer exists. Refresh and pick it again.");
+  }
+  const variantsByProduct = new Map(owned.map((p) => [p.id, new Set(p.variants.map((v) => v.id))]));
+  for (const c of rows) {
+    if (c.componentVariantId && !variantsByProduct.get(String(c.componentId))?.has(String(c.componentVariantId))) {
+      throw new Error("A combo item's size/variant doesn't belong to that product. Pick it again.");
+    }
+  }
+}
+
+// H10: a stock number in the edit form is only written when the person actually changed it. The
+// form sends the value it loaded (stockLoaded); if the field still shows that value, sales made
+// while the form was open must not be overwritten by the stale number. Older clients that don't
+// send stockLoaded keep the previous behaviour (the typed value is written).
+function changedStock(value: any, loaded: any): number | undefined {
+  const next = parseFloat(value) || 0;
+  if (loaded === undefined || loaded === null || loaded === '') return next;
+  const before = parseFloat(loaded);
+  if (Number.isFinite(before) && Math.abs(before - next) < 1e-9) return undefined;
+  return next;
+}
+
 export async function updateProduct(productId: string, data: any) {
   const session = await getServerSession(authOptions);
 
@@ -271,10 +312,17 @@ export async function updateProduct(productId: string, data: any) {
     throw new Error("Unauthorized");
   }
 
+  // H5: server actions are network-callable — the page hiding the button is not enforcement.
+  await requirePermission("EDIT_PRODUCT");
+
   const tenantId = session.user.tenantId;
 
   const barcode = data.barcode?.trim() || null;
   const productType = data.productType || 'SIMPLE';
+
+  if (productType === 'COMBO' && Array.isArray(data.comboComponents)) {
+    await assertComboComponentsOwned(tenantId, data.comboComponents, productId);
+  }
 
   const updateData: any = {
     name: data.name?.trim(),
@@ -286,7 +334,6 @@ export async function updateProduct(productId: string, data: any) {
     purchasePrice: parseFloat(data.purchasePrice) || 0,
     mrp: parseFloat(data.mrp) || 0,
     salePrice: parseFloat(data.salePrice) || 0,
-    stock: parseFloat(data.stock) || 0,
     minStockThreshold: parseFloat(data.minStockThreshold) || 10,
     imageUrl: data.imageUrl || null,
     description: data.description?.trim() || null,
@@ -300,46 +347,11 @@ export async function updateProduct(productId: string, data: any) {
     inventoryMode: ['INVENTORY_MANAGED', 'ALWAYS_AVAILABLE', 'AUTO_REFILL'].includes(data.inventoryMode) ? data.inventoryMode : 'INVENTORY_MANAGED',
     autoRefillQuantity: data.inventoryMode === 'AUTO_REFILL' && data.autoRefillQuantity !== '' ? parseFloat(data.autoRefillQuantity) || 0 : null,
   };
+  const baseStock = changedStock(data.stock, data.stockLoaded);
+  if (baseStock !== undefined) updateData.stock = baseStock;
 
-  // Handling updates for complex types is more intricate (needs delete/re-create or upsert)
-  // For this v1, we will replace the nested records for simplicity.
-  
-  if ((productType === 'VARIANT' || productType === 'WEIGHT') && data.variants) {
-    updateData.variants = {
-      deleteMany: {},
-      create: data.variants.map((v: any) => ({
-        name: v.name,
-        barcode: v.barcode || null,
-        purchasePrice: parseFloat(v.purchasePrice) || 0,
-        mrp: parseFloat(v.mrp) || 0,
-        salePrice: parseFloat(v.salePrice) || 0,
-        stock: parseFloat(v.stock) || 0,
-      }))
-    };
-  } else if (productType === 'BATCH' && data.batches) {
-    updateData.batches = {
-      deleteMany: {},
-      create: data.batches.map((b: any) => ({
-        batchNumber: b.batchNumber,
-        manufacturingDate: b.manufacturingDate ? new Date(b.manufacturingDate) : null,
-        expiryDate: b.expiryDate ? new Date(b.expiryDate) : null,
-        stock: parseFloat(b.stock) || 0,
-      }))
-    };
-    updateData.stock = data.batches.reduce((sum: number, b: any) => sum + (parseFloat(b.stock) || 0), 0);
-  } else if (productType === 'SERIAL' && data.serials) {
-    updateData.serials = {
-      deleteMany: {},
-      create: data.serials.map((s: any) => ({
-        serialNumber: s.serialNumber,
-        status: s.status || 'AVAILABLE',
-      }))
-    };
-    updateData.stock = data.serials.filter((s:any) => s.status !== 'SOLD').length;
-  }
-
-  // Cafe: replace add-ons / combo components wholesale on every save, same simplicity tradeoff
-  // as variants/batches/serials above.
+  // Cafe: add-ons / combo components carry no stock or sales references (receipts snapshot them),
+  // so they are still replaced wholesale on every save.
   if (data.addOns !== undefined && productType !== 'COMBO') {
     updateData.addOns = {
       deleteMany: {},
@@ -360,7 +372,111 @@ export async function updateProduct(productId: string, data: any) {
     };
   }
 
-  const product = await prisma.product.update({ where: { id: productId, tenantId: tenantId }, data: updateData });
+  // H10: variants / batches / serials used to be deleted and recreated on every save. That gave
+  // them new ids (breaking held bills, combo links and edit/void stock reversal that point at the
+  // old ids) and wrote back whatever stock the form loaded, undoing concurrent sales. They are now
+  // synced in place: rows with an id are updated, new rows created, rows removed in the form deleted.
+  const product = await prisma.$transaction(async (tx) => {
+    const existing = await tx.product.findFirst({
+      where: { id: productId, tenantId },
+      select: {
+        id: true,
+        variants: { select: { id: true } },
+        batches: { select: { id: true } },
+        serials: { select: { id: true, status: true, serialNumber: true } },
+      },
+    });
+    if (!existing) {
+      throw new Error("Product not found");
+    }
+
+    if ((productType === 'VARIANT' || productType === 'WEIGHT') && Array.isArray(data.variants)) {
+      const known = new Set(existing.variants.map((v) => v.id));
+      const kept = new Set<string>();
+      for (const v of data.variants) {
+        const fields = {
+          name: v.name,
+          barcode: v.barcode || null,
+          purchasePrice: parseFloat(v.purchasePrice) || 0,
+          mrp: parseFloat(v.mrp) || 0,
+          salePrice: parseFloat(v.salePrice) || 0,
+        };
+        if (v.id && known.has(v.id)) {
+          kept.add(v.id);
+          const stock = changedStock(v.stock, v.stockLoaded);
+          await tx.productVariant.update({
+            where: { id: v.id },
+            data: stock === undefined ? fields : { ...fields, stock },
+          });
+        } else {
+          await tx.productVariant.create({ data: { ...fields, stock: parseFloat(v.stock) || 0, productId } });
+        }
+      }
+      const removed = [...known].filter((id) => !kept.has(id));
+      if (removed.length > 0) {
+        await tx.productVariant.deleteMany({ where: { id: { in: removed }, productId } });
+      }
+    } else if (productType === 'BATCH' && Array.isArray(data.batches)) {
+      const known = new Set(existing.batches.map((b) => b.id));
+      const kept = new Set<string>();
+      for (const b of data.batches) {
+        const fields = {
+          batchNumber: b.batchNumber,
+          manufacturingDate: b.manufacturingDate ? new Date(b.manufacturingDate) : null,
+          expiryDate: b.expiryDate ? new Date(b.expiryDate) : null,
+        };
+        if (b.id && known.has(b.id)) {
+          kept.add(b.id);
+          const stock = changedStock(b.stock, b.stockLoaded);
+          await tx.productBatch.update({
+            where: { id: b.id },
+            data: stock === undefined ? fields : { ...fields, stock },
+          });
+        } else {
+          await tx.productBatch.create({ data: { ...fields, stock: parseFloat(b.stock) || 0, productId } });
+        }
+      }
+      const removed = [...known].filter((id) => !kept.has(id));
+      if (removed.length > 0) {
+        await tx.productBatch.deleteMany({ where: { id: { in: removed }, productId } });
+      }
+      // The product total is the sum of its batches, read back after the writes so batch sales
+      // made meanwhile are counted.
+      const sum = await tx.productBatch.aggregate({ where: { productId }, _sum: { stock: true } });
+      updateData.stock = sum._sum.stock ?? 0;
+    } else if (productType === 'SERIAL' && Array.isArray(data.serials)) {
+      const known = new Map(existing.serials.map((s) => [s.id, s]));
+      const kept = new Set<string>();
+      for (const s of data.serials) {
+        const current = s.id ? known.get(s.id) : undefined;
+        if (current) {
+          kept.add(s.id);
+          // Status is only written when the person changed it in the form, so a unit sold while the
+          // form was open is never flipped back to AVAILABLE (which would let it be sold twice).
+          const loadedStatus = s.statusLoaded ?? current.status;
+          const statusChanged = !!s.status && s.status !== loadedStatus;
+          const numberChanged = !!s.serialNumber && s.serialNumber !== current.serialNumber;
+          if (statusChanged || numberChanged) {
+            await tx.productSerial.update({
+              where: { id: s.id },
+              data: statusChanged ? { serialNumber: s.serialNumber, status: s.status } : { serialNumber: s.serialNumber },
+            });
+          }
+        } else {
+          await tx.productSerial.create({
+            data: { serialNumber: s.serialNumber, status: s.status || 'AVAILABLE', productId },
+          });
+        }
+      }
+      const removed = [...known.keys()].filter((id) => !kept.has(id));
+      if (removed.length > 0) {
+        await tx.productSerial.deleteMany({ where: { id: { in: removed }, productId } });
+      }
+      updateData.stock = await tx.productSerial.count({ where: { productId, status: { not: 'SOLD' } } });
+    }
+
+    return tx.product.update({ where: { id: productId, tenantId }, data: updateData });
+  });
 
   invalidatePublicCache();
   revalidatePath('/products');
@@ -373,6 +489,9 @@ export async function deleteProduct(productId: string) {
   if (!session?.user?.tenantId) {
     throw new Error("Unauthorized");
   }
+
+  // H5: server actions are network-callable — the page hiding the button is not enforcement.
+  await requirePermission("DELETE_PRODUCT");
 
   const tenantId = session.user.tenantId;
 

@@ -13,7 +13,8 @@ pnpm dev
 # or
 bun dev
 ```
-Email: admin@gmail.com Password: admin123
+Demo logins exist only in a database you seeded locally (`npx prisma db seed`); see prisma/seed.ts.
+Never seed a production database, and rotate the superadmin password if one ever was.
 
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
@@ -153,7 +154,7 @@ Based on our work session, I've completed all the requested features including t
 4. Database Seeding
 - Created comprehensive seed script (prisma/seed.ts) that populates:
 - Tenant: "Acme Corp"
-- User: admin@example.com / password123
+- User: a demo tenant admin (credentials in prisma/seed.ts, local databases only)
 - Sample products (iPhone, Samsung Galaxy, Jeans, Shoes, Coca-Cola)
 - Sample transactions with random data for the last 30 days
 5. All Previously Completed Features Remain Functional:
@@ -222,21 +223,14 @@ Tenant Management: Add tenant settings/context middleware
 
 
 
-Super Admin Login:
-- Email: admin@gmail.com
-- Password: admin123
-
-
-user Admin Login:
-- Email: riteshkumar.nitk21@gmail.com
-- Password: 123456/12345678
+Demo logins (local seeded databases only; see prisma/seed.ts):
+- Superadmin and the Acme Corp tenant admin are created by the seed script.
+- Never run the seed against production. If it ever was, change those passwords immediately.
 
 
 Tenant Information:
 - Tenant Name: Acme Corp
 - Domain: acme.example.com
 - Status: ACTIVE
-When logging in, you would use:
-- Email: admin@example.com
-- Password: password123
+When logging in locally, use the Acme Corp admin created by the seed script.
 - Tenant ID: The system automatically associates the user with the "Acme Corp" tenant based on the tenantId in the user record

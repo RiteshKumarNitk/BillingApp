@@ -6,6 +6,7 @@ import { searchProducts } from '@/lib/actions/products';
 import { findCustomerByPhone } from '@/lib/actions/customers';
 import { getMyPermissions } from '@/lib/actions/users';
 import { isValidPhone } from '@/lib/utils/phone';
+import { computeBillTotals } from '@/lib/billing/totals';
 import { newIdempotencyKey } from '@/lib/utils/idempotency';
 import { isOutOfStock as checkOutOfStock } from '@/lib/products/availability';
 import { useToast } from '@/components/ui/Toast';
@@ -207,7 +208,9 @@ export default function GenericBillingClient() {
         batchId,
         serialId,
         productType: product.productType,
-        imageUrl: product.imageUrl
+        imageUrl: product.imageUrl,
+        gstRate: product.gstRate ?? null,
+        gstInclusive: !!product.gstInclusive
       };
       setCart([...cart, newItem]);
       addToast('success', `${newItem.name} added to cart`);
@@ -297,13 +300,24 @@ export default function GenericBillingClient() {
 
   const subtotal = cart.reduce((sum, item) => sum + parseFloat(item.itemTotal), 0);
   const itemDiscountTotal = cart.reduce((sum, item) => sum + (item.discountAmount || 0), 0);
-  const afterItemDiscounts = subtotal - itemDiscountTotal;
-  const discountAmount = (afterItemDiscounts * discount) / 100;
   const maxRedeemablePoints = matchedCustomer?.loyaltyPoints || 0;
   const loyaltyDiscountPreview = Math.min(redeemPoints, maxRedeemablePoints);
+  // Same function the server uses to record the sale (lib/billing/totals.ts): bill discount, then
+  // GST on the discounted value (only for products that carry a GST rate), then loyalty.
   // Coupon eligibility/amount is computed server-side (depends on category + minimum-quantity
   // rules); this preview intentionally excludes it so it can't drift from the authoritative total.
-  const netAmount = Math.max(0, afterItemDiscounts - discountAmount - loyaltyDiscountPreview);
+  const billTotals = computeBillTotals({
+    lines: cart.map((item) => ({
+      lineNet: parseFloat(item.itemTotal) - (item.discountAmount || 0),
+      gstRate: item.gstRate ?? null,
+      gstInclusive: !!item.gstInclusive,
+    })),
+    billDiscountPercent: discount,
+    loyaltyDiscount: loyaltyDiscountPreview,
+  });
+  const discountAmount = billTotals.billDiscount;
+  const taxPreview = billTotals.exclusiveTax;
+  const netAmount = billTotals.netAmount;
   const parsedAmountReceived = parseFloat(amountReceived) || 0;
   const changeAmount = parsedAmountReceived - netAmount;
 
@@ -1063,6 +1077,13 @@ export default function GenericBillingClient() {
                     <p className="text-[11px] text-gray-400 mt-1">Validated and applied when the bill is created.</p>
                   )}
                 </div>
+
+                {taxPreview > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">GST</span>
+                    <span className="text-gray-900 font-medium tabular-nums">+₹{taxPreview.toFixed(2)}</span>
+                  </div>
+                )}
 
                 {loyaltyDiscountPreview > 0 && (
                   <div className="flex justify-between text-sm">

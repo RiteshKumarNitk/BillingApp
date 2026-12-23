@@ -4,6 +4,7 @@ import { checkFeatureLimit } from "@/lib/subscription";
 import { findOrCreateCustomerByPhone } from "@/lib/customers";
 import { getTenantTimeZone, isSameDayInTz } from "@/lib/tenantTime";
 import { LOYALTY_POINT_VALUE, loyaltyPointsFor } from "@/lib/loyalty";
+import { computeBillTotals } from "@/lib/billing/totals";
 
 export class TransactionError extends Error {
   status: number;
@@ -185,7 +186,6 @@ async function buildTransactionPlan(params: CreateTransactionParams) {
       variantId: item.variantId || null,
       batchId: item.batchId || null,
       serialId: item.serialId || null,
-      productType: item.productType,
       selectedAddOns: item.selectedAddOns || [],
     };
   });
@@ -200,6 +200,13 @@ async function buildTransactionPlan(params: CreateTransactionParams) {
       purchasePrice: true,
       mrp: true,
       inventoryMode: true,
+      // H2: the product type decides which price is checked and which stock row moves, so it is
+      // always the catalog's — a request labelling a stocked item "SERVICE"/"COMBO" used to skip
+      // the stock decrement, and a variant item sent as "SIMPLE" was priced at the parent price.
+      productType: true,
+      // H1: tax is computed here from the catalog, never taken from the request.
+      gstRate: true,
+      gstInclusive: true,
       variants: { select: { id: true, salePrice: true, purchasePrice: true, mrp: true } },
       addOns: { select: { id: true, name: true, price: true } },
       comboComponents: {
@@ -225,11 +232,15 @@ async function buildTransactionPlan(params: CreateTransactionParams) {
   // clear "price changed" error instead of quietly charging the wrong amount.
   const normalizedItems = parsedItems.map((item) => {
     const product = productById.get(item.productId)!;
+    const productType = product.productType || "SIMPLE";
     let catalogSalePrice = product.salePrice;
     let purchasePrice = product.purchasePrice;
     let mrp = product.mrp;
 
-    if (item.productType === "VARIANT" && item.variantId) {
+    if (productType === "VARIANT") {
+      if (!item.variantId) {
+        throw new TransactionError(`Select a variant for ${item.name}`, 400);
+      }
       const variant = product.variants.find((v) => v.id === item.variantId);
       if (!variant) {
         throw new TransactionError(`Variant not found for item ${item.name}`, 400);
@@ -269,7 +280,7 @@ async function buildTransactionPlan(params: CreateTransactionParams) {
 
     // Cafe: a COMBO's contents are never client-selectable — always the catalog's current combo
     // definition, snapshotted here so a later recipe edit never rewrites this sale's receipt.
-    const resolvedComboComponents = item.productType === "COMBO"
+    const resolvedComboComponents = productType === "COMBO"
       ? product.comboComponents.map((c) => ({
           name: c.component.name,
           variantName: c.componentVariant?.name ?? null,
@@ -287,12 +298,16 @@ async function buildTransactionPlan(params: CreateTransactionParams) {
       quantity: item.quantity,
       itemTotal,
       discountAmount: item.discountAmountInput,
-      variantId: item.variantId,
-      batchId: item.batchId,
-      serialId: item.serialId,
-      productType: item.productType,
+      // Only the reference that matches the product's type is kept, so stock routing (here and in
+      // invoice edits) can never follow a stray id.
+      variantId: productType === "VARIANT" ? item.variantId : null,
+      batchId: productType === "BATCH" ? item.batchId : null,
+      serialId: productType === "SERIAL" ? item.serialId : null,
+      productType,
       selectedAddOns: resolvedAddOns,
       comboComponents: resolvedComboComponents,
+      gstRate: product.gstRate,
+      gstInclusive: product.gstInclusive,
       // Variants inherit the parent product's mode — there's no separate per-variant mode (see
       // schema comment on Product.inventoryMode).
       inventoryMode: product.inventoryMode,
@@ -300,14 +315,20 @@ async function buildTransactionPlan(params: CreateTransactionParams) {
   });
 
   const grossTotal = normalizedItems.reduce((sum, i) => sum + i.itemTotal, 0);
-  const itemDiscountTotal = normalizedItems.reduce((sum, i) => sum + i.discountAmount, 0);
-  const subtotalAfterItemDiscounts = grossTotal - itemDiscountTotal;
 
+  // H1: bill-level discount is a percentage — anything outside 0–100 is a crafted request (100
+  // already makes the bill free; above that the old math produced a negative discount base).
   const discountValue = parseFloat(String(discount)) || 0;
-  const taxValue = parseFloat(String(taxAmount)) || 0;
+  if (discountValue < 0 || discountValue > 100) {
+    throw new TransactionError("Bill discount must be between 0% and 100%", 400);
+  }
+  // The request's taxAmount is ignored (H1): it used to be stored as sent, so any value —
+  // including a negative one — changed what the customer paid.
+  void taxAmount;
 
   // --- Coupon / campaign discount ---
-  let couponDiscountAmount = 0;
+  let couponPercent = 0;
+  let couponEligibleCategory: string | null = null;
   let resolvedCouponCode: string | null = null;
   if (couponCode) {
     const campaign = await prisma.discount.findFirst({
@@ -336,14 +357,10 @@ async function buildTransactionPlan(params: CreateTransactionParams) {
       );
     }
 
-    const eligibleSubtotal = eligibleItems.reduce((sum, i) => sum + (i.itemTotal - i.discountAmount), 0);
-    couponDiscountAmount = (eligibleSubtotal * campaign.discountPercentage) / 100;
+    couponPercent = campaign.discountPercentage;
+    couponEligibleCategory = campaign.applicableCategory;
     resolvedCouponCode = campaign.code;
   }
-
-  // --- Bill-level percentage discount (existing behavior, applied after coupon) ---
-  const billDiscountAmount =
-    ((subtotalAfterItemDiscounts - couponDiscountAmount) * discountValue) / 100;
 
   // --- Loyalty points redemption ---
   const requestedLoyaltyRedemption = Math.max(0, Math.floor(Number(loyaltyPointsRedeemed) || 0));
@@ -356,10 +373,30 @@ async function buildTransactionPlan(params: CreateTransactionParams) {
     loyaltyDiscountAmount = requestedLoyaltyRedemption * LOYALTY_POINT_VALUE;
   }
 
-  const netAmount = Math.max(
-    0,
-    subtotalAfterItemDiscounts - couponDiscountAmount - billDiscountAmount - loyaltyDiscountAmount + taxValue
-  );
+  // Coupon → bill discount → GST on the discounted value → loyalty, in the one shared function
+  // the POS screens also use (lib/billing/totals.ts), so screen and invoice always agree.
+  const totals = computeBillTotals({
+    lines: normalizedItems.map((i) => ({
+      lineNet: i.itemTotal - i.discountAmount,
+      gstRate: i.gstRate,
+      gstInclusive: i.gstInclusive,
+      couponEligible: couponEligibleCategory ? categoryByProductId.get(i.productId) === couponEligibleCategory : true,
+    })),
+    couponPercent,
+    billDiscountPercent: discountValue,
+    loyaltyDiscount: loyaltyDiscountAmount,
+  });
+  const couponDiscountAmount = totals.couponDiscount;
+  const taxValue = totals.exclusiveTax;
+  const netAmount = totals.netAmount;
+
+  // Redeeming more points than the bill is worth used to zero the bill and silently burn the
+  // surplus points.
+  const dueBeforeLoyalty = totals.subtotal - totals.couponDiscount - totals.billDiscount + totals.exclusiveTax;
+  if (loyaltyDiscountAmount > dueBeforeLoyalty + 0.01) {
+    const maxPoints = Math.max(0, Math.floor(dueBeforeLoyalty / LOYALTY_POINT_VALUE));
+    throw new TransactionError(`This bill can use at most ${maxPoints} loyalty points`, 400);
+  }
 
   const loyaltyPointsEarned = loyaltyPointsFor(netAmount);
 
@@ -644,7 +681,6 @@ export async function holdBill(params: HoldBillParams) {
       quantity,
       requestedSalePrice,
       discountAmountInput: parseFloat(String(item.discountAmount ?? 0)) || 0,
-      productType: item.productType || null,
       variantId: item.variantId || null,
       batchId: item.batchId || null,
       serialId: item.serialId || null,
@@ -660,6 +696,9 @@ export async function holdBill(params: HoldBillParams) {
       salePrice: true,
       purchasePrice: true,
       mrp: true,
+      productType: true,
+      gstRate: true,
+      gstInclusive: true,
       variants: { select: { id: true, salePrice: true, purchasePrice: true, mrp: true } },
       addOns: { select: { id: true, name: true, price: true } },
       comboComponents: {
@@ -682,11 +721,13 @@ export async function holdBill(params: HoldBillParams) {
   // that silently can't ever be resumed.
   const normalizedItems = parsedItems.map((item) => {
     const product = productById.get(item.productId)!;
+    // Same catalog-authoritative type as checkout (H2).
+    const productType = product.productType || "SIMPLE";
     let catalogSalePrice = product.salePrice;
     let purchasePrice = product.purchasePrice;
     let mrp = product.mrp;
 
-    if (item.productType === "VARIANT" && item.variantId) {
+    if (productType === "VARIANT" && item.variantId) {
       const variant = product.variants.find((v) => v.id === item.variantId);
       if (!variant) {
         throw new TransactionError(`Variant not found for item ${item.name}`, 400);
@@ -721,7 +762,7 @@ export async function holdBill(params: HoldBillParams) {
       throw new TransactionError(`Invalid discount for item ${item.name}`, 400);
     }
 
-    const resolvedComboComponents = item.productType === "COMBO"
+    const resolvedComboComponents = productType === "COMBO"
       ? product.comboComponents.map((c) => ({
           name: c.component.name,
           variantName: c.componentVariant?.name ?? null,
@@ -739,25 +780,28 @@ export async function holdBill(params: HoldBillParams) {
       quantity: item.quantity,
       itemTotal,
       discountAmount: item.discountAmountInput,
-      productType: item.productType,
-      variantId: item.variantId,
-      batchId: item.batchId,
-      serialId: item.serialId,
+      productType,
+      variantId: productType === "VARIANT" ? item.variantId : null,
+      batchId: productType === "BATCH" ? item.batchId : null,
+      serialId: productType === "SERIAL" ? item.serialId : null,
       selectedAddOns: resolvedAddOns,
       comboComponents: resolvedComboComponents,
+      gstRate: product.gstRate,
+      gstInclusive: product.gstInclusive,
     };
   });
 
   const grossTotal = normalizedItems.reduce((sum, i) => sum + i.itemTotal, 0);
-  const itemDiscountTotal = normalizedItems.reduce((sum, i) => sum + i.discountAmount, 0);
-  const discountValue = parseFloat(String(discount)) || 0;
-  const taxValue = parseFloat(String(taxAmount)) || 0;
-  // Preview only — a rough net amount for the Held Bills list. Coupon/loyalty are deliberately
-  // excluded since they aren't validated until resume; the real total is computed there.
-  const previewNetAmount = Math.max(
-    0,
-    (grossTotal - itemDiscountTotal) * (1 - discountValue / 100) + taxValue
-  );
+  const discountValue = Math.min(100, Math.max(0, parseFloat(String(discount)) || 0));
+  void taxAmount; // tax is computed from the catalog (H1), never taken from the request
+  // Preview only — the Held Bills list total. Coupon/loyalty are excluded since they are validated
+  // at resume; resume recomputes everything through buildTransactionPlan.
+  const preview = computeBillTotals({
+    lines: normalizedItems.map((i) => ({ lineNet: i.itemTotal - i.discountAmount, gstRate: i.gstRate, gstInclusive: i.gstInclusive })),
+    billDiscountPercent: discountValue,
+  });
+  const taxValue = preview.exclusiveTax;
+  const previewNetAmount = preview.netAmount;
 
   const held = await prisma.transaction.create({
     data: {
@@ -1008,24 +1052,37 @@ export async function editTransaction(params: EditTransactionParams) {
       purchasePrice: true,
       mrp: true,
       inventoryMode: true,
+      productType: true,
       gstRate: true,
       gstInclusive: true,
       variants: { select: { id: true, salePrice: true, purchasePrice: true, mrp: true } },
       addOns: { select: { id: true, name: true, price: true } },
+      comboComponents: {
+        select: {
+          quantity: true,
+          component: { select: { name: true } },
+          componentVariant: { select: { name: true } },
+        },
+      },
     },
   });
   if (ownedProducts.length !== uniqueProductIds.length) {
     throw new TransactionError("Unauthorized: One or more products do not belong to your tenant", 403);
   }
   const productById = new Map(ownedProducts.map((p) => [p.id, p]));
+  // M2: an edit keeps a line's original combo snapshot (what was actually served); only lines
+  // added by the edit take the catalog's current combo definition.
+  const oldComboByProduct = new Map(existing.items.filter((i) => i.comboComponents).map((i) => [i.productId, i.comboComponents]));
 
   const normalizedItems = parsedItems.map((item) => {
     const product = productById.get(item.productId)!;
+    // H2: catalog type, not the request's.
+    const productType = product.productType || "SIMPLE";
     let catalogSalePrice = product.salePrice;
     let purchasePrice = product.purchasePrice;
     let mrp = product.mrp;
 
-    if (item.productType === "VARIANT" && item.variantId) {
+    if (productType === "VARIANT" && item.variantId) {
       const variant = product.variants.find((v) => v.id === item.variantId);
       if (!variant) {
         throw new TransactionError(`Variant not found for item ${item.name}`, 400);
@@ -1070,32 +1127,40 @@ export async function editTransaction(params: EditTransactionParams) {
       quantity: item.quantity,
       itemTotal,
       discountAmount: item.discountAmountInput,
-      productType: item.productType || null,
-      variantId: item.variantId,
-      batchId: item.batchId,
-      serialId: item.serialId,
+      productType,
+      variantId: productType === "VARIANT" ? item.variantId : null,
+      batchId: productType === "BATCH" ? item.batchId : null,
+      serialId: productType === "SERIAL" ? item.serialId : null,
       selectedAddOns: resolvedAddOns,
+      comboComponents: productType === "COMBO"
+        ? (oldComboByProduct.get(item.productId) ?? product.comboComponents.map((c) => ({
+            name: c.component.name,
+            variantName: c.componentVariant?.name ?? null,
+            quantity: c.quantity,
+          })))
+        : null,
       inventoryMode: product.inventoryMode,
-      // Exclusive-rate GST only — matches the POS UI's own client-side tax math (CafeBillingClient's
-      // exclusiveTaxAmount), recomputed here server-side since an edit has no client cart to do it.
-      gstAmount: product.gstRate && !product.gstInclusive ? (itemTotal * product.gstRate) / 100 : 0,
+      gstRate: product.gstRate,
+      gstInclusive: product.gstInclusive,
     };
   });
 
   const grossTotal = normalizedItems.reduce((sum, i) => sum + i.itemTotal, 0);
-  const itemDiscountTotal = normalizedItems.reduce((sum, i) => sum + i.discountAmount, 0);
-  const subtotalAfterItemDiscounts = grossTotal - itemDiscountTotal;
-  const taxValue = normalizedItems.reduce((sum, i) => sum + i.gstAmount, 0);
+  const subtotalAfterItemDiscounts = normalizedItems.reduce((sum, i) => sum + i.itemTotal - i.discountAmount, 0);
 
   // Bill-level discount % and coupon/loyalty amounts are carried forward from the original sale
-  // (see the function's doc comment) — only their base changes, which is exactly "recalculate
-  // discounts" for the parts this v1 supports.
+  // (see the function's doc comment) — only their base changes. The frozen coupon amount is spread
+  // across the edited lines in proportion to value so GST is charged on the discounted value, the
+  // same rule as checkout (lib/billing/totals.ts).
   const discountValue = existing.discount;
-  const billDiscountAmount = ((subtotalAfterItemDiscounts - existing.couponDiscountAmount) * discountValue) / 100;
-  const netAmount = Math.max(
-    0,
-    subtotalAfterItemDiscounts - existing.couponDiscountAmount - billDiscountAmount - existing.loyaltyDiscountAmount + taxValue
-  );
+  const totals = computeBillTotals({
+    lines: normalizedItems.map((i) => ({ lineNet: i.itemTotal - i.discountAmount, gstRate: i.gstRate, gstInclusive: i.gstInclusive })),
+    couponPercent: subtotalAfterItemDiscounts > 0 ? Math.min(100, (existing.couponDiscountAmount / subtotalAfterItemDiscounts) * 100) : 0,
+    billDiscountPercent: discountValue,
+    loyaltyDiscount: existing.loyaltyDiscountAmount,
+  });
+  const taxValue = totals.exclusiveTax;
+  const netAmount = totals.netAmount;
 
   const newLoyaltyPointsEarned = existing.customerId ? loyaltyPointsFor(netAmount) : 0;
   const loyaltyPointsEarnedDelta = newLoyaltyPointsEarned - existing.loyaltyPointsEarned;
@@ -1165,6 +1230,10 @@ export async function editTransaction(params: EditTransactionParams) {
 
       const inventoryMode = inventoryModeByProductId.get(productId) ?? "INVENTORY_MANAGED";
       if (inventoryMode === "ALWAYS_AVAILABLE") continue;
+      // M2: SERVICE and COMBO lines never moved stock at checkout, so an edit must not either
+      // (raising a combo's quantity used to fail with "Insufficient stock" and lowering it
+      // credited phantom stock to the combo product).
+      if (productType === "SERVICE" || productType === "COMBO") continue;
 
       // M4: ADDING (delta > 0) a BATCH/SERIAL line requires a real batch/serial reference — without
       // it the new stock would be silently attributed to the base product. Removals/reductions of
@@ -1269,6 +1338,7 @@ export async function editTransaction(params: EditTransactionParams) {
             batchId: item.batchId,
             serialId: item.serialId,
             selectedAddOns: item.selectedAddOns.length > 0 ? item.selectedAddOns : undefined,
+            comboComponents: item.comboComponents ? (item.comboComponents as Prisma.InputJsonValue) : undefined,
           })),
         },
       },

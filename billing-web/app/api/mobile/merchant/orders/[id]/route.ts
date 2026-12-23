@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { sendPushNotification } from "@/lib/push-notifications";
 import { getMobileUserFromAuthHeader } from "@/lib/auth/mobile";
-import { productTracksStock } from "@/lib/products/availability";
+import { deductOrderStock, OrderStockError } from "@/lib/orders/orderStock";
 import { loyaltyPointsFor } from "@/lib/loyalty";
 
 // Thrown when an order can't be approved because a managed-stock item doesn't have enough stock
@@ -105,6 +105,14 @@ export async function PATCH(
       });
       if (claimed.count === 0) throw new OrderApprovalError("This order was already processed");
 
+      let stockLines;
+      try {
+        stockLines = await deductOrderStock(tx, auth.tenantId, order.items);
+      } catch (e) {
+        if (e instanceof OrderStockError) throw new OrderApprovalError(`${e.message} — can't approve this order yet`);
+        throw e;
+      }
+
       const txn = await tx.transaction.create({
         data: {
           tenantId: auth.tenantId,
@@ -132,7 +140,7 @@ export async function PATCH(
           customerPhone: order.customerAccount?.phone || order.guestPhone || null,
           notes: `Online order #${order.id.slice(0, 8)}${order.guestName ? " (Guest)" : ""}`,
           items: {
-            create: order.items.map((item: any) => ({
+            create: order.items.map((item: any, idx: number) => ({
               productId: item.productId,
               name: item.name,
               barcode: item.barcode,
@@ -141,31 +149,15 @@ export async function PATCH(
               salePrice: item.salePrice,
               quantity: item.quantity,
               itemTotal: item.itemTotal,
+              // Recorded so an invoice edit/void reverses the same stock row this sale deducted.
+              productType: stockLines[idx]?.productType ?? null,
+              variantId: stockLines[idx]?.variantId ?? null,
+              ...(item.comboComponents ? { comboComponents: item.comboComponents } : {}),
             })),
           },
         },
         include: { items: true },
       });
-
-      for (const item of order.items) {
-        const product = await tx.product.findUnique({ where: { id: item.productId } });
-        if (!product || !productTracksStock(product)) continue;
-        // Atomic decrement with an in-condition stock guard (same pattern as the POS path in
-        // lib/services/transactions.ts) so two concurrent approvals can't oversell.
-        const result = await tx.product.updateMany({
-          where: { id: item.productId, tenantId: auth.tenantId, stock: { gte: item.quantity } },
-          data: { stock: { decrement: item.quantity } },
-        });
-        if (result.count === 0) {
-          const current = await tx.product.findUnique({
-            where: { id: item.productId },
-            select: { stock: true },
-          });
-          throw new OrderApprovalError(
-            `Insufficient stock for "${item.name}" to approve this order (${current?.stock ?? 0} left)`
-          );
-        }
-      }
 
       if (order.customerId) {
         await tx.customer.update({

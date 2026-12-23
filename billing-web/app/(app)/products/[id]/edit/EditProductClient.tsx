@@ -64,6 +64,8 @@ export default function EditProductClient({ product, businessType }: { product: 
       mrp: v.mrp?.toString() || '0',
       salePrice: v.salePrice?.toString() || '0',
       stock: v.stock?.toString() || '0',
+      // Sent back on save so the server only overwrites stock that was actually edited (H10).
+      stockLoaded: v.stock ?? 0,
     })) || []
   );
 
@@ -73,11 +75,12 @@ export default function EditProductClient({ product, businessType }: { product: 
       manufacturingDate: formatDateForInput(b.manufacturingDate),
       expiryDate: formatDateForInput(b.expiryDate),
       stock: b.stock?.toString() || '0',
+      stockLoaded: b.stock ?? 0,
     })) || []
   );
 
   const [serials, setSerials] = useState<any[]>(
-    product.serials?.map((s: any) => ({ ...s })) || []
+    product.serials?.map((s: any) => ({ ...s, statusLoaded: s.status })) || []
   );
 
   const [addOns, setAddOns] = useState<{ name: string; price: string }[]>(
@@ -201,6 +204,7 @@ export default function EditProductClient({ product, businessType }: { product: 
 
       await updateProduct(product.id, {
         ...formData,
+        stockLoaded: product.stock ?? 0,
         category: finalCategory || null,
         variants: (formData.productType === 'VARIANT' || formData.productType === 'WEIGHT') ? variants : undefined,
         batches: formData.productType === 'BATCH' ? batches : undefined,

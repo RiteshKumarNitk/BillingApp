@@ -1,14 +1,13 @@
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { getMobileUserFromAuthHeader } from '@/lib/auth/mobile';
+import { requireMobileStaff } from '@/lib/auth/mobile';
 import { corsResponse } from '@/lib/cors';
 
 export async function GET(request: Request) {
   try {
-    const user = await getMobileUserFromAuthHeader(request);
-    if (!user || !user.tenantId) {
-      return corsResponse({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireMobileStaff(request, 'MANAGE_USERS');
+    if (!auth.ok) return auth.response;
+    const user = auth.user;
 
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
@@ -37,10 +36,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const user = await getMobileUserFromAuthHeader(request);
-    if (!user || !user.tenantId) {
-      return corsResponse({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireMobileStaff(request, 'MANAGE_USERS');
+    if (!auth.ok) return auth.response;
+    const user = auth.user;
 
     const data = await request.json();
     if (!data.name) {

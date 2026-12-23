@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
+import { clearCustomerSessionCache } from "@/lib/auth/nextauth";
 import { getCustomerIdFromAuthHeader, signCustomerToken } from "@/lib/auth/customer-mobile";
 
 export async function GET(request: NextRequest) {
@@ -74,6 +75,7 @@ export async function PUT(request: NextRequest) {
         select: { id: true, email: true, tokenVersion: true },
       });
       newToken = signCustomerToken({ id: rotated.id, email: rotated.email, role: "CUSTOMER", tokenVersion: rotated.tokenVersion });
+      clearCustomerSessionCache(rotated.id);
     }
 
     const updated = await prisma.customerAccount.update({

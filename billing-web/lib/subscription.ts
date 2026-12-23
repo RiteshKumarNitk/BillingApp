@@ -35,7 +35,13 @@ export async function getActiveSubscription(
       subscriptions: {
         where: {
           status: { in: ["ACTIVE", "TRIAL", "PAST_DUE"] },
-          endDate: { gte: new Date() }
+          OR: [
+            { endDate: { gte: new Date() } },
+            // A free plan has nothing to renew it (no Razorpay subscription, no invoice), so its
+            // endDate used to lock the tenant out one interval after choosing it. An ACTIVE free
+            // plan stays valid until it is cancelled or replaced.
+            { status: "ACTIVE", cancelAtPeriodEnd: false, plan: { amount: 0 } },
+          ],
         },
         orderBy: { createdAt: "desc" },
         take: 1,

@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/nextauth";
 import prisma from "@/lib/prisma";
 import { sendPushNotification } from "@/lib/push-notifications";
-import { productTracksStock } from "@/lib/products/availability";
+import { deductOrderStock, OrderStockError } from "@/lib/orders/orderStock";
 import { loyaltyPointsFor } from "@/lib/loyalty";
 
 // Thrown when an order can't be completed because a managed-stock item doesn't have enough
@@ -12,6 +12,9 @@ import { loyaltyPointsFor } from "@/lib/loyalty";
 class OrderCompletionError extends Error {}
 
 const ORDER_PAYMENT_METHODS = ["CASH", "UPI", "CARD"];
+
+// Orders that never reached the kitchen or produced an invoice; anything else must be cancelled.
+const DELETABLE_ORDER_STATUSES = ["PENDING", "ON_HOLD", "REJECTED", "CANCELLED"];
 
 // Order lifecycle: PENDING -> (ACCEPT | HOLD | REJECT). ACCEPTED orders then move through the
 // Kitchen Queue (Phase 9): ACCEPTED -> PREPARING -> READY -> COMPLETE (this last step is where the
@@ -126,6 +129,14 @@ export async function PATCH(
           throw new OrderCompletionError("This order was already completed or changed by someone else");
         }
 
+        let stockLines;
+        try {
+          stockLines = await deductOrderStock(tx, session.user.tenantId, order.items);
+        } catch (e) {
+          if (e instanceof OrderStockError) throw new OrderCompletionError(`${e.message} — can't complete this order yet`);
+          throw e;
+        }
+
         const txn = await tx.transaction.create({
           data: {
             tenantId: session.user.tenantId,
@@ -153,7 +164,7 @@ export async function PATCH(
             orderType: order.orderType,
             notes: `Online order #${order.id.slice(0, 8)}${order.guestName ? " (Guest)" : ""}`,
             items: {
-              create: order.items.map((item: any) => ({
+              create: order.items.map((item: any, idx: number) => ({
                 productId: item.productId,
                 name: item.name,
                 barcode: item.barcode,
@@ -162,32 +173,15 @@ export async function PATCH(
                 salePrice: item.salePrice,
                 quantity: item.quantity,
                 itemTotal: item.itemTotal,
+                // Recorded so an invoice edit/void reverses the same stock row this sale deducted.
+                productType: stockLines[idx]?.productType ?? null,
+                variantId: stockLines[idx]?.variantId ?? null,
+                ...(item.comboComponents ? { comboComponents: item.comboComponents } : {}),
               })),
             },
           },
           include: { items: true },
         });
-
-        for (const item of order.items) {
-          const product = await tx.product.findUnique({ where: { id: item.productId } });
-          if (!product || !productTracksStock(product)) continue;
-          // Atomic decrement with an in-condition stock guard (same pattern as the POS path in
-          // lib/services/transactions.ts) so two concurrent completions can't both pass a
-          // read-then-write check and oversell.
-          const result = await tx.product.updateMany({
-            where: { id: item.productId, tenantId: session.user.tenantId, stock: { gte: item.quantity } },
-            data: { stock: { decrement: item.quantity } },
-          });
-          if (result.count === 0) {
-            const current = await tx.product.findUnique({
-              where: { id: item.productId },
-              select: { stock: true },
-            });
-            throw new OrderCompletionError(
-              `Insufficient stock for "${item.name}" to complete this order (${current?.stock ?? 0} left)`
-            );
-          }
-        }
 
         if (order.customerId) {
           await tx.customer.update({
@@ -306,12 +300,27 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const { id } = await params;
-    const order = await prisma.orderRequest.findFirst({ where: { id, tenantId: session.user.tenantId } });
+    const tenantId = session.user.tenantId;
+    const order = await prisma.orderRequest.findFirst({ where: { id, tenantId }, select: { id: true, status: true } });
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
-    await prisma.orderRequestItem.deleteMany({ where: { orderRequestId: id } });
-    await prisma.orderRequest.delete({ where: { id } });
+    // Only orders that never reached the kitchen or the books can be removed. Accepted / in-progress
+    // / completed orders carry stock and invoice history (M6) — those must be cancelled instead.
+    if (!DELETABLE_ORDER_STATUSES.includes(order.status)) {
+      return NextResponse.json(
+        { error: `A ${order.status.toLowerCase()} order can't be deleted. Cancel it instead.` },
+        { status: 409 }
+      );
+    }
+    // Compare-and-set: the status is re-checked inside the delete so an order accepted between the
+    // read above and this write is never removed. Items go with it (onDelete: Cascade).
+    const removed = await prisma.orderRequest.deleteMany({
+      where: { id, tenantId, status: { in: DELETABLE_ORDER_STATUSES }, transactionId: null },
+    });
+    if (removed.count === 0) {
+      return NextResponse.json({ error: "The order changed while deleting. Refresh and try again." }, { status: 409 });
+    }
     return NextResponse.json({ message: "Order deleted" });
   } catch (error) {
     console.error("Error deleting order:", error);

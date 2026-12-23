@@ -1,15 +1,14 @@
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { getMobileUserFromAuthHeader } from '@/lib/auth/mobile';
+import { requireMobileStaff } from '@/lib/auth/mobile';
 import { corsResponse } from '@/lib/cors';
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const user = await getMobileUserFromAuthHeader(request);
-    if (!user || !user.tenantId) {
-      return corsResponse({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireMobileStaff(request, 'MANAGE_USERS');
+    if (!auth.ok) return auth.response;
+    const user = auth.user;
 
     const existing = await prisma.employee.findFirst({
       where: { id, tenantId: user.tenantId },
@@ -47,10 +46,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const user = await getMobileUserFromAuthHeader(request);
-    if (!user || !user.tenantId) {
-      return corsResponse({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireMobileStaff(request, 'MANAGE_USERS');
+    if (!auth.ok) return auth.response;
+    const user = auth.user;
 
     const existing = await prisma.employee.findFirst({
       where: { id, tenantId: user.tenantId },

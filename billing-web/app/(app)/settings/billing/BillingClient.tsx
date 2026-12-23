@@ -6,10 +6,7 @@ import {
   cancelSubscription, 
   applyCoupon 
 } from "@/lib/actions/subscription";
-import { 
-  calculateProration, 
-  changeSubscriptionPlan 
-} from "@/lib/actions/proration";
+import { changeSubscriptionPlan } from "@/lib/actions/proration";
 import {
   CreditCard,
   Check,
@@ -64,10 +61,9 @@ export default function BillingClient({
   const [cancelLoading, setCancelLoading] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
 
-  // Proration states
-  const [prorationDetails, setProrationDetails] = useState<any | null>(null);
-  const [showProrationModal, setShowProrationModal] = useState(false);
-  const [prorationLoading, setProrationLoading] = useState(false);
+  // Plan-change confirmation (C2): paid plans go through Razorpay checkout; free plans switch here.
+  const [planChange, setPlanChange] = useState<any | null>(null);
+  const [planChangeLoading, setPlanChangeLoading] = useState(false);
 
   // Active Plan features
   const currentPlanName = tenant.subscriptionPlan || "Starter";
@@ -126,35 +122,33 @@ export default function BillingClient({
     }
   };
 
-  const handleUpgradeClick = async (planId: string) => {
+  const handleUpgradeClick = (planId: string) => {
     if (!activeSub) {
       handleCheckout(planId);
       return;
     }
-    
-    setCheckoutLoading(planId);
-    try {
-      const details = await calculateProration(tenant.id, planId);
-      setProrationDetails({ ...details, planId });
-      setShowProrationModal(true);
-    } catch (e: any) {
-      addToast('error', e.message || "Failed to calculate upgrade costs");
-    } finally {
-      setCheckoutLoading(null);
-    }
+    const plan = plans.find((p) => p.id === planId);
+    if (!plan) return;
+    setPlanChange(plan);
   };
 
-  const handleConfirmUpgrade = async () => {
-    if (!prorationDetails) return;
-    setProrationLoading(true);
+  const handleConfirmPlanChange = async () => {
+    if (!planChange) return;
+    if (planChange.amount > 0) {
+      // Current plan keeps working until Razorpay confirms the new one.
+      setPlanChange(null);
+      await handleCheckout(planChange.id);
+      return;
+    }
+    setPlanChangeLoading(true);
     try {
-      await changeSubscriptionPlan(tenant.id, prorationDetails.planId);
-      setShowProrationModal(false);
+      await changeSubscriptionPlan(tenant.id, planChange.id);
+      setPlanChange(null);
       window.location.reload();
     } catch (e: any) {
-      addToast('error', e.message || "Failed to complete upgrade");
+      addToast('error', e.message || "Couldn't change the plan");
     } finally {
-      setProrationLoading(false);
+      setPlanChangeLoading(false);
     }
   };
 
@@ -707,44 +701,50 @@ export default function BillingClient({
         </div>
       )}
 
-      {/* Proration / Upgrade Modal */}
-      {showProrationModal && prorationDetails && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in">
+      {/* Plan change confirmation */}
+      {planChange && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="plan-change-title">
           <div className="bg-white rounded-2xl max-w-md w-full border border-gray-100 p-6 space-y-4 shadow-xl animate-scale-up">
-            <h3 className="text-xl font-bold text-gray-900">Confirm Plan Change</h3>
-            <p className="text-sm text-gray-500">
-              You are about to change your subscription plan. We have calculated the prorated difference.
-            </p>
+            <h3 id="plan-change-title" className="text-xl font-bold text-gray-900">
+              Switch to {planChange.name}?
+            </h3>
 
-            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-2 mt-4 text-sm">
+            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-600">New Plan Amount:</span>
-                <span className="font-semibold">₹{prorationDetails.newPlanAmount.toLocaleString()}</span>
+                <span className="text-gray-600">Current plan</span>
+                <span className="font-semibold text-gray-900">{activePlanDetails.name}</span>
               </div>
-              <div className="flex justify-between text-indigo-600">
-                <span>Credit for Unused Time ({prorationDetails.daysRemaining} days):</span>
-                <span>- ₹{prorationDetails.unusedValue.toLocaleString()}</span>
-              </div>
-              <div className="pt-2 border-t border-gray-200 flex justify-between font-bold text-gray-900">
-                <span>Total Due Today:</span>
-                <span>₹{prorationDetails.proratedAmount.toLocaleString()}</span>
+              <div className="flex justify-between">
+                <span className="text-gray-600">New plan</span>
+                <span className="font-semibold text-gray-900">
+                  {planChange.amount > 0
+                    ? `₹${Number(planChange.amount).toLocaleString("en-IN")} / ${String(planChange.interval).toLowerCase()}`
+                    : "Free"}
+                </span>
               </div>
             </div>
 
-            <div className="flex justify-end pt-4 gap-3">
+            <p className="text-sm text-gray-600">
+              {planChange.amount > 0
+                ? "You'll pay on Razorpay's secure page. Your current plan keeps working until the payment is confirmed, then it ends automatically and stops billing."
+                : "Your current plan ends now and its billing stops."}{" "}
+              Unused days on the current plan aren't refunded.
+            </p>
+
+            <div className="flex justify-end pt-2 gap-3">
               <button
-                onClick={() => setShowProrationModal(false)}
-                disabled={prorationLoading}
+                onClick={() => setPlanChange(null)}
+                disabled={planChangeLoading}
                 className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-950 cursor-pointer"
               >
                 Cancel
               </button>
               <button
-                onClick={handleConfirmUpgrade}
-                disabled={prorationLoading}
+                onClick={handleConfirmPlanChange}
+                disabled={planChangeLoading || checkoutLoading !== null}
                 className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
               >
-                {prorationLoading ? "Processing..." : "Confirm & Pay"}
+                {planChangeLoading ? "Switching..." : planChange.amount > 0 ? "Continue to payment" : "Switch plan"}
               </button>
             </div>
           </div>

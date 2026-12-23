@@ -51,8 +51,8 @@ export const EmailTemplates = {
   InvoicePaid: (name: string, invoiceNumber: string, amount: number) => `
     <div style="font-family: sans-serif; max-w: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
       <h2 style="color: #4F46E5;">Payment Received!</h2>
-      <p>Hi ${name},</p>
-      <p>We've successfully received your payment of <strong>₹${amount.toFixed(2)}</strong> for invoice <strong>#${invoiceNumber}</strong>.</p>
+      <p>Hi ${escapeHtml(name)},</p>
+      <p>We've successfully received your payment of <strong>₹${amount.toFixed(2)}</strong> for invoice <strong>#${escapeHtml(invoiceNumber)}</strong>.</p>
       <p>Your subscription is active and your account is in good standing.</p>
       <p>Thank you for your business!</p>
       <br />
@@ -62,7 +62,7 @@ export const EmailTemplates = {
   SubscriptionExpiring: (name: string, daysLeft: number) => `
     <div style="font-family: sans-serif; max-w: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
       <h2 style="color: #F59E0B;">Subscription Expiring Soon</h2>
-      <p>Hi ${name},</p>
+      <p>Hi ${escapeHtml(name)},</p>
       <p>Your SaaS subscription is expiring in <strong>${daysLeft} days</strong>.</p>
       <p>Please log in to your dashboard to renew your plan and avoid any service interruptions.</p>
       <br />
@@ -72,8 +72,8 @@ export const EmailTemplates = {
   PaymentFailed: (name: string, invoiceNumber: string, attempts: number) => `
     <div style="font-family: sans-serif; max-w: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
       <h2 style="color: #EF4444;">Payment Action Required</h2>
-      <p>Hi ${name},</p>
-      <p>We were unable to process your payment for invoice <strong>#${invoiceNumber}</strong> (Attempt ${attempts} of 3).</p>
+      <p>Hi ${escapeHtml(name)},</p>
+      <p>We were unable to process your payment for invoice <strong>#${escapeHtml(invoiceNumber)}</strong> (Attempt ${attempts} of 3).</p>
       <p>Please update your payment method immediately. If payment is not received, your services may be suspended.</p>
       <br />
       <p style="color: #6B7280; font-size: 12px;">BillingApp Support</p>
@@ -82,9 +82,9 @@ export const EmailTemplates = {
   CustomerPasswordReset: (name: string, code: string) => `
     <div style="font-family: sans-serif; max-w: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
       <h2 style="color: #4F46E5;">Reset Your Password</h2>
-      <p>Hi ${name},</p>
+      <p>Hi ${escapeHtml(name)},</p>
       <p>Use this code in the CafeOS app to reset your password. It expires in 1 hour.</p>
-      <p style="font-size: 28px; font-weight: bold; letter-spacing: 4px; text-align: center; margin: 24px 0;">${code}</p>
+      <p style="font-size: 28px; font-weight: bold; letter-spacing: 4px; text-align: center; margin: 24px 0;">${escapeHtml(code)}</p>
       <p>If you didn't request this, you can safely ignore this email.</p>
       <br />
       <p style="color: #6B7280; font-size: 12px;">CafeOS Support</p>

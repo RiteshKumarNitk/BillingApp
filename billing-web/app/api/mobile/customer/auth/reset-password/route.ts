@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
+import { clearCustomerSessionCache } from "@/lib/auth/nextauth";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(request: NextRequest) {
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
       // Bumping tokenVersion forces re-login on every device after a reset.
       data: { password: hashedPassword, resetToken: null, resetTokenExpiry: null, tokenVersion: { increment: 1 } },
     });
+    clearCustomerSessionCache(account.id);
 
     return NextResponse.json({ message: "Password reset successfully" });
   } catch (error) {

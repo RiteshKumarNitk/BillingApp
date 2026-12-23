@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { signIn } from "next-auth/react";
 import {
   User, Mail, Phone, Lock, Save, Loader2, Star, Calendar, ShoppingBag, Eye, EyeOff
 } from "lucide-react";
@@ -77,6 +78,19 @@ export default function CustomerProfileClient() {
 
       if (data.profile) {
         setProfile((prev) => prev ? { ...prev, ...data.profile } : null);
+      }
+      // A password change revokes every session for the account, this one included. Sign straight
+      // back in with the new password so only the other devices are logged out.
+      if (data.passwordChanged && profile?.email) {
+        const again = await signIn("customer-credentials", {
+          email: profile.email,
+          password: newPassword,
+          redirect: false,
+        });
+        if (!again || again.error) {
+          window.location.href = "/customer/auth/login";
+          return;
+        }
       }
       setSuccess(true);
       setCurrentPassword("");

@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { isSimulationMode, verifyRazorpayWebhook } from "@/lib/razorpay";
+import { clearSessionStateCache } from "@/lib/auth/nextauth";
+import { log } from "@/lib/logger";
+import {
+  cancelRazorpaySubscriptionsQuietly,
+  newInvoiceNumber,
+  supersedeOtherSubscriptions,
+} from "@/lib/billing/subscriptionLifecycle";
 
 // Builds the invoice-dedupe filter. Returns null when neither a payment id nor an order id exists
 // (nothing to dedupe against) so callers never hit Prisma's "OR needs at least one argument"
@@ -17,6 +24,8 @@ function buildInvoiceDedupeFilter(
   return conditions.length > 0 ? { subscriptionId, OR: conditions } : null;
 }
 
+const ACCESS_EVENTS = new Set(["subscription.authenticated", "subscription.activated", "subscription.charged"]);
+
 export async function POST(request: NextRequest) {
   try {
     const rawBody = await request.text();
@@ -28,9 +37,7 @@ export async function POST(request: NextRequest) {
     // with missing/dummy Razorpay keys that would let anyone forge payment events — refuse to
     // run the webhook at all instead.
     if (isSimulationMode && process.env.NODE_ENV === "production") {
-      console.error(
-        "[RAZORPAY WEBHOOK] Rejecting webhook: Razorpay keys are missing but NODE_ENV=production (simulation mode is not allowed in production)"
-      );
+      log.error("razorpay_webhook.simulation_in_production");
       return NextResponse.json({ error: "Payment provider not configured" }, { status: 503 });
     }
 
@@ -39,217 +46,227 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 });
     }
 
-    const payload = JSON.parse(rawBody);
-    const event = payload.event;
-    const payloadData = payload.payload;
-
-    console.log(`[RAZORPAY WEBHOOK] Received event: ${event}`);
-
-    if (event.startsWith("subscription.")) {
-      const subscriptionObj = payloadData.subscription.entity;
-      const rzpSubId = subscriptionObj.id;
-      const notes = subscriptionObj.notes || {};
-      const tenantId = notes.tenantId;
-
-      if (!tenantId) {
-        console.error(`[RAZORPAY WEBHOOK] Tenant ID not found in subscription notes for sub ${rzpSubId}`);
-        return NextResponse.json({ message: "No tenantId in notes, ignored" }, { status: 200 });
-      }
-
-      // Find subscription in our DB
-      const dbSub = await prisma.tenantSubscription.findFirst({
-        where: { razorpaySubscriptionId: rzpSubId },
-        include: { plan: true }
-      });
-
-      if (!dbSub) {
-        console.error(`[RAZORPAY WEBHOOK] Subscription ${rzpSubId} not found in database`);
-        return NextResponse.json({ message: "Subscription not found in DB, ignored" }, { status: 200 });
-      }
-
-      let newStatus = dbSub.status;
-      let endDate = dbSub.endDate;
-
-      if (subscriptionObj.current_end) {
-        endDate = new Date(subscriptionObj.current_end * 1000);
-      }
-
-      switch (event) {
-        case "subscription.activated":
-          newStatus = "ACTIVE";
-          await prisma.auditLog.create({
-            data: {
-              tenantId,
-              action: "SUBSCRIPTION_ACTIVATED",
-              details: `Razorpay subscription ${rzpSubId} activated.`
-            }
-          });
-          break;
-
-        case "subscription.charged":
-          newStatus = "ACTIVE";
-          // Create Invoice record
-          const paymentId = payloadData.payment?.entity?.id || null;
-          const orderId = subscriptionObj.order_id || null;
-          const baseAmount = subscriptionObj.plan_id ? subscriptionObj.amount / 100 : 0;
-          // M2: the coupon code rides along in the subscription's Razorpay notes (set at checkout
-          // creation in lib/actions/subscription.ts) so we can attribute the redemption here.
-          const couponCodeFromNotes = notes.couponCode || null;
-
-          // Idempotency: Razorpay retries webhook delivery until it gets a 2xx, so the same
-          // subscription.charged event can arrive multiple times. Dedupe on the payment id (and
-          // fall back to order id) so retries can't mint duplicate PAID invoices. Note: there is
-          // no unique DB constraint on razorpayPaymentId/razorpayOrderId (a migration is out of
-          // scope while prisma migrate dev is broken — see REPORTS.md D2), so this guard is the
-          // application-level backstop. The write happens in a $transaction with the check to
-          // keep the window between check and insert as small as possible.
-          const dedupeFilter = buildInvoiceDedupeFilter(dbSub.id, paymentId, orderId);
-          const existingInvoice = dedupeFilter
-            ? await prisma.invoice.findFirst({ where: dedupeFilter })
-            : null;
-
-          if (!existingInvoice) {
-            const invoiceNumber = `INV-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-
-            await prisma.$transaction(async (tx) => {
-              const stillAbsent = dedupeFilter
-                ? await tx.invoice.findFirst({ where: dedupeFilter })
-                : null;
-              if (stillAbsent) return; // lost the race to a concurrent retry
-
-              // M2: the redemption is counted HERE — at payment-confirmed time, not at checkout
-              // creation (abandoned/retried checkouts no longer burn the cap). Guards:
-              // (1) the invoice create above is deduped on payment/order id, so a webhook retry
-              // can't double-count; (2) we redeem only once per subscription — if an earlier
-              // charge for this subscription already used this coupon, renewals skip it;
-              // (3) the coupon is re-validated now (active, unexpired, cap not reached) rather
-              // than trusting the snapshot taken at checkout creation.
-              let discountAmount = 0;
-              let couponId: string | null = null;
-              if (couponCodeFromNotes) {
-                const coupon = await tx.coupon.findUnique({
-                  where: { code: couponCodeFromNotes.toUpperCase() }
-                });
-                if (coupon && coupon.isActive && (!coupon.expiryDate || coupon.expiryDate > new Date())) {
-                  const alreadyRedeemed = await tx.invoice.findFirst({
-                    where: { subscriptionId: dbSub.id, couponId: coupon.id }
-                  });
-                  if (!alreadyRedeemed) {
-                    // Atomic cap guard: the increment lands only when the cap still has room
-                    // (count === 1), so concurrent redemptions can't overshoot maxRedemptions.
-                    const redeemed = await tx.coupon.updateMany({
-                      where: {
-                        id: coupon.id,
-                        ...(coupon.maxRedemptions ? { redemptions: { lt: coupon.maxRedemptions } } : {}),
-                      },
-                      data: { redemptions: { increment: 1 } },
-                    });
-                    if (redeemed.count === 1) {
-                      discountAmount = coupon.discountType === "PERCENTAGE"
-                        ? (baseAmount * coupon.discountValue) / 100
-                        : coupon.discountValue;
-                      couponId = coupon.id;
-                    }
-                  }
-                }
-              }
-
-              await tx.invoice.create({
-                data: {
-                  tenantId,
-                  subscriptionId: dbSub.id,
-                  invoiceNumber,
-                  amount: baseAmount,
-                  discountAmount,
-                  netAmount: Math.max(0, baseAmount - discountAmount),
-                  currency: subscriptionObj.currency || "INR",
-                  status: "PAID",
-                  paidAt: new Date(),
-                  razorpayPaymentId: paymentId,
-                  razorpayOrderId: orderId,
-                  couponId
-                }
-              });
-
-              await tx.auditLog.create({
-                data: {
-                  tenantId,
-                  action: "SUBSCRIPTION_RENEWAL_PAID",
-                  details: `Payment of ₹${subscriptionObj.amount / 100} received for subscription ${rzpSubId}.`
-                }
-              });
-            });
-          } else {
-            console.log(`[RAZORPAY WEBHOOK] Duplicate subscription.charged (payment ${paymentId || orderId}) — invoice already recorded, skipping`);
-          }
-          break;
-
-        case "subscription.pending":
-          newStatus = "PAST_DUE"; // Grace period begins
-          await prisma.auditLog.create({
-            data: {
-              tenantId,
-              action: "SUBSCRIPTION_PAYMENT_FAILED",
-              details: `Renewal payment failed for subscription ${rzpSubId}. Subscription is in grace period.`
-            }
-          });
-          break;
-
-        case "subscription.halted":
-          newStatus = "UNPAID"; // Grace period expired, access blocked
-          await prisma.auditLog.create({
-            data: {
-              tenantId,
-              action: "SUBSCRIPTION_HALTED",
-              details: `Subscription ${rzpSubId} halted after multiple failure retries. Access suspended.`
-            }
-          });
-          break;
-
-        case "subscription.cancelled":
-          newStatus = "CANCELLED";
-          await prisma.auditLog.create({
-            data: {
-              tenantId,
-              action: "SUBSCRIPTION_CANCELLED",
-              details: `Subscription ${rzpSubId} cancelled.`
-            }
-          });
-          break;
-
-        case "subscription.completed":
-          newStatus = "EXPIRED";
-          await prisma.auditLog.create({
-            data: {
-              tenantId,
-              action: "SUBSCRIPTION_COMPLETED",
-              details: `Subscription ${rzpSubId} completed.`
-            }
-          });
-          break;
-      }
-
-      await prisma.tenantSubscription.update({
-        where: { id: dbSub.id },
-        data: {
-          status: newStatus,
-          endDate,
-          canceledAt: event === "subscription.cancelled" ? new Date() : undefined
-        }
-      });
-
-      // Update current subscription plan on Tenant model
-      await prisma.tenant.update({
-        where: { id: tenantId },
-        data: {
-          subscriptionPlan: dbSub.plan.name
-        }
-      });
+    let payload: any;
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
     }
+    const event: unknown = payload?.event;
+    if (typeof event !== "string") {
+      return NextResponse.json({ error: "Missing event" }, { status: 400 });
+    }
+
+    log.info("razorpay_webhook.received", { event });
+
+    if (!event.startsWith("subscription.")) {
+      return NextResponse.json({ received: true });
+    }
+
+    const subscriptionObj = payload?.payload?.subscription?.entity;
+    const paymentObj = payload?.payload?.payment?.entity ?? null;
+    const rzpSubId: string | undefined = subscriptionObj?.id;
+    if (!rzpSubId) {
+      return NextResponse.json({ message: "No subscription in payload, ignored" }, { status: 200 });
+    }
+    const notes = subscriptionObj.notes || {};
+
+    const dbSub = await prisma.tenantSubscription.findFirst({
+      where: { razorpaySubscriptionId: rzpSubId },
+      include: { plan: true }
+    });
+
+    if (!dbSub) {
+      log.warn("razorpay_webhook.unknown_subscription", { event, razorpaySubscriptionId: rzpSubId });
+      return NextResponse.json({ message: "Subscription not found in DB, ignored" }, { status: 200 });
+    }
+
+    // The local record is the source of truth for which tenant this belongs to; the notes are only
+    // a cross-check (a mismatch means something is badly wrong — never act on it).
+    const tenantId = dbSub.tenantId;
+    if (notes.tenantId && notes.tenantId !== tenantId) {
+      log.error("razorpay_webhook.tenant_mismatch", { event, razorpaySubscriptionId: rzpSubId });
+      return NextResponse.json({ message: "Tenant mismatch, ignored" }, { status: 200 });
+    }
+
+    // A subscription we already ended (replaced by a newer plan, or cancelled) must never be
+    // revived by a late or out-of-order event. If Razorpay still charged it, cancel it again and
+    // raise an alert: the customer paid for a plan they no longer have and needs a refund.
+    if ((dbSub.status === "CANCELLED" || dbSub.status === "EXPIRED") && ACCESS_EVENTS.has(event)) {
+      if (event === "subscription.charged") {
+        log.error("billing.charge_on_ended_subscription", {
+          tenantId,
+          razorpaySubscriptionId: rzpSubId,
+          paymentId: paymentObj?.id ?? null,
+          amount: typeof paymentObj?.amount === "number" ? paymentObj.amount / 100 : null,
+        });
+      }
+      await cancelRazorpaySubscriptionsQuietly(tenantId, [rzpSubId]);
+      return NextResponse.json({ message: "Subscription already ended, ignored" }, { status: 200 });
+    }
+
+    const now = new Date();
+    const currentEnd = typeof subscriptionObj.current_end === "number" ? new Date(subscriptionObj.current_end * 1000) : null;
+    const startAt = typeof subscriptionObj.start_at === "number" ? new Date(subscriptionObj.start_at * 1000) : null;
+
+    const update: {
+      status?: string;
+      endDate?: Date;
+      trialStartDate?: Date;
+      trialEndDate?: Date;
+      canceledAt?: Date;
+      endedAt?: Date;
+    } = {};
+    let takesOver = false;
+    let auditAction: string | null = null;
+    let auditDetails = "";
+
+    switch (event) {
+      case "subscription.authenticated":
+        // Mandate authorised. With a future start_at (first-time subscriber trial) Razorpay will not
+        // charge until then, so the tenant is on a trial of this plan meanwhile. Without one,
+        // subscription.activated / .charged follow right away and grant access.
+        if (startAt && startAt.getTime() > now.getTime() + 60_000) {
+          update.status = "TRIAL";
+          update.trialStartDate = now;
+          update.trialEndDate = startAt;
+          update.endDate = startAt;
+          takesOver = true;
+          auditAction = "TRIAL_STARTED";
+          auditDetails = `Razorpay subscription ${rzpSubId} authorised; trial of ${dbSub.plan.name} until ${startAt.toISOString().slice(0, 10)}.`;
+        }
+        break;
+
+      case "subscription.activated":
+        update.status = "ACTIVE";
+        if (currentEnd) update.endDate = currentEnd;
+        takesOver = true;
+        auditAction = "SUBSCRIPTION_ACTIVATED";
+        auditDetails = `Razorpay subscription ${rzpSubId} activated.`;
+        break;
+
+      case "subscription.charged":
+        update.status = "ACTIVE";
+        if (currentEnd) update.endDate = currentEnd;
+        takesOver = true;
+        break;
+
+      case "subscription.pending":
+        // Grace period: only a subscription that was actually giving access moves to PAST_DUE.
+        if (dbSub.status === "ACTIVE" || dbSub.status === "PAST_DUE") {
+          update.status = "PAST_DUE";
+          auditAction = "SUBSCRIPTION_PAYMENT_FAILED";
+          auditDetails = `Renewal payment failed for subscription ${rzpSubId}. Subscription is in grace period.`;
+        }
+        break;
+
+      case "subscription.halted":
+        if (["ACTIVE", "PAST_DUE", "TRIAL"].includes(dbSub.status)) {
+          update.status = "UNPAID"; // Razorpay gave up retrying — access blocked
+          auditAction = "SUBSCRIPTION_HALTED";
+          auditDetails = `Subscription ${rzpSubId} halted after repeated payment failures. Access suspended.`;
+        }
+        break;
+
+      case "subscription.cancelled":
+        update.status = "CANCELLED";
+        update.canceledAt = dbSub.canceledAt ?? now;
+        update.endedAt = now;
+        auditAction = "SUBSCRIPTION_CANCELLED";
+        auditDetails = `Subscription ${rzpSubId} cancelled.`;
+        break;
+
+      case "subscription.completed":
+        update.status = "EXPIRED";
+        update.endedAt = now;
+        auditAction = "SUBSCRIPTION_COMPLETED";
+        auditDetails = `Subscription ${rzpSubId} completed.`;
+        break;
+    }
+
+    const razorpayIdsToCancel = await prisma.$transaction(async (tx) => {
+      if (event === "subscription.charged") {
+        // H8: the amount and order id live on the payment entity (the subscription entity has
+        // neither — reading them there wrote NaN invoices). Falls back to the plan price.
+        const paymentId: string | null = paymentObj?.id || null;
+        const orderId: string | null = paymentObj?.order_id || subscriptionObj.order_id || null;
+        const paidPaise =
+          typeof paymentObj?.amount === "number" ? paymentObj.amount
+          : typeof subscriptionObj.amount === "number" ? subscriptionObj.amount
+          : Math.round(dbSub.plan.amount * 100);
+        const paid = Math.round(paidPaise) / 100;
+        const currency = paymentObj?.currency || subscriptionObj.currency || dbSub.plan.currency || "INR";
+
+        // Idempotency (M1): Razorpay retries delivery until it gets a 2xx, and retries can run
+        // concurrently. Without a unique index on the payment id, a check-then-insert can still
+        // race, so concurrent deliveries of the same payment are serialised on a transaction-scoped
+        // advisory lock before the dedupe check.
+        const lockKey = `rzp-charge:${paymentId || orderId || `${rzpSubId}:${subscriptionObj.current_start ?? ""}`}`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+
+        const dedupeFilter = buildInvoiceDedupeFilter(dbSub.id, paymentId, orderId);
+        const existingInvoice = dedupeFilter ? await tx.invoice.findFirst({ where: dedupeFilter }) : null;
+
+        if (existingInvoice) {
+          log.info("razorpay_webhook.duplicate_charge", { razorpaySubscriptionId: rzpSubId, paymentId });
+        } else {
+          if (notes.couponCode) {
+            // Checkouts before H7 stored a coupon in the notes, but Razorpay never applied it.
+            // The invoice records what was actually charged.
+            log.warn("billing.coupon_not_applied_by_razorpay", { tenantId, razorpaySubscriptionId: rzpSubId });
+          }
+          await tx.invoice.create({
+            data: {
+              tenantId,
+              subscriptionId: dbSub.id,
+              invoiceNumber: newInvoiceNumber(now),
+              amount: paid,
+              discountAmount: 0,
+              netAmount: paid,
+              currency,
+              status: "PAID",
+              billingDate: now,
+              dueDate: now,
+              paidAt: now,
+              razorpayPaymentId: paymentId,
+              razorpayOrderId: orderId,
+            }
+          });
+          await tx.auditLog.create({
+            data: {
+              tenantId,
+              action: "SUBSCRIPTION_RENEWAL_PAID",
+              details: `Payment of ₹${paid.toFixed(2)} received for subscription ${rzpSubId}.`
+            }
+          });
+        }
+      }
+
+      if (Object.keys(update).length > 0) {
+        await tx.tenantSubscription.update({ where: { id: dbSub.id }, data: update });
+      }
+
+      if (auditAction) {
+        await tx.auditLog.create({ data: { tenantId, action: auditAction, details: auditDetails } });
+      }
+
+      // C2: the plan that just started replaces whatever the tenant had before.
+      let toCancel: string[] = [];
+      if (takesOver) {
+        toCancel = await supersedeOtherSubscriptions(tx, tenantId, dbSub.id);
+        await tx.tenant.update({ where: { id: tenantId }, data: { subscriptionPlan: dbSub.plan.name } });
+      }
+      return toCancel;
+    });
+
+    await cancelRazorpaySubscriptionsQuietly(tenantId, razorpayIdsToCancel);
+    // Access depends on subscription status; apply the change to open sessions now rather than
+    // after the session-check cache expires.
+    clearSessionStateCache();
 
     return NextResponse.json({ received: true });
   } catch (error: any) {
-    console.error("[RAZORPAY WEBHOOK] Error processing webhook:", error);
+    log.error("razorpay_webhook.failed", { error: error?.message || String(error) });
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

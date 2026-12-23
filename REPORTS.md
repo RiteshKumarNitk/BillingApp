@@ -7,6 +7,34 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-23 — Full audit, Checkpoint 1 (no code changed)
+
+**Scope:** whole billing-web repository, read end to end (auth, every API route and server
+action, POS engine, online orders, subscriptions/webhook/dunning, schema + migrations, UI shell).
+Full findings: `billing-web/docs/BUG_REPORT.md`; system overview: `billing-web/docs/ARCHITECTURE.md`.
+
+**Verified this session:** `npm ci`, `tsc` (0 errors), `next build` (pass, 1 deprecation warning),
+`eslint` (446 errors / 77 warnings — unchanged). **Not run:** anything against a database (no
+credentials on this machine), so every finding is code-confirmed, not reproduced.
+
+**Open — Critical:** C1 any staff token can create owner-level users / delete users via
+`/api/mobile/users`; C2 "Upgrade plan" (proration) cancels the active subscription and creates
+a `PENDING` one → tenant locked out, old Razorpay subscription keeps charging; C3 dunning cron
+turns TRIAL tenants with a PENDING invoice into UNPAID within ~6 days.
+
+**Open — High (10):** POS trusts client tax amount / unbounded discount (H1) and client
+`productType` (H2); staff-app API missing permission checks (H3) and tenant/subscription checks
+(H4); web product actions + bulk inventory unguarded (H5); self-serve signups can never log in
+(H6); subscription coupons never applied at Razorpay (H7); renewal invoice amount read from the
+wrong Razorpay object — needs verification (H8); online variant orders deduct parent stock (H9);
+product save recreates variants and overwrites stock (H10).
+
+**Correction to the 2026-10-28 gate:** the `CHECK (stock >= 0)` constraints are not in the
+re-baselined migration history (only in `migrations_archive/`), so a database built from
+migrations doesn't have them (M4).
+
+---
+
 ## 2026-10-28 — Tier 1 features (from the 10-26 gap analysis)
 
 **Scope:** the six "backend exists, UI missing" features. No schema changes or migrations were

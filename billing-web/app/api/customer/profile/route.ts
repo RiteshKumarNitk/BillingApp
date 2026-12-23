@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth/nextauth";
+import { authOptions, clearCustomerSessionCache } from "@/lib/auth/nextauth";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 
@@ -58,6 +58,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const { name, phone, currentPassword, newPassword } = await request.json();
+    let passwordChanged = false;
 
     // If changing password, verify current password
     if (newPassword) {
@@ -88,6 +89,10 @@ export async function PUT(request: NextRequest) {
         // Also revokes every mobile-app token issued for this account before the change.
         data: { password: hashedPassword, tokenVersion: { increment: 1 } },
       });
+      // Also ends every web session for this account, this one included; the profile page signs
+      // straight back in with the new password so the person changing it stays logged in.
+      clearCustomerSessionCache(session.user.id);
+      passwordChanged = true;
     }
 
     // Update name and phone
@@ -109,7 +114,7 @@ export async function PUT(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({ profile: updated });
+    return NextResponse.json({ profile: updated, passwordChanged });
   } catch (error) {
     console.error("Error updating profile:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

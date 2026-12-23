@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 
-// This function can be marked `async` if using `await` inside
-export async function middleware(request: NextRequest) {
+// Next 16 renamed the middleware file convention to proxy (same behaviour, Node.js runtime).
+export async function proxy(request: NextRequest) {
   const token = await getToken({ 
     req: request,
     secret: process.env.NEXTAUTH_SECRET 
@@ -69,6 +69,19 @@ export async function middleware(request: NextRequest) {
     }
     const url = request.nextUrl.clone();
     url.pathname = '/auth/login';
+    return NextResponse.redirect(url);
+  }
+
+  // Customer accounts (online ordering) share the NextAuth cookie with staff but have no tenant
+  // workspace. Keep them out of the staff shell entirely (M7): their pages live under /customer,
+  // and staff APIs answer 403 rather than relying on each route's tenantId check.
+  if (token?.id && token.role === 'CUSTOMER') {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = '/customer';
+    url.search = '';
     return NextResponse.redirect(url);
   }
 

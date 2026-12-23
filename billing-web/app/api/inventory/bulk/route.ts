@@ -1,14 +1,24 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth/nextauth';
+import { getStaffSession } from '@/lib/auth/staffSession';
 import prisma from '@/lib/prisma';
+import { invalidatePublicCache } from '@/lib/publicCache';
+import { log } from '@/lib/logger';
 
+const MAX_ROWS = 500;
+const FIELDS = ['stock', 'purchasePrice', 'mrp', 'salePrice'] as const;
+
+// Bulk Inventory save. H5: previously any logged-in staff member (a Cashier) could rewrite sale
+// price, purchase price and stock for the whole catalog — now EDIT_PRODUCT, same as the staff-app
+// twin (app/api/mobile/inventory/bulk). M10: a blank cell used to be parseFloat'd into NaN and
+// written to the price/stock column.
 export async function PUT(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user) {
+    const staff = await getStaffSession();
+    if (!staff) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (staff.role !== 'SUPERADMIN' && !staff.permissions.includes('EDIT_PRODUCT')) {
+      return NextResponse.json({ error: 'Forbidden: requires EDIT_PRODUCT permission' }, { status: 403 });
     }
 
     const { products } = await req.json();
@@ -16,62 +26,50 @@ export async function PUT(req: Request) {
     if (!Array.isArray(products) || products.length === 0) {
       return NextResponse.json({ error: 'No products provided' }, { status: 400 });
     }
+    if (products.length > MAX_ROWS) {
+      return NextResponse.json({ error: `At most ${MAX_ROWS} rows per save` }, { status: 400 });
+    }
 
-    // Verify all variants belong to the user's tenant via their parent product
-    const variantItems = products.filter((item: any) => item.type === 'variant');
-    const variantIds = variantItems.map((item: any) => item.id);
-
-    if (variantIds.length > 0) {
-      const ownedVariants = await prisma.productVariant.findMany({
-        where: { id: { in: variantIds } },
-        include: { product: { select: { tenantId: true } } }
-      });
-      
-      // Check if all variant IDs were found
-      if (ownedVariants.length !== variantIds.length) {
-        return NextResponse.json({ error: 'One or more variants not found' }, { status: 404 });
+    const rows: { id: string; type: 'variant' | 'product'; data: Record<(typeof FIELDS)[number], number> }[] = [];
+    for (const item of products) {
+      if (!item || typeof item.id !== 'string') {
+        return NextResponse.json({ error: 'Each row needs a product id' }, { status: 400 });
       }
-      
-      for (const v of ownedVariants) {
-        if (v.product.tenantId !== session.user.tenantId) {
-          return NextResponse.json({ error: 'Unauthorized: Variant does not belong to your tenant' }, { status: 403 });
+      const data = {} as Record<(typeof FIELDS)[number], number>;
+      for (const field of FIELDS) {
+        const n = Number(item[field]);
+        if (item[field] === '' || item[field] === null || item[field] === undefined || !Number.isFinite(n) || n < 0) {
+          return NextResponse.json({ error: `Invalid ${field} — enter a number of 0 or more for every row` }, { status: 400 });
         }
+        data[field] = n;
+      }
+      rows.push({ id: item.id, type: item.type === 'variant' ? 'variant' : 'product', data });
+    }
+
+    // Every variant must belong to this tenant (via its parent product).
+    const variantIds = rows.filter((r) => r.type === 'variant').map((r) => r.id);
+    if (variantIds.length > 0) {
+      const owned = await prisma.productVariant.count({
+        where: { id: { in: variantIds }, product: { tenantId: staff.tenantId } },
+      });
+      if (owned !== new Set(variantIds).size) {
+        return NextResponse.json({ error: 'One or more variants were not found' }, { status: 404 });
       }
     }
 
-    // We use a transaction to ensure all updates succeed or fail together
-    const updatePromises = products.map((item: any) => {
-      const data = {
-        stock: parseFloat(item.stock),
-        purchasePrice: parseFloat(item.purchasePrice),
-        mrp: parseFloat(item.mrp),
-        salePrice: parseFloat(item.salePrice),
-      };
-
-      if (item.type === 'variant') {
-        return prisma.productVariant.update({
-          where: { id: item.id },
-          data
-        });
-      } else {
-        return prisma.product.update({
-          where: { 
-            id: item.id,
-            tenantId: session.user.tenantId
-          },
-          data
-        });
-      }
-    });
-
-    await prisma.$transaction(updatePromises);
-
-    return NextResponse.json({ success: true, count: products.length });
-  } catch (error: any) {
-    console.error('Bulk inventory update error:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to update inventory' },
-      { status: 500 }
+    // All rows succeed or none do.
+    await prisma.$transaction(
+      rows.map((row) =>
+        row.type === 'variant'
+          ? prisma.productVariant.updateMany({ where: { id: row.id, product: { tenantId: staff.tenantId } }, data: row.data })
+          : prisma.product.updateMany({ where: { id: row.id, tenantId: staff.tenantId }, data: row.data })
+      )
     );
+
+    invalidatePublicCache();
+    return NextResponse.json({ success: true, count: rows.length });
+  } catch (error) {
+    log.error('inventory.bulk_update_failed', { error });
+    return NextResponse.json({ error: 'Failed to update inventory' }, { status: 500 });
   }
 }

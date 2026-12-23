@@ -4,6 +4,7 @@ import { signMobileToken } from '@/lib/auth/mobile';
 import { getActiveSubscription } from '@/lib/subscription';
 import { corsResponse } from '@/lib/cors';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
+import { findStaffUserByEmail } from '@/lib/auth/staffLookup';
 
 // S1: unauthenticated + previously unthrottled — brute-force guard. 10 attempts / 15 min per IP.
 const LOGIN_LIMIT = 10;
@@ -22,14 +23,14 @@ export async function POST(request: Request) {
 
     const { email, password } = await request.json();
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return corsResponse({ error: 'Email and password are required' }, { status: 400 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-      include: { tenant: true },
-    });
+    const found = await findStaffUserByEmail(email);
+    const user = found
+      ? await prisma.user.findUnique({ where: { id: found.id }, include: { tenant: true } })
+      : null;
 
     if (!user) {
       return corsResponse({ error: 'Invalid credentials' }, { status: 401 });

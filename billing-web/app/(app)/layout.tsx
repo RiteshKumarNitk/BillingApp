@@ -18,20 +18,28 @@ export default async function AppLayout({
   if (!session) {
     redirect("/auth/login");
   }
+  // Customer accounts have no staff workspace (M7); proxy.ts redirects them too.
+  if (session.user.role === "CUSTOMER") {
+    redirect("/customer");
+  }
 
-  // Fetch tenant info
-  let tenant: any = null;
-  try {
-    tenant = await prisma.tenant.findUnique({
-      where: { id: session.user.tenantId }
-    });
-  } catch (e) {
-    console.error("Failed to fetch tenant:", e);
+  // Only what the shell renders (name + business type). This object is serialized into the page,
+  // so the full tenant row (Razorpay ids, settings, GST details…) must never be passed down (M8).
+  let tenant: { name: string; businessType: string | null } | null = null;
+  if (session.user.tenantId) {
+    try {
+      tenant = await prisma.tenant.findUnique({
+        where: { id: session.user.tenantId },
+        select: { name: true, businessType: true },
+      });
+    } catch (e) {
+      console.error("Failed to fetch tenant:", e);
+    }
   }
 
   return (
     <SidebarProvider>
-      <SessionSync session={session} tenant={tenant} />
+      <SessionSync />
       <div className="flex h-screen bg-gray-50 overflow-hidden">
         <Sidebar user={session.user} tenant={tenant} />
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">

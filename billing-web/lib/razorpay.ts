@@ -1,5 +1,6 @@
 import Razorpay from 'razorpay';
 import crypto from 'crypto';
+import { safeEqual } from '@/lib/utils/safeCompare';
 
 const keyId = process.env.RAZORPAY_KEY_ID;
 const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -132,7 +133,7 @@ export function verifyRazorpayWebhook(
       .createHmac('sha256', secret)
       .update(body)
       .digest('hex');
-    return expectedSignature === signature;
+    return safeEqual(expectedSignature, signature);
   } catch (err) {
     console.error('Webhook signature verification error:', err);
     return false;

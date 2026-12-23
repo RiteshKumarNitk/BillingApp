@@ -61,9 +61,13 @@ export default function CheckoutClient({ subscription }: { subscription: any }) 
                   }
                 }
               },
+              // Same shape as Razorpay: the charged amount/currency/order live on the payment entity.
               payment: {
                 entity: {
-                  id: `pay_mock_${Math.random().toString(36).substring(2, 10)}`
+                  id: `pay_mock_${Math.random().toString(36).substring(2, 10)}`,
+                  amount: Math.round(subscription.plan.amount * 100),
+                  currency: "INR",
+                  order_id: `order_mock_${Math.random().toString(36).substring(2, 10)}`
                 }
               }
             }

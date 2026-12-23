@@ -49,11 +49,8 @@ export async function POST(request: Request) {
       return corsResponse({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    let permissions: string[] = [];
-    if (mobileUser.tenantRole) {
-      const roleRecord = await prisma.role.findUnique({ where: { id: mobileUser.tenantRole as string } });
-      permissions = roleRecord?.permissions || [];
-    }
+    // Permissions come from the user lookup getMobileUserFromAuthHeader already did.
+    const permissions = mobileUser.permissions;
 
     const body = await request.json();
 
@@ -72,6 +69,8 @@ export async function POST(request: Request) {
       customerName: body.customerName,
       customerPhone: body.customerPhone,
       notes: body.notes,
+      // Retries of one checkout attempt must not create a second sale (same contract as the web POS).
+      idempotencyKey: request.headers.get('idempotency-key') || body.idempotencyKey || null,
     });
 
     return corsResponse({ transaction }, { status: 201 });

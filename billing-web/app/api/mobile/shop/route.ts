@@ -1,13 +1,12 @@
 import prisma from '@/lib/prisma';
-import { getMobileUserFromAuthHeader } from '@/lib/auth/mobile';
+import { requireMobileStaff } from '@/lib/auth/mobile';
 import { corsResponse } from '@/lib/cors';
 
 export async function GET(request: Request) {
   try {
-    const user = await getMobileUserFromAuthHeader(request);
-    if (!user || !user.tenantId) {
-      return corsResponse({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireMobileStaff(request);
+    if (!auth.ok) return auth.response;
+    const user = auth.user;
 
     let shop = await prisma.shop.findUnique({
       where: { tenantId: user.tenantId },
@@ -32,12 +31,17 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const user = await getMobileUserFromAuthHeader(request);
-    if (!user || !user.tenantId) {
-      return corsResponse({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireMobileStaff(request, 'MANAGE_USERS');
+    if (!auth.ok) return auth.response;
+    const user = auth.user;
 
     const data = await request.json();
+    if (data.defaultTaxRate !== undefined) {
+      const rate = Number(data.defaultTaxRate);
+      if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
+        return corsResponse({ error: 'defaultTaxRate must be between 0 and 100' }, { status: 400 });
+      }
+    }
     const shop = await prisma.shop.upsert({
       where: { tenantId: user.tenantId },
       update: {

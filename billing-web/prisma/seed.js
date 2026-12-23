@@ -8,7 +8,24 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
+
+// The seed creates well-known demo logins (a superadmin with a published password). It must never
+// run against a real database: refuse under NODE_ENV=production unless explicitly overridden.
+function assertSeedAllowed() {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_SEED_IN_PRODUCTION !== "true") {
+    console.error("Refusing to seed: NODE_ENV=production. The seed creates demo accounts with known passwords.");
+    process.exit(1);
+  }
+  try {
+    const host = new URL(process.env.DATABASE_URL || "").host;
+    console.log(`Seeding database at ${host || "(unknown host)"}`);
+  } catch {
+    // unparsable URL — the client will report it
+  }
+}
+
 async function main() {
+  assertSeedAllowed();
   console.log("Seeding database via JS...");
 
   // 1. Create the System Tenant (Master Tenant for Superadmin)

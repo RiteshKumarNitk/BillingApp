@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, clearSessionStateCache } from "@/lib/auth/nextauth";
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { ensureStarterSubscription } from '@/lib/billing/subscriptionLifecycle';
 
 const PATCHABLE_TENANT_FIELDS = [
   'name', 'contactPerson', 'email', 'phone', 'address', 'gstin', 'subscriptionPlan', 'status',
@@ -94,6 +95,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         data: { password: hashedPassword, tokenVersion: { increment: 1 }, sessionsValidAfter: new Date() }
       });
     }
+    // H6: approving a signup here (same as toggleTenantStatus) gives it its starter plan.
+    if (statusChanged && nextStatus === 'ACTIVE') await ensureStarterSubscription(prisma, id);
     if (statusChanged || body.password) clearSessionStateCache();
 
     if (body.profilePictureUrl || body.jobTitle) {
@@ -147,6 +150,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       // A status change bumps version (same as toggleTenantStatus) so open sessions re-check.
       data: statusChanged ? { ...data, version: { increment: 1 } } : data
     });
+    if (statusChanged && data.status === 'ACTIVE') await ensureStarterSubscription(prisma, id);
     if (statusChanged) clearSessionStateCache();
 
     return NextResponse.json(tenant);

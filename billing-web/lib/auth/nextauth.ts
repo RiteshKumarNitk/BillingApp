@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { getActiveSubscription } from "@/lib/subscription";
+import { findStaffUserByEmail } from "@/lib/auth/staffLookup";
 import { checkRateLimit, clientIpFromHeaderValues } from "@/lib/rateLimit";
 
 const NO_SUBSCRIPTION_ERROR = "Your trial has ended and there's no active subscription on this account. Please contact your account owner or subscribe to continue.";
@@ -47,7 +48,9 @@ export function clearSessionStateCache() {
   sessionStateCache.clear();
 }
 
-async function loadSessionState(userId: string, tenantId: string): Promise<SessionState> {
+// Also used by the staff-app bearer-token check (lib/auth/mobile.ts) so both channels apply the
+// same revocation rules from the same cache.
+export async function loadSessionState(userId: string, tenantId: string): Promise<SessionState> {
   const now = Date.now();
   const cached = sessionStateCache.get(userId);
   if (cached && now - cached.checkedAt < SESSION_CHECK_TTL_MS) return cached.state;
@@ -82,6 +85,37 @@ async function loadSessionState(userId: string, tenantId: string): Promise<Sessi
   return state;
 }
 
+// M5: customer web sessions used to skip revalidation entirely, so a deleted account or a password
+// change/reset (which bumps CustomerAccount.tokenVersion and already revokes the mobile app's
+// tokens) left every open browser session working for up to 30 days. Same short cache as staff.
+const customerVersionCache = new Map<string, { tokenVersion: number | null; checkedAt: number }>();
+
+async function loadCustomerTokenVersion(customerId: string): Promise<number | null> {
+  const now = Date.now();
+  const cached = customerVersionCache.get(customerId);
+  if (cached && now - cached.checkedAt < SESSION_CHECK_TTL_MS) return cached.tokenVersion;
+
+  const account = await prisma.customerAccount.findUnique({
+    where: { id: customerId },
+    select: { tokenVersion: true },
+  });
+  const tokenVersion = account ? account.tokenVersion : null;
+
+  if (customerVersionCache.size > 5000) {
+    for (const [key, entry] of customerVersionCache) {
+      if (now - entry.checkedAt >= SESSION_CHECK_TTL_MS) customerVersionCache.delete(key);
+    }
+  }
+  customerVersionCache.set(customerId, { tokenVersion, checkedAt: now });
+  return tokenVersion;
+}
+
+// Called after this process changes a customer's tokenVersion so the change applies immediately.
+export function clearCustomerSessionCache(customerId?: string) {
+  if (customerId) customerVersionCache.delete(customerId);
+  else customerVersionCache.clear();
+}
+
 export const authOptions: NextAuthOptions = {
   providers: [
     // Customer auth provider
@@ -113,6 +147,7 @@ export const authOptions: NextAuthOptions = {
             name: customer.name,
             role: "CUSTOMER" as any,
             tenantId: "",
+            customerTokenVersion: customer.tokenVersion,
           };
         } catch (error) {
           console.error('[NEXTAUTH] Customer auth error:', error);
@@ -137,12 +172,8 @@ export const authOptions: NextAuthOptions = {
         }
 
         try {
-          // Find the user by email (globally unique)
-          const user = await prisma.user.findUnique({
-            where: {
-              email: credentials.email,
-            }
-          });
+          // Email is globally unique; matched case-insensitively (L2, see lib/auth/staffLookup.ts)
+          const user = await findStaffUserByEmail(credentials.email);
 
           if (!user) {
             return null;
@@ -231,10 +262,29 @@ export const authOptions: NextAuthOptions = {
         // When the user actually authenticated — unlike `iat`, this never changes as the session
         // cookie is refreshed, so it can be compared against User.sessionsValidAfter.
         token.authTime = Date.now();
+        if (user.role === 'CUSTOMER') {
+          token.customerTokenVersion = user.customerTokenVersion ?? 0;
+        }
       }
 
-      // Handle customer tokens - no DB refresh needed
+      // Customer tokens: revoked when the account is gone or its tokenVersion moved past the one
+      // this session signed in with (password change/reset, app logout-everywhere). Sessions
+      // issued before this check existed carry no version and are treated as version 0.
       if (token.role === 'CUSTOMER') {
+        // Just signed in: the version was read in authorize(); checking (and caching) it again here
+        // would let a revocation in the next SESSION_CHECK_TTL_MS go unnoticed.
+        if (!token.id || user) return token;
+        try {
+          const current = await loadCustomerTokenVersion(token.id as string);
+          const signedWith = typeof token.customerTokenVersion === 'number' ? token.customerTokenVersion : 0;
+          if (current === null || current !== signedWith) {
+            return {} as any;
+          }
+        } catch (error) {
+          // Fail open on a transient DB error, as the staff path does: a blip must not log every
+          // customer out. Revocation is retried on the next request.
+          console.error('[NEXTAUTH] Error refreshing customer token:', error);
+        }
         return token;
       }
 

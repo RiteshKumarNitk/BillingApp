@@ -4,6 +4,12 @@ import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth/nextauth';
 import { revalidatePath } from 'next/cache';
+import { clearSessionStateCache } from '@/lib/auth/nextauth';
+import {
+  addPlanInterval,
+  cancelRazorpaySubscriptionsQuietly,
+  supersedeOtherSubscriptions,
+} from '@/lib/billing/subscriptionLifecycle';
 
 function calculateDaysDifference(startDate: Date, endDate: Date) {
   const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
@@ -90,66 +96,47 @@ export async function calculateProration(tenantId: string, newPlanId: string) {
   };
 }
 
+// C2: this used to end the current subscription and create the new one as PENDING with a PENDING
+// invoice that nothing could pay — the tenant lost access on the spot, the old Razorpay
+// subscription kept billing, and the promised proration credit was never charged or refunded.
+// Paid plans now always go through createCheckoutSession (Razorpay confirms the payment, then the
+// webhook retires the old plan). This action only handles switching to a free plan.
 export async function changeSubscriptionPlan(tenantId: string, newPlanId: string) {
   await requireOwnerOrSuperAdmin(tenantId);
 
-  const proration = await calculateProration(tenantId, newPlanId);
-  
   const newPlan = await prisma.subscriptionPlan.findUnique({
     where: { id: newPlanId }
   });
+  if (!newPlan || !newPlan.isActive) throw new Error("This plan is no longer available");
+  if (newPlan.amount > 0) {
+    throw new Error("Paid plans are started through checkout so the payment is confirmed first.");
+  }
 
-  if (!newPlan) throw new Error("Target plan not found");
-
-  await prisma.$transaction(async (tx) => {
-    // End current active subscriptions
-    await tx.tenantSubscription.updateMany({
-      where: { tenantId, status: 'ACTIVE' },
-      data: { status: 'CANCELLED', endedAt: new Date() }
-    });
-
-    // Determine end date
-    const startDate = new Date();
-    const endDate = new Date();
-    if (newPlan.interval === 'YEARLY') {
-      endDate.setFullYear(endDate.getFullYear() + 1);
-    } else {
-      endDate.setMonth(endDate.getMonth() + 1);
-    }
-
-    // Create new subscription
-    const newSubscription = await tx.tenantSubscription.create({
+  const now = new Date();
+  const razorpayIdsToCancel = await prisma.$transaction(async (tx) => {
+    const created = await tx.tenantSubscription.create({
       data: {
         tenantId,
         planId: newPlan.id,
-        status: proration.proratedAmount > 0 ? 'PENDING' : 'ACTIVE', // If free, activate immediately
-        startDate,
-        endDate
+        status: "ACTIVE",
+        startDate: now,
+        endDate: addPlanInterval(now, newPlan.interval),
       }
     });
-
-    // Update Tenant
+    const toCancel = await supersedeOtherSubscriptions(tx, tenantId, created.id);
     await tx.tenant.update({
       where: { id: tenantId },
       data: { subscriptionPlan: newPlan.name }
     });
-
-    // Generate Invoice for the difference
-    if (proration.proratedAmount >= 0) {
-      await tx.invoice.create({
-        data: {
-          tenantId,
-          subscriptionId: newSubscription.id,
-          invoiceNumber: `INV-${Math.floor(Math.random() * 1000000)}-${Date.now().toString().slice(-3)}`,
-          amount: newPlan.amount,
-          discountAmount: proration.unusedValue,
-          netAmount: proration.proratedAmount,
-          status: proration.proratedAmount > 0 ? 'PENDING' : 'PAID', // Auto-paid if 0
-        }
-      });
-    }
+    await tx.auditLog.create({
+      data: { tenantId, action: "PLAN_CHANGED", details: `Switched to the free ${newPlan.name} plan.` }
+    });
+    return toCancel;
   });
 
-  revalidatePath('/settings/billing');
+  // The paid plan this replaces must stop billing at Razorpay too.
+  await cancelRazorpaySubscriptionsQuietly(tenantId, razorpayIdsToCancel);
+  clearSessionStateCache();
+  revalidatePath("/settings/billing");
   return true;
 }

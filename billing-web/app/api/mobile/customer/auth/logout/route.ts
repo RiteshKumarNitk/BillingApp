@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { clearCustomerSessionCache } from "@/lib/auth/nextauth";
 import { getCustomerIdFromAuthHeader } from "@/lib/auth/customer-mobile";
 
 // Bumps tokenVersion, which invalidates every previously-issued token for this account (not just
@@ -15,6 +16,8 @@ export async function POST(request: NextRequest) {
       where: { id: customerAccountId },
       data: { tokenVersion: { increment: 1 }, fcmToken: null },
     });
+    // Same version also ends this account's website sessions (lib/auth/nextauth.ts, M5).
+    clearCustomerSessionCache(customerAccountId);
 
     return NextResponse.json({ message: "Logged out" });
   } catch (error) {

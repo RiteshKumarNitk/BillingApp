@@ -90,6 +90,7 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput): Prom
   let totalAmount = 0;
   const orderItems: {
     productId: string;
+    variantId?: string;
     name: string;
     barcode: string;
     salePrice: number;
@@ -104,6 +105,23 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput): Prom
   // gstInclusive rule the Cafe POS uses instead of a flat Shop.defaultTaxRate.
   const lineTax: { itemTotal: number; gstRate: number | null; gstInclusive: boolean }[] = [];
 
+  // One query for the whole cart (M11: this was one query per line).
+  const cartProducts = await prisma.product.findMany({
+    where: { id: { in: [...new Set(items.map((i) => String(i?.productId ?? '')))] }, tenantId },
+    include: {
+      variants: true,
+      addOns: true,
+      comboComponents: {
+        include: {
+          component: { select: { name: true } },
+          componentVariant: { select: { name: true } },
+        },
+      },
+    },
+  });
+  const productById = new Map(cartProducts.map((p) => [p.id, p]));
+  let validQuantity = 0;
+
   for (const item of items) {
     // Reject non-positive/non-numeric quantities outright — the website cart caps quantity
     // client-side only, so a crafted request could otherwise carry a negative quantity and walk
@@ -113,20 +131,15 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput): Prom
       return { ok: false, status: 400, error: 'Each item must have a valid quantity between 1 and 10000' };
     }
 
-    const product = await prisma.product.findFirst({
-      where: { id: item.productId, tenantId },
-      include: {
-        variants: true,
-        addOns: true,
-        comboComponents: {
-          include: {
-            component: { select: { name: true } },
-            componentVariant: { select: { name: true } },
-          },
-        },
-      },
-    });
+    const product = productById.get(String(item.productId));
     if (!product) continue;
+
+    // A product sold in sizes must be ordered in one (the POS enforces the same rule); without it
+    // the line was priced and stock-checked as the bare parent product.
+    if (product.productType === 'VARIANT' && product.variants.length > 0 && !item.variantId) {
+      return { ok: false, status: 400, error: `Choose a size for "${product.name}"` };
+    }
+
 
     let salePrice = product.salePrice;
     let itemName = product.name;
@@ -180,7 +193,8 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput): Prom
 
     const category = product.category || 'Other';
     categorySubtotals.set(category, (categorySubtotals.get(category) || 0) + itemTotal);
-    categoryQuantities.set(category, (categoryQuantities.get(category) || 0) + item.quantity);
+    categoryQuantities.set(category, (categoryQuantities.get(category) || 0) + quantity);
+    validQuantity += quantity;
 
     const comboComponents = product.productType === 'COMBO'
       ? product.comboComponents.map((c) => ({
@@ -192,6 +206,7 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput): Prom
 
     orderItems.push({
       productId: product.id,
+      ...(item.variantId ? { variantId: item.variantId } : {}),
       name: itemName,
       barcode,
       salePrice,
@@ -205,7 +220,8 @@ export async function createCustomerOrder(input: CreateCustomerOrderInput): Prom
     return { ok: false, status: 400, error: 'No valid items in order' };
   }
 
-  const totalQuantity = items.reduce((sum, i) => sum + Number(i.quantity), 0);
+  // Only lines that made it onto the order count toward a discount's minimum quantity.
+  const totalQuantity = validQuantity;
   const { amount: discountAmount, label: discountLabel } = await pickBestDiscount(
     tenantId,
     totalAmount,
@@ -364,6 +380,7 @@ function createOrderRequest(data: {
   idempotencyKey: string | null;
   orderItems: {
     productId: string;
+    variantId?: string;
     name: string;
     barcode: string;
     salePrice: number;

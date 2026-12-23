@@ -9,8 +9,23 @@ import { log } from '@/lib/logger';
 // Deletes in bounded batches (each its own short statement) so it never holds a long lock or a
 // huge transaction, and stops after a time budget — a backlog just finishes on the next run.
 // Business records (sales, orders, invoices, audit logs) are NEVER touched here.
-const VISIT_RETENTION_DAYS = Number(process.env.RETENTION_VISIT_DAYS || 180);
-const READ_NOTIFICATION_RETENTION_DAYS = Number(process.env.RETENTION_READ_NOTIFICATION_DAYS || 90);
+//
+// L3: the windows come from env, so a typo must not turn this into "delete everything" (0 days =
+// cutoff of now) or crash the run (NaN = invalid date). Anything below MIN_RETENTION_DAYS or not a
+// whole number falls back to the default, with a warning.
+const MIN_RETENTION_DAYS = 30;
+function retentionDays(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < MIN_RETENTION_DAYS) {
+    log.warn('cron.retention_bad_env', { name, value: raw, using: fallback, minimum: MIN_RETENTION_DAYS });
+    return fallback;
+  }
+  return n;
+}
+const VISIT_RETENTION_DAYS = retentionDays('RETENTION_VISIT_DAYS', 180);
+const READ_NOTIFICATION_RETENTION_DAYS = retentionDays('RETENTION_READ_NOTIFICATION_DAYS', 90);
 const BATCH = 5000;
 const TIME_BUDGET_MS = 50_000;
 
