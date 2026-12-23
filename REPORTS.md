@@ -7,6 +7,32 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-24 — Promo videos and the bugs they surfaced
+
+**Scope:** produce the CafeOS promo videos (customers and cafe owners) from real screens of the web
+app and the customer app, promoting only what works. Everything was recorded on a local demo
+database with sample cafes, never production.
+
+**Delivered:** five videos (customer 16:9 and 9:16, owner 16:9 and 9:16, platform introduction
+16:9), with separate voice-over and music tracks, SRT/VTT subtitles and the scripts. The pipeline
+and specs are in `marketing/promo-videos/` (README, PLAN, SCRIPTS). Rendered files are in its
+`out/` folder, not in git.
+
+**Left out of the videos on purpose:** in-app payment (customers pay at the cafe), push
+notifications (in-app only), automatic stock refill (its scheduled job isn't running in
+production), a trial length (not confirmed), store links (the app isn't on Google Play yet).
+
+**Findings (all fixed, details in `billing-web/docs/BUG_REPORT.md`):** low stock was wrong for
+products with sizes and for untracked items (M17); the customer app's web build crashed at checkout
+(M18); always-available items showed "Out of stock" in the app (M19); Profile showed "guest" after
+an app restart (L13); wrong rupee grouping (L14); "Table Table 5" (L15); "Total Paid" though
+nothing is paid in the app (L16); public shop category tabs (U11); clipped dashboard figures (U12).
+
+**Open:** two web-build-only issues in the customer app (deep link to a cafe crashes; a picture
+shown again can render black). They don't affect the Android app.
+
+---
+
 ## 2026-12-23 — Branch check, Google Play and Razorpay readiness
 
 **Scope:** make sure no work is stranded on another branch, move to `main`, and add what the

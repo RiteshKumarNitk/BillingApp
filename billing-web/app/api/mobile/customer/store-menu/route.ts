@@ -119,6 +119,9 @@ async function buildStoreMenu(tenantId: string, search: string): Promise<{ statu
         salePrice: product.salePrice,
         mrp: product.mrp,
         stock: product.stock,
+        // ALWAYS_AVAILABLE items keep stock at 0 by design; the app needs the mode to avoid
+        // showing them as "Out of stock" (same rule as lib/products/availability.ts).
+        inventoryMode: product.inventoryMode,
         imageUrl: product.imageUrl,
         category: product.category,
         productType: product.productType,

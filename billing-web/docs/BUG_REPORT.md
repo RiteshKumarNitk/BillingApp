@@ -122,6 +122,28 @@ production database is for the owner to confirm.** Script: kept out of the repo 
 | D1 | Low (ops) | Index bloat on the `.env` database (above) | Writes to that database; needs approval |
 | D2 | Low | Baseline says `SubscriptionPlan.allowedThemes` is nullable; real DB has `NOT NULL`. A fresh database is slightly looser than the existing one | A follow-up migration (`SET NOT NULL` after backfilling `'{}'`) — additive, low value; left for the next schema change |
 
+### Found while recording the promo videos (2026-12-24, all fixed)
+
+Recording every screen for the promo videos (`marketing/promo-videos`) on a local demo database
+exercised the web app and the customer app (Flutter web build) end to end. These came up.
+
+| ID | Severity | Where | Problem → fix | Verified |
+|---|---|---|---|---|
+| M17 | Medium | `lib/analytics.ts` (dashboard "Low stock" card and count), `lib/actions/products.ts` (Products → Low stock filter), `app/api/mobile/products/route.ts` (`lowStock=true`), product list and product page | Low stock compared `Product.stock` with the threshold for every product. Products with sizes keep their stock on the sizes, so they always showed 0 and were always "low"; ALWAYS_AVAILABLE and AUTO_REFILL items, services and combos were also flagged. The dashboard named the wrong items and the count was inflated. → one rule in `lib/products/availability.ts` (`lowStockLevel`/`isLowStock`): only INVENTORY_MANAGED products that aren't services or combos; a product with sizes is judged by its lowest size. The database side (`lib/products/lowStockQuery.ts`) applies the same rule in SQL so lists and counts stay paged. The product page shows "Always available" / "Not tracked" instead of a number, and the total across sizes | unit tests (lowStock, 5) + the dashboard recorded for the videos |
+| M18 | Medium | customer app `checkout_state.dart` | The web build of the customer app crashed on the checkout page: `Random().nextInt(1 << 32)` is `nextInt(0)` on the web (32-bit shifts). → `nextInt(0x7fffffff)` | unit test (checkout_idempotency_key) + web build |
+| M19 | Medium | `app/api/mobile/customer/store-menu/route.ts`, customer app `menu_item.dart` | ALWAYS_AVAILABLE items keep stock at 0 by design, so the customer app showed them as "Out of stock" and they couldn't be ordered. → the menu API returns `inventoryMode`; the app ignores stock for those items | unit test (menu_item_stock) |
+| L13 | Low | customer app `profile_page.dart`, `auth_cubit.dart` | After restarting the app with a saved login, Profile said "browsing as a guest" until the next sign-in: the session was restored but the customer was never reloaded. → reload the customer on start; a spinner and "Try again" while it loads; an expired login signs out | unit tests (auth_restore, 3) |
+| L14 | Low | customer app `price_tag.dart` | Indian rupee grouping was wrong: ₹1234 had no comma and ₹10,777 showed as ₹1,0777. → correct 3-then-2 grouping | unit test (format_rupees) |
+| L15 | Low | customer app cart, checkout, order details | Cafes name tables "Table 5", so the app showed "Table Table 5". → `tableDisplayName` adds "Table" only to a bare number | unit test (table_label) |
+| L16 | Low | customer app order confirmation | Said "Total Paid" although nothing is paid in the app (you pay at the cafe). → "Total" with "You pay at the cafe." | analyzer + web build |
+| U11 | UI | public shop `app/site/[tenantId]/shop/ShopClient.tsx` | Category tabs on phones were pinned at a fixed offset and slid under the search bar; tapping a category scrolled the wrong container, so it didn't move, and the active tab never followed the page. On desktop the sidebar didn't line up with the search bar. → search bar and tabs are one sticky block; tapping scrolls the page to the heading; the active tab follows scrolling and scrolls into view | browser test on phone and desktop sizes |
+| U12 | UI | `components/dashboard/TenantDashboard.tsx` | Large figures (e.g. ₹1,23,456) were cut off in the stat cards between tablet and laptop widths. → cards wrap at more breakpoints; the figure and its label wrap instead of clipping | dashboard recorded for the videos (1920 px) |
+
+**Open (customer app, web build only):** opening a cafe link directly (`/cafes/<id>`) in the web
+build crashes; going back to a picture that was shown before can render it black (a Flutter web
+quirk). Neither affects the Android app, which is what ships; noted for when a web version is
+planned.
+
 **Still open:** see `PRODUCTION_READINESS.md` (operational gates) and the "Outstanding" list in
 `QA_TEST_REPORT.md`.
 

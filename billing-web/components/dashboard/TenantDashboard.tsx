@@ -144,7 +144,7 @@ export default async function TenantDashboard({
         </header>
 
         {/* Stats Grid - 5 cards */}
-        <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <StatCard
             title="Total Revenue"
             value={`₹${totalSales.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -586,8 +586,10 @@ function StatCard({
             {icon}
           </div>
         </div>
-        <div className="mt-4 flex items-baseline gap-2">
-          <h3 className="text-3xl font-bold tracking-tight text-gray-900">{value}</h3>
+        {/* Wraps instead of clipping: five cards share a row from 1280px, where a six-figure rupee
+            amount plus its trend no longer fit on one line. */}
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <h3 className="min-w-0 text-2xl font-bold tracking-tight text-gray-900 tabular-nums 2xl:text-3xl">{value}</h3>
           {trend && (
             <span className={`inline-flex items-center gap-0.5 text-sm font-medium ${trendUp ? 'text-emerald-600' : 'text-rose-600'}`}>
               {trendUp ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}

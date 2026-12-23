@@ -14,6 +14,7 @@ import '../cubit/order_detail_cubit.dart';
 import '../cubit/order_detail_state.dart';
 import '../widgets/order_status_chip.dart';
 import '../widgets/order_status_timeline.dart';
+import '../../../../shared/utils/table_label.dart';
 
 class OrderDetailPage extends StatelessWidget {
   final String orderId;
@@ -138,7 +139,7 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
                             Icon(order.orderType == 'DINE_IN' ? Icons.table_restaurant_rounded : Icons.shopping_bag_outlined, size: 16, color: theme.colorScheme.primary),
                             const SizedBox(width: 8),
                             Text(
-                              order.orderType == 'DINE_IN' ? 'Dine-in${order.tableLabel != null ? ' • Table ${order.tableLabel}' : ''}' : 'Takeaway',
+                              order.orderType == 'DINE_IN' ? 'Dine-in${order.tableLabel != null ? ' • ${tableDisplayName(order.tableLabel!)}' : ''}' : 'Takeaway',
                               style: theme.textTheme.bodyMedium,
                             ),
                           ],

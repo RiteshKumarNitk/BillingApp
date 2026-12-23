@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { invalidatePublicCache } from "@/lib/publicCache";
 import { checkFeatureLimit } from "@/lib/subscription";
 import { requirePermission } from "@/lib/permissions";
+import { findLowStockProducts } from "@/lib/products/lowStockQuery";
 import { runAction, UserError, type ActionResult } from "@/lib/actionResult";
 
 export async function searchProducts(searchTerm: string) {
@@ -70,8 +71,10 @@ export async function getFilteredProducts(searchTerm: string, categoryFilter: st
     where.category = categoryFilter;
   }
   if (lowStockOnly) {
-    // Low stock = at or below the per-product reorder threshold (minStockThreshold, default 10).
-    where.stock = { lte: prisma.product.fields.minStockThreshold };
+    // Low stock = at or below the per-product reorder threshold, for items that track stock (see
+    // lowStockLevel in lib/products/availability.ts).
+    const low = await findLowStockProducts(tenantId);
+    where.id = { in: low.map((l) => l.id) };
   }
 
   const skip = page && limit ? (page - 1) * limit : undefined;

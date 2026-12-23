@@ -10,6 +10,7 @@ import '../../../../shared/widgets/quantity_stepper.dart';
 import '../../domain/entities/cart_item.dart';
 import '../cubit/cart_cubit.dart';
 import '../cubit/cart_state.dart';
+import '../../../../shared/utils/table_label.dart';
 
 class CartPage extends StatelessWidget {
   const CartPage({super.key});
@@ -78,7 +79,7 @@ class _CafeHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(8)),
               child: Text(
-                'Table ${state.tableLabel}',
+                tableDisplayName(state.tableLabel!),
                 style: TextStyle(color: theme.colorScheme.onPrimary, fontSize: 11, fontWeight: FontWeight.w700),
               ),
             ),

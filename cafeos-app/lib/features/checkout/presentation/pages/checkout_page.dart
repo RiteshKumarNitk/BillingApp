@@ -12,6 +12,7 @@ import '../../../cart/presentation/cubit/cart_state.dart';
 import '../cubit/checkout_cubit.dart';
 import '../cubit/checkout_state.dart';
 import 'order_success_page.dart';
+import '../../../../shared/utils/table_label.dart';
 
 class CheckoutPage extends StatelessWidget {
   const CheckoutPage({super.key});
@@ -163,7 +164,7 @@ class _OrderTypeCard extends StatelessWidget {
               children: [
                 Text(isDineIn ? 'Dine-in' : 'Takeaway', style: theme.textTheme.titleMedium),
                 Text(
-                  isDineIn ? 'Table $tableLabel — from your QR scan' : 'Pick up your order at the counter',
+                  isDineIn ? '${tableDisplayName(tableLabel ?? '')} — from your QR scan' : 'Pick up your order at the counter',
                   style: theme.textTheme.bodySmall,
                 ),
               ],

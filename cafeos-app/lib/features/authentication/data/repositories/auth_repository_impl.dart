@@ -82,11 +82,11 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Either<Failure, Unit>> refreshSession() async {
+  Future<Either<Failure, Customer>> refreshSession() async {
     try {
-      final (token, _) = await remoteDataSource.refresh();
+      final (token, customer) = await remoteDataSource.refresh();
       await secureStorage.saveToken(token);
-      return right(unit);
+      return right(customer);
     } on DioException catch (e) {
       return left(mapDioExceptionToFailure(e));
     }

@@ -3,6 +3,24 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
+## 2026-12-24 — Promo videos; fixes found while recording them (on `main`)
+
+### Added
+- `marketing/promo-videos/`: the pipeline, specs, screens and docs that produce the five CafeOS
+  promo videos (customer and owner, 16:9 and 9:16, and a full platform introduction). See its
+  README. Rendered videos are not in git (`out/` is ignored).
+
+### Fixed
+- Low stock is judged the same way everywhere: only stock-tracked products, products with sizes by
+  their lowest size; always-available, auto-refill, services and combos are never "low" (M17).
+- Customer app: checkout no longer crashes in the web build (M18); always-available items are no
+  longer "Out of stock" (M19); Profile loads after an app restart (L13); rupee amounts use Indian
+  grouping (L14); no more "Table Table 5" (L15); the confirmation says "Total" and "You pay at the
+  cafe." (L16).
+- Public shop: category tabs stay under the search bar on phones, tapping a category scrolls to it,
+  the active tab follows the page (U11).
+- Dashboard: large figures no longer clip in the stat cards (U12).
+
 ## 2026-12-23 — Office contact details and address (on `main`)
 
 ### Changed

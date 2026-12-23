@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { getFilteredProducts, getProductCategories, deleteProduct } from '@/lib/actions/products';
 import { Package, Search, ChevronLeft, ChevronRight, X, Barcode, Trash2, AlertCircle } from 'lucide-react';
 import { getProductsAreaLabel, getProductNoun, showAvailabilityToggle } from '@/lib/productForm/businessTypeConfig';
-import { inventoryModeLabel } from '@/lib/products/availability';
+import { inventoryModeLabel, isLowStock, lowStockLevel, stockOnHand } from '@/lib/products/availability';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -232,24 +232,27 @@ export default function ProductsListClient({ businessType }: { businessType: str
                             <span className="text-gray-500">{product.stock} {product.unit || 'pcs'} left today</span>
                           )}
                         </p>
-                      ) : product.productType !== 'SERVICE' && (
-                        <p className="mt-2 text-sm flex items-center gap-1.5">
-                          <span className="text-gray-500">Stock:</span>
-                          <span className={`font-bold ${
-                            product.stock <= 5 ? 'text-red-600' :
-                            product.stock <= (product.minStockThreshold || 10) ? 'text-amber-600' : 'text-green-600'
-                          }`}>
-                            {product.stock} {product.unit || 'pcs'}
-                          </span>
-                          {product.stock <= (product.minStockThreshold || 10) && (
-                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                              product.stock <= 5 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
-                            }`}>
-                              {product.stock <= 5 ? 'CRITICAL' : 'LOW'}
+                      ) : product.productType !== 'SERVICE' && product.productType !== 'COMBO' && (() => {
+                        // Same reorder rule as the dashboard (lowStockLevel): a variant product is
+                        // judged by its lowest variant and shows the units across all variants.
+                        const low = isLowStock(product);
+                        const critical = low && (lowStockLevel(product) ?? 0) <= 5;
+                        return (
+                          <p className="mt-2 text-sm flex items-center gap-1.5">
+                            <span className="text-gray-500">Stock:</span>
+                            <span className={`font-bold ${critical ? 'text-red-600' : low ? 'text-amber-600' : 'text-green-600'}`}>
+                              {stockOnHand(product)} {product.unit || 'pcs'}
                             </span>
-                          )}
-                        </p>
-                      )}
+                            {low && (
+                              <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                                critical ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                              }`}>
+                                {critical ? 'CRITICAL' : 'LOW'}
+                              </span>
+                            )}
+                          </p>
+                        );
+                      })()}
                     </div>
                   </div>
                   <div className="flex-shrink-0 flex items-center gap-3">

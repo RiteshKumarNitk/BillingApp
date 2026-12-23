@@ -30,9 +30,26 @@ class AuthCubit extends Cubit<AuthState> {
     final hasSession = await _authRepository.hasStoredSession();
     emit(state.copyWith(status: hasSession ? AuthStatus.authenticated : AuthStatus.unauthenticated));
     // Opportunistic sliding-session refresh — extends a long-idle session's token before it ever
-    // hits a 401. Fire-and-forget: a failure here just means DioClient's own 401 handling takes
-    // over on the next real request, same as if this call never happened.
-    if (hasSession) unawaited(_authRepository.refreshSession());
+    // hits a 401, and loads the customer's details, which a stored session doesn't keep (without
+    // them Profile said "browsing as a guest" after every restart). Fire-and-forget: a failure
+    // here just means DioClient's own 401 handling takes over on the next real request.
+    if (hasSession) unawaited(reloadCustomer());
+  }
+
+  /// Fetches the signed-in customer's details again (used at start-up and by Profile's retry).
+  Future<void> reloadCustomer() async {
+    final result = await _authRepository.refreshSession();
+    result.match(
+      (failure) {
+        // The stored session was revoked or has expired (DioClient has already cleared the token).
+        if (!isClosed && failure is UnauthorizedFailure && state.status == AuthStatus.authenticated) {
+          emit(state.copyWith(status: AuthStatus.unauthenticated));
+        }
+      },
+      (customer) {
+        if (!isClosed && state.status == AuthStatus.authenticated) emit(state.copyWith(customer: customer));
+      },
+    );
   }
 
   void continueAsGuest() {

@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma';
+import { findLowStockProducts } from '@/lib/products/lowStockQuery';
 import { requireMobileStaff } from '@/lib/auth/mobile';
 import { corsResponse } from '@/lib/cors';
 import { checkFeatureLimit } from '@/lib/subscription';
@@ -29,7 +30,9 @@ export async function GET(request: Request) {
       where.category = category;
     }
     if (lowStock === 'true') {
-      where.stock = { lte: prisma.product.fields.minStockThreshold };
+      // Same reorder rule as the web dashboard (lib/products/lowStockQuery.ts).
+      const low = await findLowStockProducts(user.tenantId);
+      where.id = { in: low.map((l) => l.id) };
     }
 
     const skip = (page - 1) * limit;

@@ -15,6 +15,21 @@ class ProfilePage extends StatelessWidget {
       appBar: AppBar(title: const Text('Profile')),
       body: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, state) {
+          // Signed in, but the customer's details are still loading after a restart.
+          if (state.status == AuthStatus.authenticated && state.customer == null) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text('Loading your profile…', style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: 8),
+                  TextButton(onPressed: () => context.read<AuthCubit>().reloadCustomer(), child: const Text('Try again')),
+                ],
+              ),
+            );
+          }
           if (state.status != AuthStatus.authenticated || state.customer == null) {
             return Center(
               child: Padding(

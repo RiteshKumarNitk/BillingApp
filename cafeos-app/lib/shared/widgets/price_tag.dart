@@ -8,8 +8,9 @@ String formatRupees(num amount) {
   for (int i = 0; i < str.length; i++) {
     final posFromEnd = str.length - i;
     buffer.write(str[i]);
-    final isLastThree = posFromEnd <= 3;
-    if (!isLastThree && (posFromEnd - 3) % 2 == 0) buffer.write(',');
+    // Indian grouping: a comma before the last three digits, then after every two digits to the
+    // left (1,234 · 10,777 · 1,23,456). A comma follows the digit at 4, 6, 8... places from the end.
+    if (posFromEnd > 3 && posFromEnd.isEven) buffer.write(',');
   }
   return '${rounded < 0 ? '-' : ''}₹$buffer';
 }

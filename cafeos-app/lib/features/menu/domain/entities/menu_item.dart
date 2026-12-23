@@ -57,6 +57,9 @@ class MenuItem extends Equatable {
   final String? imageUrl;
   final String category;
   final String productType; // SIMPLE | VARIANT | COMBO
+  /// INVENTORY_MANAGED | AUTO_REFILL | ALWAYS_AVAILABLE. ALWAYS_AVAILABLE items keep stock at 0
+  /// by design and are never out of stock (billing-web lib/products/availability.ts).
+  final String inventoryMode;
   final String? barcode;
   final String? foodType; // VEG | NON_VEG | VEGAN | JAIN
   final bool isFeatured;
@@ -75,6 +78,7 @@ class MenuItem extends Equatable {
     this.imageUrl,
     required this.category,
     required this.productType,
+    this.inventoryMode = 'INVENTORY_MANAGED',
     this.barcode,
     this.foodType,
     this.isFeatured = false,
@@ -87,13 +91,13 @@ class MenuItem extends Equatable {
   bool get isCombo => productType == 'COMBO';
   bool get hasVariants => variants.isNotEmpty;
   bool get hasCustomization => hasVariants || addOns.isNotEmpty;
-  bool get isOutOfStock => productType != 'COMBO' && !hasVariants && stock <= 0;
+  bool get isOutOfStock => productType != 'COMBO' && !hasVariants && inventoryMode != 'ALWAYS_AVAILABLE' && stock <= 0;
   bool get isVeg => foodType == 'VEG' || foodType == 'VEGAN' || foodType == 'JAIN';
   bool get isNonVeg => foodType == 'NON_VEG';
 
   @override
   List<Object?> get props => [
-        id, name, description, salePrice, mrp, stock, imageUrl, category, productType, barcode,
+        id, name, description, salePrice, mrp, stock, imageUrl, category, productType, inventoryMode, barcode,
         foodType, isFeatured, variants, addOns, comboComponents, activeDiscount,
       ];
 }

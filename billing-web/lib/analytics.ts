@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { Prisma } from "../generated/prisma";
 import { format, subDays } from "date-fns";
+import { countLowStockProducts, findLowStockProducts } from "@/lib/products/lowStockQuery";
 import {
   getTenantTimeZone, startOfDayInTz, startOfMonthInTz, startOfYearInTz, formatDateKey,
 } from "@/lib/tenantTime";
@@ -322,20 +323,38 @@ export async function getRecentTransactions(tenantId: string, take = 5) {
   });
 }
 
+// At or below each product's own reorder threshold, counting only items that track stock (see
+// lowStockLevel in lib/products/availability.ts). Previously every product was compared, so
+// always-available and variant items (whose own stock column stays 0) showed as critical.
 export async function getLowStockItems(tenantId: string, take = 5) {
-  return prisma.product.findMany({
-    // At or below each product's own reorder threshold (minStockThreshold, default 10).
-    where: { stock: { lte: prisma.product.fields.minStockThreshold }, tenantId },
-    orderBy: { stock: "asc" },
-    take,
-    select: { id: true, name: true, stock: true, minStockThreshold: true, unit: true },
+  const low = await findLowStockProducts(tenantId, take);
+  if (low.length === 0) return [];
+  const products = await prisma.product.findMany({
+    where: { id: { in: low.map((l) => l.id) }, tenantId },
+    select: {
+      id: true, name: true, minStockThreshold: true, unit: true, productType: true,
+      variants: { select: { name: true }, orderBy: { stock: "asc" }, take: 1 },
+    },
+  });
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return low.flatMap((l) => {
+    const p = byId.get(l.id);
+    if (!p) return [];
+    const variant = p.productType === "VARIANT" ? p.variants[0] : undefined;
+    return [{
+      id: p.id,
+      name: variant ? `${p.name} (${variant.name})` : p.name,
+      stock: l.level,
+      minStockThreshold: p.minStockThreshold,
+      unit: p.unit,
+    }];
   });
 }
 
 export async function getOverviewCounts(tenantId: string) {
   const [totalProducts, lowStockProducts] = await Promise.all([
     prisma.product.count({ where: { tenantId } }),
-    prisma.product.count({ where: { stock: { lte: prisma.product.fields.minStockThreshold }, tenantId } }),
+    countLowStockProducts(tenantId),
   ]);
   return { totalProducts, lowStockProducts };
 }

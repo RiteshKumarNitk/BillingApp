@@ -6,6 +6,7 @@ import { authOptions } from '@/lib/auth/nextauth';
 import { Package, Barcode, Tag, Calendar, AlertTriangle, ArrowLeft, Pencil, DollarSign, Box } from 'lucide-react';
 import ProductBarcode from './ProductBarcode';
 import { getProductNoun } from '@/lib/productForm/businessTypeConfig';
+import { inventoryModeLabel, isLowStock as productIsLowStock, lowStockLevel, stockOnHand } from '@/lib/products/availability';
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: productId } = await params;
@@ -37,8 +38,12 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   };
 
   const margin = product.purchasePrice > 0 ? ((product.salePrice - product.purchasePrice) / product.purchasePrice * 100) : null;
-  const isLowStock = product.stock <= product.minStockThreshold;
-  const isCritical = product.stock <= 5;
+  // Only items that track stock get a reorder warning (see lowStockLevel); a variant product's
+  // level is its lowest variant, and its stock on hand is the sum of its variants.
+  const isLowStock = productIsLowStock(product);
+  const isCritical = isLowStock && (lowStockLevel(product) ?? 0) <= 5;
+  const tracksStock = product.productType !== 'SERVICE' && product.productType !== 'COMBO';
+  const modeManaged = (product.inventoryMode ?? 'INVENTORY_MANAGED') === 'INVENTORY_MANAGED';
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
@@ -100,12 +105,24 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-gray-50 rounded-xl p-4">
                 <p className="text-xs text-gray-500 mb-1">Current Stock</p>
-                <p className={`text-2xl font-bold flex items-center gap-2 ${
-                  isCritical ? 'text-red-600' : isLowStock ? 'text-amber-600' : 'text-green-600'
-                }`}>
-                  {product.stock} {product.unit || 'pcs'}
-                  {isCritical && <AlertTriangle className="w-5 h-5" />}
-                </p>
+                {!tracksStock || product.inventoryMode === 'ALWAYS_AVAILABLE' ? (
+                  <p className="text-lg font-bold text-gray-900">
+                    {tracksStock ? inventoryModeLabel(product.inventoryMode, product.autoRefillQuantity) : 'Not tracked'}
+                  </p>
+                ) : (
+                  <p className={`text-2xl font-bold flex items-center gap-2 ${
+                    isCritical ? 'text-red-600' : isLowStock ? 'text-amber-600' : 'text-green-600'
+                  }`}>
+                    {stockOnHand(product)} {product.unit || 'pcs'}
+                    {isCritical && <AlertTriangle className="w-5 h-5" />}
+                  </p>
+                )}
+                {product.inventoryMode === 'AUTO_REFILL' && (
+                  <p className="text-xs mt-1 text-gray-500">{inventoryModeLabel(product.inventoryMode, product.autoRefillQuantity)}</p>
+                )}
+                {product.productType === 'VARIANT' && product.variants.length > 0 && modeManaged && (
+                  <p className="text-xs mt-1 text-gray-500">Across {product.variants.length} variants</p>
+                )}
                 {isLowStock && (
                   <p className={`text-xs mt-1 font-medium ${isCritical ? 'text-red-600' : 'text-amber-600'}`}>
                     {isCritical ? 'CRITICAL - Reorder immediately' : `Low stock (min: ${product.minStockThreshold})`}
@@ -114,7 +131,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               </div>
               <div className="bg-gray-50 rounded-xl p-4">
                 <p className="text-xs text-gray-500 mb-1">Min Stock Threshold</p>
-                <p className="text-2xl font-bold text-gray-900">{product.minStockThreshold}</p>
+                <p className="text-2xl font-bold text-gray-900">{tracksStock && modeManaged ? product.minStockThreshold : '—'}</p>
               </div>
             </div>
           </div>
@@ -138,7 +155,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                       <tr key={v.id} className="hover:bg-gray-50/50">
                         <td className="px-4 py-3 font-medium text-gray-900">{v.name}</td>
                         <td className="px-4 py-3">₹{v.salePrice.toFixed(2)}</td>
-                        <td className="px-4 py-3">{v.stock}</td>
+                        <td className="px-4 py-3">{product.inventoryMode === 'ALWAYS_AVAILABLE' ? '—' : v.stock}</td>
                         <td className="px-4 py-3 text-gray-400 font-mono text-xs">{v.barcode || '-'}</td>
                       </tr>
                     ))}

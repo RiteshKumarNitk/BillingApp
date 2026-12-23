@@ -7,7 +7,9 @@ enum CheckoutStatus { idle, submitting, success, error }
 /// A fresh key per checkout attempt — a network retry or a double-tap before the button disables
 /// reuses the same key, which the backend uses to return the original order instead of creating a
 /// duplicate. Doesn't need to be a cryptographic UUID, just unique per attempt.
-String _newIdempotencyKey() => '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 32)}';
+/// 0x7fffffff, not `1 << 32`: on the web, shifts are 32-bit, so `1 << 32` is 0 and
+/// `nextInt(0)` throws, which crashed the checkout page in the web build.
+String newIdempotencyKey() => '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(0x7fffffff)}';
 
 class CheckoutState extends Equatable {
   final CheckoutStatus status;
@@ -16,14 +18,14 @@ class CheckoutState extends Equatable {
   final String idempotencyKey;
 
   CheckoutState({this.status = CheckoutStatus.idle, this.placedOrder, this.errorMessage, String? idempotencyKey})
-      : idempotencyKey = idempotencyKey ?? _newIdempotencyKey();
+      : idempotencyKey = idempotencyKey ?? newIdempotencyKey();
 
   CheckoutState copyWith({CheckoutStatus? status, PlacedOrder? placedOrder, String? errorMessage, bool freshIdempotencyKey = false}) {
     return CheckoutState(
       status: status ?? this.status,
       placedOrder: placedOrder ?? this.placedOrder,
       errorMessage: errorMessage,
-      idempotencyKey: freshIdempotencyKey ? _newIdempotencyKey() : idempotencyKey,
+      idempotencyKey: freshIdempotencyKey ? newIdempotencyKey() : idempotencyKey,
     );
   }
 

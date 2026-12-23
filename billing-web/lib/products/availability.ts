@@ -34,3 +34,39 @@ export function inventoryModeLabel(inventoryMode?: string | null, autoRefillQuan
       return "Inventory managed";
   }
 }
+
+type StockShape = {
+  productType: string | null;
+  inventoryMode: string | null;
+  stock: number;
+  minStockThreshold: number | null;
+  variants?: { stock: number }[] | null;
+};
+
+// The stock number a reorder alert compares with minStockThreshold, or null when the product has
+// no reorder alert. Only INVENTORY_MANAGED items get one: the product form disables the threshold
+// for the other modes (ALWAYS_AVAILABLE never runs out, AUTO_REFILL resets every day), and
+// SERVICE/COMBO items carry no stock. A VARIANT product's own `stock` column is unused (each size
+// keeps its own), so its lowest variant counts. Mirrored in SQL by lib/products/lowStockQuery.ts.
+export function lowStockLevel(product: StockShape): number | null {
+  if ((product.inventoryMode ?? "INVENTORY_MANAGED") !== "INVENTORY_MANAGED") return null;
+  if (product.productType === "SERVICE" || product.productType === "COMBO") return null;
+  if (product.productType === "VARIANT") {
+    if (!product.variants || product.variants.length === 0) return null;
+    return Math.min(...product.variants.map((v) => v.stock));
+  }
+  return product.stock;
+}
+
+export function isLowStock(product: StockShape): boolean {
+  const level = lowStockLevel(product);
+  return level !== null && level <= (product.minStockThreshold ?? 10);
+}
+
+// Units on hand for display: a VARIANT product's stock is the sum of its variants.
+export function stockOnHand(product: Pick<StockShape, "productType" | "stock" | "variants">): number {
+  if (product.productType === "VARIANT") {
+    return (product.variants ?? []).reduce((sum, v) => sum + v.stock, 0);
+  }
+  return product.stock;
+}

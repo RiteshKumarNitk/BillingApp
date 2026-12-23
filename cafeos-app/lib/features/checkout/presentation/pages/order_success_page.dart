@@ -71,10 +71,13 @@ class OrderSuccessPage extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('Total Paid', style: theme.textTheme.titleMedium),
+                                // Nothing is paid in the app: the customer pays at the cafe.
+                                Text('Total', style: theme.textTheme.titleMedium),
                                 PriceTag(salePrice: args.netAmount, fontSize: 16),
                               ],
                             ),
+                            const SizedBox(height: 4),
+                            Text('You pay at the cafe.', style: theme.textTheme.bodySmall),
                           ],
                         ),
                       ),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, Plus, Minus, Trash2, ChevronRight, UtensilsCrossed } from 'lucide-react';
 import { getMenuTheme, menuThemeCssVars } from '@/lib/website/menuTheme';
 import { WebsiteConfig } from '@/lib/website/types';
@@ -25,35 +25,51 @@ export default function ShopClient({ categorizedProducts, layoutStyle, config }:
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategory, setActiveCategory] = useState(categorizedProducts[0]?.category || '');
   const categoryRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const productContainerRef = useRef<HTMLDivElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
-  const filteredData = categorizedProducts.map(cat => ({
+  const filteredData = useMemo(() => categorizedProducts.map(cat => ({
     category: cat.category,
     items: cat.items.filter(item =>
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       cat.category.toLowerCase().includes(searchTerm.toLowerCase())
     )
-  })).filter(cat => cat.items.length > 0);
+  })).filter(cat => cat.items.length > 0), [categorizedProducts, searchTerm]);
 
-  const handleScroll = useCallback(() => {
-    if (!productContainerRef.current) return;
-    const container = productContainerRef.current;
-    const scrollTop = container.scrollTop;
+  // The window scrolls this page (the product column has no fixed height), so the category tabs
+  // scroll the window and the active tab follows the window. Both used to read the product
+  // column's own scroll position, which never moves: tapping a tab did nothing, and the active
+  // tab never changed. Where the sticky search/tab bar ends once it is stuck under the site's nav:
+  const stuckBottom = () =>
+    (document.querySelector('nav')?.getBoundingClientRect().height ?? 80) + (stickyRef.current?.offsetHeight ?? 0);
 
-    for (let i = filteredData.length - 1; i >= 0; i--) {
-      const el = categoryRefs.current.get(filteredData[i].category);
-      if (el && el.offsetTop - 100 <= scrollTop) {
-        setActiveCategory(filteredData[i].category);
-        break;
+  useEffect(() => {
+    const onScroll = () => {
+      const line = stuckBottom() + 24;
+      let current = filteredData[0]?.category;
+      for (const cat of filteredData) {
+        const el = categoryRefs.current.get(cat.category);
+        if (el && el.getBoundingClientRect().top <= line) current = cat.category;
       }
-    }
+      if (current) setActiveCategory(current);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, [filteredData]);
+
+  // Keep the active tab visible in the sideways-scrolling tab strip on phones.
+  useEffect(() => {
+    const strip = tabsRef.current;
+    const btn = strip?.querySelector<HTMLElement>('[data-active="true"]');
+    if (strip && btn) strip.scrollTo({ left: Math.max(0, btn.offsetLeft - 12), behavior: 'smooth' });
+  }, [activeCategory]);
 
   const scrollToCategory = (category: string) => {
     setActiveCategory(category);
     const el = categoryRefs.current.get(category);
-    if (el && productContainerRef.current) {
-      productContainerRef.current.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' });
+    if (el) {
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - stuckBottom() - 8, behavior: 'smooth' });
     }
   };
 
@@ -220,8 +236,9 @@ export default function ShopClient({ categorizedProducts, layoutStyle, config }:
 
   return (
     <div className="flex-1 flex flex-col" style={menuThemeCssVars(theme)}>
-      {/* Search bar */}
-      <div className={`sticky top-[57px] z-20 ${isList ? 'bg-[var(--bg)] border-b border-[var(--line)]' : 'bg-[var(--primary)]'}`}>
+      {/* Search bar, plus the category tabs on phones: one sticky block directly under the site's
+          nav (h-20), so the tabs can never cover the search box. */}
+      <div ref={stickyRef} className={`sticky top-20 z-20 ${isList ? 'bg-[var(--bg)] border-b border-[var(--line)]' : 'bg-[var(--primary)]'}`}>
         <div className="max-w-5xl mx-auto px-4 py-3">
           <div className="relative">
             <Search className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${isList ? 'text-[var(--muted)]' : 'text-gray-400'}`} />
@@ -233,12 +250,30 @@ export default function ShopClient({ categorizedProducts, layoutStyle, config }:
               }`} />
           </div>
         </div>
+        {/* Mobile Category Tabs */}
+        <div className={`md:hidden border-b border-[var(--line)] shadow-sm ${isList ? 'bg-[var(--bg)]' : 'bg-white'}`}>
+          <div ref={tabsRef} className="relative flex overflow-x-auto scrollbar-hide px-3 py-2 gap-1.5">
+            {filteredData.map(cat => {
+              const active = activeCategory === cat.category;
+              return (
+                <button key={cat.category} data-active={active} onClick={() => scrollToCategory(cat.category)}
+                  className={`px-3 py-2 text-xs font-bold whitespace-nowrap transition-all ${
+                    isList
+                      ? `border-b-2 ${active ? 'border-[var(--primary)] text-[var(--ink)]' : 'border-transparent text-[var(--muted)]'}`
+                      : `rounded-xl ${active ? 'bg-[var(--primary)] text-[var(--primary-ink)]' : 'bg-[var(--bg)] text-[var(--muted)]'}`
+                  }`}>
+                  {cat.category}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Main Content: Split Panel */}
       <div className="flex-1 flex max-w-5xl mx-auto w-full">
         {/* Left Sidebar - Categories (hidden on mobile, shown on md+) */}
-        <div className="hidden md:block w-[180px] lg:w-[200px] border-r border-[var(--line)] sticky top-[113px] h-[calc(100vh-113px)] overflow-y-auto">
+        <div className="hidden md:block w-[180px] lg:w-[200px] border-r border-[var(--line)] sticky top-[146px] self-start h-[calc(100vh-146px)] overflow-y-auto">
           <div className="p-3 space-y-0.5">
             {filteredData.map(cat => {
               const active = activeCategory === cat.category;
@@ -262,28 +297,8 @@ export default function ShopClient({ categorizedProducts, layoutStyle, config }:
           </div>
         </div>
 
-        {/* Mobile Category Tabs */}
-        <div className={`md:hidden fixed top-[113px] left-0 right-0 z-20 border-b border-[var(--line)] shadow-sm ${isList ? 'bg-[var(--bg)]' : 'bg-white'}`}>
-          <div className="flex overflow-x-auto scrollbar-hide px-3 py-2 gap-1.5">
-            {filteredData.map(cat => {
-              const active = activeCategory === cat.category;
-              return (
-                <button key={cat.category} onClick={() => scrollToCategory(cat.category)}
-                  className={`px-3 py-2 text-xs font-bold whitespace-nowrap transition-all ${
-                    isList
-                      ? `border-b-2 ${active ? 'border-[var(--primary)] text-[var(--ink)]' : 'border-transparent text-[var(--muted)]'}`
-                      : `rounded-xl ${active ? 'bg-[var(--primary)] text-[var(--primary-ink)]' : 'bg-[var(--bg)] text-[var(--muted)]'}`
-                  }`}>
-                  {cat.category}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Right Side - Products */}
-        <div ref={productContainerRef} onScroll={handleScroll}
-          className="flex-1 overflow-y-auto md:pt-4 pt-[52px] pb-24 px-4 md:px-6">
+        <div className="flex-1 min-w-0 pt-4 pb-24 px-4 md:px-6">
           {filteredData.length === 0 ? (
             <div className="text-center py-16">
               <p className="text-[var(--muted)] font-semibold text-sm">No items found</p>
@@ -293,7 +308,7 @@ export default function ShopClient({ categorizedProducts, layoutStyle, config }:
             <div className="space-y-6">
               {filteredData.map(cat => (
                 <div key={cat.category} ref={(el) => { if (el) categoryRefs.current.set(cat.category, el); }}>
-                  <div className={`sticky top-0 md:top-4 z-10 py-2 mb-3 ${isList ? 'bg-[var(--bg)]' : 'bg-[var(--bg)]'}`}>
+                  <div className="py-2 mb-3">
                     <div className="flex items-center gap-2">
                       <h2 className={isList ? 'text-base font-semibold text-[var(--page-ink)]' : 'text-base font-black text-[var(--page-ink)]'} style={{ fontFamily: 'var(--font-display)' }}>{cat.category}</h2>
                       <span className="text-[10px] font-bold text-[var(--muted)] border border-[var(--line)] px-2 py-0.5 rounded-full">{cat.items.length}</span>
