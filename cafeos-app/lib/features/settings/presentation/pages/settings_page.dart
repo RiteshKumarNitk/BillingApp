@@ -103,6 +103,33 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ],
           const SizedBox(height: 28),
+          Text('Help & Support', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: theme.colorScheme.outline),
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.mail_outline_rounded),
+                  title: const Text('Email us'),
+                  subtitle: const Text(AppConstants.supportEmail),
+                  onTap: () => launchExternalUrl(context, AppConstants.supportEmailUri),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.call_outlined),
+                  title: const Text('Call us'),
+                  subtitle: const Text(AppConstants.supportPhoneDisplay),
+                  onTap: () => launchExternalUrl(context, AppConstants.supportPhoneUri),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 28),
           Text('Legal', style: theme.textTheme.titleMedium),
           const SizedBox(height: 10),
           Container(

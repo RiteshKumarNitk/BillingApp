@@ -1,48 +1,31 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getLegalDetails, missingLegalDetails, operatorLine } from "../../lib/legal/site.ts";
+import { LEGAL_DETAILS, missingLegalDetails, operatorLine, telHref, type LegalDetails } from "../../lib/legal/site.ts";
 
-const KEYS = ["LEGAL_ENTITY_NAME", "SUPPORT_EMAIL", "SUPPORT_PHONE", "BUSINESS_ADDRESS", "GRIEVANCE_OFFICER_NAME", "LEGAL_JURISDICTION_CITY"];
+const EMPTY: LegalDetails = {
+  entityName: null,
+  supportEmail: null,
+  supportPhone: null,
+  address: null,
+  grievanceOfficer: null,
+  jurisdictionCity: null,
+};
 
-function withEnv(values: Record<string, string | undefined>, fn: () => void) {
-  const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
-  try {
-    for (const k of KEYS) delete process.env[k];
-    for (const [k, v] of Object.entries(values)) if (v !== undefined) process.env[k] = v;
-    fn();
-  } finally {
-    for (const k of KEYS) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
-    }
-  }
-}
-
-test("unset or blank business details come back as null, never as an invented value", () => {
-  withEnv({ SUPPORT_EMAIL: "   " }, () => {
-    const d = getLegalDetails();
-    assert.equal(d.entityName, null);
-    assert.equal(d.supportEmail, null);
-    assert.equal(operatorLine(d), "CafeOS");
-    assert.deepEqual(missingLegalDetails(d), ["LEGAL_ENTITY_NAME", "SUPPORT_EMAIL", "SUPPORT_PHONE", "BUSINESS_ADDRESS", "GRIEVANCE_OFFICER_NAME"]);
-  });
+test("the published contact details are set (Google Play and Razorpay check them)", () => {
+  assert.ok(LEGAL_DETAILS.supportEmail?.includes("@"));
+  assert.ok(LEGAL_DETAILS.supportPhone);
+  assert.ok(LEGAL_DETAILS.entityName);
+  assert.ok(LEGAL_DETAILS.grievanceOfficer);
+  assert.equal(operatorLine(), `CafeOS, operated by ${LEGAL_DETAILS.entityName}`);
 });
 
-test("configured details are trimmed and name the operator", () => {
-  withEnv(
-    {
-      LEGAL_ENTITY_NAME: " Example Foods Pvt. Ltd. ",
-      SUPPORT_EMAIL: "help@example.in",
-      SUPPORT_PHONE: "+91 90000 00000",
-      BUSINESS_ADDRESS: "1 MG Road, Jaipur",
-      GRIEVANCE_OFFICER_NAME: "A. Officer",
-    },
-    () => {
-      const d = getLegalDetails();
-      assert.equal(d.entityName, "Example Foods Pvt. Ltd.");
-      assert.equal(operatorLine(d), "CafeOS, operated by Example Foods Pvt. Ltd.");
-      assert.deepEqual(missingLegalDetails(d), []);
-      assert.equal(d.jurisdictionCity, null);
-    },
-  );
+test("empty details are reported as missing and never replaced with invented values", () => {
+  assert.equal(operatorLine(EMPTY), "CafeOS");
+  assert.deepEqual(missingLegalDetails(EMPTY), ["entityName", "supportEmail", "supportPhone", "address", "grievanceOfficer"]);
+  assert.deepEqual(missingLegalDetails({ ...EMPTY, entityName: "A", supportEmail: "a@b.in", supportPhone: "1", address: "x", grievanceOfficer: "A" }), []);
+});
+
+test("phone links dial the digits only", () => {
+  assert.equal(telHref("+91 89468 87702"), "tel:+918946887702");
+  assert.equal(telHref("(0141) 222-3344"), "tel:01412223344");
 });

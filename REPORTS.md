@@ -33,10 +33,14 @@ production on the next deploy while email isn't configured (see `billing-web/doc
 - Sign-up pages didn't mention the terms. Added, in the app too.
 - App name showed as "cafeos_app" on Android.
 
-**Still open (owner: you):** set the business details in Vercel (`LEGAL_ENTITY_NAME`,
-`SUPPORT_EMAIL`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS`, `GRIEVANCE_OFFICER_NAME`); real app icon; upload
-key; Play Console forms (answers in `cafeos-app/docs/RELEASE.md`); have the policy wording reviewed
-by a lawyer; the earlier urgent items (database password, production migrations) still stand.
+**Follow-up the same day:** contact details (name, email, phone, grievance officer) set in
+`billing-web/lib/legal/site.ts` and shown in the footer and the app's Help & Support; app icon
+made for Android (adaptive + themed), iOS, web and the Play Store.
+
+**Still open (owner: you):** business address; upload key; Windows Developer Mode for building;
+Play Console forms (answers in `cafeos-app/docs/RELEASE.md`); feature graphic; have the policy
+wording reviewed by a lawyer; the earlier urgent items (database password, production migrations)
+still stand.
 
 **Tests:** see `billing-web/docs/QA_TEST_REPORT.md` ("Re-run for the Google Play change"): 71/71
 regression, 32/32 unit, build and type check clean, Flutter analyzer clean.

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Zap } from "lucide-react";
+import { Mail, Phone, Zap } from "lucide-react";
 import { LEGAL_LINKS } from "@/lib/legal/links";
+import { LEGAL_DETAILS, telHref } from "@/lib/legal/site";
 
 const footerLinks = {
   Product: [
@@ -39,6 +40,24 @@ export default function Footer() {
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-gray-500">
               The complete cafe management platform — website, QR ordering, kitchen queue, and POS billing, all in one place.
             </p>
+            <ul className="mt-6 space-y-2 text-sm text-gray-500">
+              {LEGAL_DETAILS.supportEmail && (
+                <li className="flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-gray-400" aria-hidden />
+                  <a href={`mailto:${LEGAL_DETAILS.supportEmail}`} className="transition-colors hover:text-gray-700">
+                    {LEGAL_DETAILS.supportEmail}
+                  </a>
+                </li>
+              )}
+              {LEGAL_DETAILS.supportPhone && (
+                <li className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-gray-400" aria-hidden />
+                  <a href={telHref(LEGAL_DETAILS.supportPhone)} className="transition-colors hover:text-gray-700">
+                    {LEGAL_DETAILS.supportPhone}
+                  </a>
+                </li>
+              )}
+            </ul>
           </div>
 
           {/* Links */}

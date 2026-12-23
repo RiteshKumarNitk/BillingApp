@@ -1,15 +1,8 @@
 // Business details for the public legal pages (privacy, terms, refunds, shipping, contact, account
-// deletion). Google Play and Razorpay both check these pages, and both expect real contact details.
-//
-// They come from environment variables so nothing is hard-coded: set them in Vercel
-// (Settings -> Environment Variables) and redeploy, because these pages are static and read the
-// values at build time. A value that isn't set is left off the page, never replaced with a
-// made-up one. See docs/PRODUCTION_READINESS.md (environment table).
-
-function env(name: string): string | null {
-  const value = process.env[name]?.trim();
-  return value ? value : null;
-}
+// deletion) and the site footer. Google Play and Razorpay both check these pages and expect real
+// contact details. Set by the owner on 23 Dec 2026, kept here as plain constants so the server
+// pages and the client-rendered footer always show the same values. To change them, edit this file
+// and deploy. A value left as null is simply not shown.
 
 // Change this whenever the wording of a policy changes in a way users should know about.
 export const LEGAL_LAST_UPDATED = "23 December 2026";
@@ -17,11 +10,12 @@ export const LEGAL_LAST_UPDATED = "23 December 2026";
 export const PRODUCT_NAME = "CafeOS";
 
 export interface LegalDetails {
-  /** Registered business name that operates CafeOS, e.g. "Example Technologies Pvt. Ltd." */
+  /** Person or registered business that operates CafeOS. */
   entityName: string | null;
   supportEmail: string | null;
+  /** Shown as written; links dial it with spaces removed. */
   supportPhone: string | null;
-  /** Registered or business address, one line or several separated by commas. */
+  /** Business address, one line or several separated by commas. Razorpay requires one. */
   address: string | null;
   /** Grievance Officer required by India's IT Rules 2011 and DPDP Act 2023; reached at supportEmail. */
   grievanceOfficer: string | null;
@@ -29,29 +23,36 @@ export interface LegalDetails {
   jurisdictionCity: string | null;
 }
 
+export const LEGAL_DETAILS: LegalDetails = {
+  entityName: "Ritesh Kumar",
+  supportEmail: "riteshkumar.nitk21@gmail.com",
+  supportPhone: "+91 89468 87702",
+  address: null, // TODO(owner): add the business address; Razorpay's website review asks for it.
+  grievanceOfficer: "Ritesh Kumar",
+  jurisdictionCity: null,
+};
+
 export function getLegalDetails(): LegalDetails {
-  return {
-    entityName: env("LEGAL_ENTITY_NAME"),
-    supportEmail: env("SUPPORT_EMAIL"),
-    supportPhone: env("SUPPORT_PHONE"),
-    address: env("BUSINESS_ADDRESS"),
-    grievanceOfficer: env("GRIEVANCE_OFFICER_NAME"),
-    jurisdictionCity: env("LEGAL_JURISDICTION_CITY"),
-  };
+  return LEGAL_DETAILS;
 }
 
-/** "CafeOS" alone, or "CafeOS, operated by <entity>" once the entity name is configured. */
-export function operatorLine(details: LegalDetails = getLegalDetails()): string {
+/** "CafeOS" alone, or "CafeOS, operated by <entity>" when the operator is set. */
+export function operatorLine(details: LegalDetails = LEGAL_DETAILS): string {
   return details.entityName ? `${PRODUCT_NAME}, operated by ${details.entityName}` : PRODUCT_NAME;
 }
 
-/** Names of the contact settings a production deploy should have; used for a startup warning. */
-export function missingLegalDetails(details: LegalDetails = getLegalDetails()): string[] {
+/** tel: link target for a phone number as written ("+91 89468 87702" -> "tel:+918946887702"). */
+export function telHref(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, "")}`;
+}
+
+/** Details a store or payment review expects but that are still empty; logged at start-up. */
+export function missingLegalDetails(details: LegalDetails = LEGAL_DETAILS): string[] {
   const missing: string[] = [];
-  if (!details.entityName) missing.push("LEGAL_ENTITY_NAME");
-  if (!details.supportEmail) missing.push("SUPPORT_EMAIL");
-  if (!details.supportPhone) missing.push("SUPPORT_PHONE");
-  if (!details.address) missing.push("BUSINESS_ADDRESS");
-  if (!details.grievanceOfficer) missing.push("GRIEVANCE_OFFICER_NAME");
+  if (!details.entityName) missing.push("entityName");
+  if (!details.supportEmail) missing.push("supportEmail");
+  if (!details.supportPhone) missing.push("supportPhone");
+  if (!details.address) missing.push("address");
+  if (!details.grievanceOfficer) missing.push("grievanceOfficer");
   return missing;
 }

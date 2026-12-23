@@ -25,6 +25,13 @@ class AppConstants {
   static Uri get termsUri => Uri.parse('$websiteBaseUrl/terms');
   static Uri get deleteAccountInfoUri => Uri.parse('$websiteBaseUrl/delete-account');
 
+  /// Support contact, the same as on the website's policy and contact pages
+  /// (billing-web/lib/legal/site.ts) and the Play Store listing.
+  static const String supportEmail = 'riteshkumar.nitk21@gmail.com';
+  static const String supportPhoneDisplay = '+91 89468 87702';
+  static Uri get supportEmailUri => Uri(scheme: 'mailto', path: supportEmail, query: 'subject=CafeOS app support');
+  static Uri get supportPhoneUri => Uri(scheme: 'tel', path: supportPhoneDisplay.replaceAll(RegExp(r'[^\d+]'), ''));
+
   static const String appName = 'CafeOS';
   static const String appTagline = 'Great cafes, right where you are.';
   static const String appVersion = '1.0.0';

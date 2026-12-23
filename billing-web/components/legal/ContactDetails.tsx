@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
 import { Building2, Mail, MapPin, Phone, UserCheck } from "lucide-react";
-import { getLegalDetails, PRODUCT_NAME } from "@/lib/legal/site";
+import { getLegalDetails, PRODUCT_NAME, telHref } from "@/lib/legal/site";
 
-// The business's contact details as configured in env (lib/legal/site.ts). Only configured values
-// are shown; the contact form link is always there, so the block is never empty.
+// The business's contact details (lib/legal/site.ts). Empty values are left out; the contact form
+// link is always there, so the block is never empty.
 export default function ContactDetails({ showGrievanceOfficer = true }: { showGrievanceOfficer?: boolean }) {
   const d = getLegalDetails();
   const rows: { icon: typeof Mail; label: string; value: ReactNode }[] = [];
 
   rows.push({ icon: Building2, label: "Business", value: d.entityName ? `${d.entityName} (${PRODUCT_NAME})` : PRODUCT_NAME });
   if (d.supportEmail) rows.push({ icon: Mail, label: "Email", value: <a href={`mailto:${d.supportEmail}`}>{d.supportEmail}</a> });
-  if (d.supportPhone) rows.push({ icon: Phone, label: "Phone", value: <a href={`tel:${d.supportPhone.replace(/\s+/g, "")}`}>{d.supportPhone}</a> });
+  if (d.supportPhone) rows.push({ icon: Phone, label: "Phone", value: <a href={telHref(d.supportPhone)}>{d.supportPhone}</a> });
   if (d.address) rows.push({ icon: MapPin, label: "Address", value: d.address });
   if (showGrievanceOfficer && d.grievanceOfficer) {
     rows.push({

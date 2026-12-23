@@ -41,7 +41,6 @@ in production when they're missing or look like placeholders.
 | `CLOUDINARY_*` | for uploads | set | configured |
 | `FIREBASE_*` | for push | missing | not configured |
 | `NEXT_PUBLIC_SITE_URL`, `MOBILE_API_CORS_ORIGIN` | recommended | missing | not visible |
-| `LEGAL_ENTITY_NAME`, `SUPPORT_EMAIL`, `SUPPORT_PHONE`, `BUSINESS_ADDRESS`, `GRIEVANCE_OFFICER_NAME` (optional `LEGAL_JURISDICTION_CITY`) | **for Google Play and Razorpay review** | missing | not set yet. Until they are, the policy and contact pages show no email, phone or address, and start-up logs `startup.legal_details_missing`. The pages are static: redeploy after setting them |
 | `DB_POOL_MAX`, `DB_*_TIMEOUT_MS` | optional | defaults | keep `DB_TX_MAX_WAIT_MS` > `DB_CONNECT_TIMEOUT_MS` |
 | `SIGNUP_TRIAL_DAYS`, `RETENTION_*` | optional | defaults (90; retention ≥ 30) | |
 
@@ -134,6 +133,7 @@ to object storage). Rollback procedure: runbook §7.
 - [ ] Log drain + alerts + uptime check
 - [ ] In-region staging load test at expected peak (runbook §8)
 - [ ] Flutter apps tested against staging
-- [ ] Business details (`LEGAL_*`, `SUPPORT_*`, `BUSINESS_ADDRESS`, `GRIEVANCE_OFFICER_NAME`) set in Vercel and redeployed; `/privacy`, `/contact` and `/refund-policy` show them
+- [x] Business contact details on the policy and contact pages (`lib/legal/site.ts`: name, email, phone, grievance officer)
+- [ ] Business address added to `lib/legal/site.ts` (Razorpay asks for it; start-up logs `startup.legal_details_missing` until then)
 - [ ] Policy wording reviewed by someone qualified in Indian law (DPDP Act 2023, IT Rules 2011, Consumer Protection (E-Commerce) Rules 2020)
 - [ ] Mobile app: real launcher icon, upload key, Play Console App content and Data safety (`cafeos-app/docs/RELEASE.md`)

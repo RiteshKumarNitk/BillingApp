@@ -50,13 +50,14 @@ keeps the key that signs what users download, and the key above is only your upl
 
 ### Blockers (Play will reject the app without these)
 
-- [ ] **App icon.** The app still uses Flutter's default icon. Add a 1024×1024 PNG (for example
-      `assets/icon/icon.png`), add the `flutter_launcher_icons` dev dependency, configure it in
-      `pubspec.yaml`, run `dart run flutter_launcher_icons`, and rebuild. Play also needs a 512×512
-      version for the store listing.
-- [ ] **Business details on the website.** Set `LEGAL_ENTITY_NAME`, `SUPPORT_EMAIL`,
-      `SUPPORT_PHONE`, `BUSINESS_ADDRESS` and `GRIEVANCE_OFFICER_NAME` in Vercel and redeploy, so the
-      privacy policy and contact page show real contact details (see billing-web `.env.example`).
+- [x] **App icon.** Done: coffee cup on the coral gradient, with an Android adaptive icon and a
+      themed (monochrome) layer. Upload `branding/play-store-icon-512.png` as the store icon. To
+      change the design, edit `branding/generate-icons.cjs` and run it as its header says; it rewrites
+      every Android, iOS and web icon.
+- [x] **Contact details on the website.** Done in `billing-web/lib/legal/site.ts` (name, email,
+      phone, grievance officer). Still missing: a **business address** (Razorpay asks for one).
+- [ ] **Windows Developer Mode** on the build PC (Settings → System → For developers). This
+      Flutter version needs it to build an app with plugins.
 - [ ] **Upload key** created and backed up (section 1).
 - [ ] **Closed test.** New personal developer accounts must run a closed test with at least 12
       testers for 14 days before Play allows a production release. Organisation accounts are exempt.
@@ -108,6 +109,8 @@ something new, such as push notifications or crash reporting.
 - App name: CafeOS (the name under the icon is already "CafeOS").
 - Short description (80 characters max) and full description.
 - At least 2 phone screenshots; a feature graphic 1024×500.
-- Contact email (shown publicly on Play): use the same `SUPPORT_EMAIL` as the website.
+- Contact email (shown publicly on Play): riteshkumar.nitk21@gmail.com, the same as the website and
+  the app's Settings → Help & Support. Phone (optional on Play): +91 89468 87702.
+- Feature graphic 1024×500: not made yet.
 - Application ID `com.cafeos.cafeos_app` can never change once published. Change it now if you want a
   different one (`android/app/build.gradle.kts`, `namespace` and `applicationId`).
