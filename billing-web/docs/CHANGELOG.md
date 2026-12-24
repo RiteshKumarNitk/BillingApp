@@ -3,6 +3,27 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
+## 2026-12-25 — Discover: cafe reels in the customer app (branch `feature/discover`, not deployed)
+
+Details: `DISCOVER.md`. One additive migration (`20261225100000_discover`), **not applied to
+production**. No change to billing, POS, orders, menu management, Website Studio, permissions or
+existing APIs: Discover has its own routes under `/api/mobile/discover` and its own tables.
+
+### Added
+- **Customer app, new Discover tab:**
+  - Full-screen reels of cafes' photos and videos, with background music.
+  - Like (or double-tap), save, share, report, and hide a cafe's posts.
+  - Cafe profile with ratings and reviews (one per customer, editable).
+  - View menu, and Order now through the existing cart and checkout.
+- **Cafe owners, in the same app** (Discover → shop icon, owner login):
+  - Post up to 10 photos or a 90-second video, with a caption, one of six built-in tracks and a
+    featured menu item.
+  - Edit, hide and delete posts; see reviews and report one.
+- **Backend:** 16 routes. Uploads go straight from the phone to Cloudinary on a signed ticket, and
+  the server checks every file before saving. Three reports hide a post or review. Rate limits
+  and a cap of 20 posts per cafe per day.
+- **Website side:** none. The music files are served from `/discover/music/`, now a public path.
+
 ## 2026-12-24 — Session timeout, log out everywhere, safer cafe delete (deployed 2026-12-24)
 
 Fixes for findings from the production end-to-end run. No database migration.

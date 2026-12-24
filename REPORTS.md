@@ -7,6 +7,26 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-25 — Discover: cafe reels in the customer app
+
+**Scope:** new Discover tab in `cafeos-app` and its backend in `billing-web`.
+**Status:** built and tested locally on branch `feature/discover`. **Not merged, and its migration
+is not on production.**
+
+Found while testing, all fixed:
+- **Web build:** tap-to-pause didn't work on video reels.
+- **Screen readers:** post tiles were announced as "image".
+- **Wording:** the hidden-review note was wrong.
+
+Still open before release:
+- The privacy policy, account-deletion page and terms don't mention Discover yet.
+- No moderation screen: support restores reported content with SQL.
+- Untested: the real Cloudinary account and a real phone.
+
+Tests (local disposable database): Discover API 23/23, browser 26/26, app 40/40 with analyzer
+clean, unit 71/71, regression 71/71, features 41/41, actions 17/17, concurrency all pass.
+Details: `billing-web/docs/DISCOVER.md`, `billing-web/docs/QA_TEST_REPORT.md`.
+
 ## 2026-12-24 — Fixes from the production test: sessions, cafe delete, cart label
 
 **Scope:** M22, L26 and L27 from the production run. **Status:** fixed and deployed (M22 mitigated).

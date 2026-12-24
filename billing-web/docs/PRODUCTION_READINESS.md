@@ -54,12 +54,13 @@ comments: `.env.example`.
 |---|---|
 | Which database is production? | **Confirmed 2026-12-24: the `.env` database.** Its `Tenant` and `Website` scan counters stayed flat for 15 s, then rose (+12, +24) only when the live public cafe list (`/api/mobile/customer/cafes`) was called 4 times; all 3 cafes the live app lists exist there. The earlier guess ("very likely a different database", from a health-check test) was wrong. The same database also carries the October load-test history (baseline recorded 2026-10-28; 5 tenants, 10 sales; last activity 2026-12-19) |
 | Baseline (runbook §3.1) | done (production is the `.env` database) |
-| Pending migrations | **none.** On 2026-12-24 `prisma migrate deploy` applied `20261223100000_order_item_variant`, `…100100_stock_nonnegative_checks` (no-op: the constraints already existed, validated), `…100200_fk_lookup_indexes` and `20261224100000_website_studio_drafts`, before the code was merged. `prisma migrate diff` from the database to `schema.prisma` then printed an empty migration |
+| Pending migrations | **none for `main`** (the Discover branch adds one, below). On 2026-12-24 `prisma migrate deploy` applied `20261223100000_order_item_variant`, `…100100_stock_nonnegative_checks` (no-op: the constraints already existed, validated), `…100200_fk_lookup_indexes` and `20261224100000_website_studio_drafts`, before the code was merged. `prisma migrate diff` from the database to `schema.prisma` then printed an empty migration |
 | Destructive migration `drop_tenant_db_connection_string` | already applied on the `.env` database (column gone) |
 | Negative stock pre-check (§3.6) | production: 0 rows in all three tables (re-checked 2026-12-24) |
 | Drift | `.env` database: none except `SubscriptionPlan.allowedThemes` being `NOT NULL` there (stricter than the baseline; harmless) |
 | Index bloat | `.env` database: ~250 MB of empty index pages from the October load test. `REINDEX TABLE CONCURRENTLY` on 8 tables would reclaim it (a write; not done) |
 | `pg_stat_statements` | not installed on the `.env` database; recommended on production for query monitoring |
+| Discover migration `20261225100000_discover` (branch `feature/discover`) | **not applied to production.** Additive (5 new tables). Run `prisma migrate deploy` on production **before** merging the branch, or the Discover routes fail (nothing else uses the tables). See `DATABASE_CHANGELOG.md` and `DISCOVER.md` |
 | Website Studio migration `20261224100000_website_studio_drafts` | **applied to production 2026-12-24**, then the code was merged and deployed. Additive (3 nullable columns, 2 new tables). The owner asked to skip the Neon backup branch; Neon's built-in restore window still applies. See `DATABASE_CHANGELOG.md` |
 
 **Reaching Neon from this machine:** on 2026-12-24 the PC's DNS resolved Neon and the migrations ran

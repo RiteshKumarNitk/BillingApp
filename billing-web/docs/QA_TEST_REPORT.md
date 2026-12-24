@@ -4,6 +4,53 @@
 (production build, `next start`). Related: `BUG_REPORT.md` (what each test guards),
 `PERFORMANCE_REPORT.md` (load and query numbers), `PRODUCTION_READINESS.md` (what is still open).
 
+## 2026-12-25 — Discover in the customer app (branch `feature/discover`, not deployed)
+
+Run on a disposable local PostgreSQL 17 database (Docker) with all 13 migrations applied, against
+billing-web on `localhost:3217` and the app's web build (`flutter build web --release`). Uploads went
+to a local Cloudinary stand-in: no test touched the real Cloudinary account or production.
+
+| Suite | Command | Result |
+|---|---|---|
+| Discover API | `node scripts/qa/discover.cjs` | **23 / 23 pass** |
+| Unit tests (incl. 10 Discover) | `npm test` | **71 / 71 pass** |
+| TypeScript | `npx tsc --noEmit` | **Pass**, 0 errors |
+| Regression | `node scripts/qa/regression.cjs` | **71 / 71 pass** |
+| Concurrency and isolation | `node scripts/loadtest/concurrency.cjs` | **all pass** |
+| Features (HTTP) | `node scripts/loadtest/features.cjs` | **41 / 41 pass** |
+| Server actions | `node scripts/loadtest/actions.cjs` | **17 / 17 pass** |
+| Drift check | `prisma migrate diff … --script` | empty migration |
+| App analyzer | `flutter analyze` | **No issues** |
+| App tests (incl. 26 Discover) | `flutter test` | **40 / 40 pass** |
+| App in a browser | headless Edge driving the web build (one-off script) | **26 / 26 pass** |
+
+The browser run covered:
+- **Guest:** the first reel is the video and plays muted; tap pauses and plays; the next reel
+  pauses the previous video; another tab stops playback; liking asks to sign in; the cafe
+  profile shows the rating and reviews.
+- **Customer:** unlike and double-tap like reach the server; save and the Saved list; editing a
+  review; Order now opens the featured item; the cart badge; View menu.
+- **Owner:** a cashier is refused; the dashboard; a new photo post uploads with music and a
+  featured item and is first in the feed; hide; delete.
+- **Small phone:** all six tabs fit at 360 px. No page errors in any session.
+
+**Found and fixed during these runs:**
+- **Web build:** a single tap on a video reel didn't pause it, because the HTML video element's
+  own gesture handler won every tap. Fixed by excluding the video from hit testing; double-tap
+  already worked. Phones draw video differently and weren't affected.
+- **Screen readers:** post tiles were announced as "image" because the unlabelled thumbnail marked
+  the tile as an image. Discover pictures are now decorative; tiles read their caption and status.
+- **Wording:** a customer whose review was hidden after reports was told to edit it to repost it.
+  The server keeps it hidden after edits, so the note now says to contact support.
+
+**Not tested:**
+- The real Cloudinary account: upload limits and video processing.
+- A real Android or iOS phone: playback, music, the photo and video pickers.
+- Production: the migration is not applied there.
+- **Known web-build limitation:** in headless Chrome, a picture shown again after its widget was
+  disposed, or drawn over a playing video, can come out black or as a placeholder. The Android
+  app is not affected; the web build is only used for testing and demos.
+
 ## 2026-12-24 — Fixes for M22, L26 and L27 (on `main`)
 
 Run on a disposable local database (Docker `postgres:17`) against a production build (`next start`).

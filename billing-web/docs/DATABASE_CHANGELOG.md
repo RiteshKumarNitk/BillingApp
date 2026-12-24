@@ -9,6 +9,58 @@ Applied migrations are never edited. A change always ships as a new migration.
 
 ---
 
+## 20261225100000_discover — Discover reels in the customer app
+
+**Status:** **not applied to production.** Applied to a throwaway local PostgreSQL 17 database and
+tested there (see below). Branch `feature/discover`.
+
+**Why:** cafes post photos and videos to the customer app's Discover tab; customers like, save,
+review and report them. Details: [DISCOVER.md](DISCOVER.md).
+
+**What it does (additive only):** five new tables. No existing table, column, index or row changes.
+
+| Table | Key | Foreign keys (on delete) | Purpose |
+|---|---|---|---|
+| `DiscoverPost` | `id` | tenantId → Tenant (Cascade), productId → Product (SetNull) | a cafe's post: kind, caption, `media` JSONB, music track id, featured item, status and why hidden, share and report counts |
+| `DiscoverLike` | `(postId, customerId)` | post (Cascade), customer account (Cascade) | one like per customer and post |
+| `DiscoverSave` | `(postId, customerId)` | post (Cascade), customer account (Cascade) | one save per customer and post |
+| `DiscoverReview` | `id`, unique `(tenantId, customerId)` | tenant (Cascade), customer account (Cascade) | one rating (1–5) and comment per customer and cafe |
+| `DiscoverReport` | `id` | post, review, customer reporter (all Cascade) | a report on a post or a review, with a unique key per reporter and target |
+
+CHECK constraints enforce the allowed values (kind, status, hidden reason, report reason), the
+caption (2,200) and comment (1,000) lengths, the 1–5 rating, non-negative counts, and that a
+report has exactly one target and exactly one reporter. `createdById` and `reporterUserId` point
+at staff users without a foreign key, so deleting a staff user never deletes posts or reports.
+
+Likes and saves are counted from their tables, not stored on the post, so there is no counter to
+drift. Share and report counts are stored because they have no row per customer.
+
+**Safety on a live database:** creating new, empty tables takes no lock on existing tables
+other than a brief one for the foreign keys (Tenant, Product, CustomerAccount). Nothing is
+rewritten or backfilled.
+
+**Order of deployment:** run the migration **before** deploying the code. Without it, the
+Discover routes fail; nothing else uses the tables, so the rest of CafeOS is unaffected.
+
+**Rollback:** the tables can stay if the code is rolled back. To remove them entirely (this
+deletes every post, like, save, review and report):
+
+```sql
+DROP TABLE "DiscoverReport"; DROP TABLE "DiscoverLike"; DROP TABLE "DiscoverSave";
+DROP TABLE "DiscoverReview"; DROP TABLE "DiscoverPost";
+```
+
+Posts' photos and videos stay in Cloudinary under `discover/<tenantId>` and would need deleting there.
+
+**Tested (local throwaway database only):**
+- `prisma migrate deploy` applied it on top of the 12 earlier migrations.
+- The drift check (`prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma`)
+  printed an empty migration.
+- `scripts/qa/discover.cjs` (23 API checks) and the browser run of the app used the migrated
+  schema, including cascades when a customer account is deleted.
+
+---
+
 ## 20261224100000_website_studio_drafts — Website Studio
 
 **Status:** **applied to production on 2026-12-24** with `prisma migrate deploy`, before the code

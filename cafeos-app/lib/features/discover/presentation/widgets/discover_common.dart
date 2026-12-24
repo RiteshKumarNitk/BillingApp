@@ -292,6 +292,8 @@ class _ReportFormState extends State<_ReportForm> {
 }
 
 /// Fills its box with a network image, with a soft placeholder while loading and on errors.
+/// Hidden from screen readers: the pictures have no descriptions, and every place that shows one
+/// already has its caption, name or a label (an unlabelled image only made tiles read as "image").
 class DiscoverImage extends StatelessWidget {
   final String? url;
   final BoxFit fit;
@@ -304,13 +306,15 @@ class DiscoverImage extends StatelessWidget {
       color: const Color(0xFF2A2522),
       child: Center(child: Icon(placeholderIcon, color: Colors.white24, size: 32)),
     );
-    if (url == null || url!.isEmpty) return placeholder;
-    return CachedNetworkImage(
-      imageUrl: url!,
-      fit: fit,
-      fadeInDuration: const Duration(milliseconds: 150),
-      placeholder: (_, _) => placeholder,
-      errorWidget: (_, _, _) => placeholder,
+    if (url == null || url!.isEmpty) return ExcludeSemantics(child: placeholder);
+    return ExcludeSemantics(
+      child: CachedNetworkImage(
+        imageUrl: url!,
+        fit: fit,
+        fadeInDuration: const Duration(milliseconds: 150),
+        placeholder: (_, _) => placeholder,
+        errorWidget: (_, _, _) => placeholder,
+      ),
     );
   }
 }

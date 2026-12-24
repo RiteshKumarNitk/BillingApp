@@ -139,6 +139,32 @@ same-origin only.
 | `/api/mobile/customers/[id]` | PUT, DELETE | staff bearer JWT | any staff; MANAGE_USERS to change balances (PUT) and to DELETE |  |  |  |
 | `/api/mobile/customers` | GET, POST | staff bearer JWT | any staff; MANAGE_USERS to set opening balances |  |  |  |
 
+### Discover (customer app reels)
+
+Request and response shapes, limits and moderation: [DISCOVER.md](DISCOVER.md). "public" routes
+accept an optional customer token (adds `likedByMe`, `savedByMe`, `isMine`). Owner routes take the
+staff token from `/api/mobile/auth/login` and need role ADMIN or SUPERADMIN on a CAFE tenant; the
+cafe always comes from the token.
+
+| Route | Methods | Auth | Permission / role | Rate limit | Idempotent | Notes |
+|---|---|---|---|---|---|---|
+| `/api/mobile/discover/feed` | GET | public |  | yes |  | cursor pages; `tenantId`, `exclude` |
+| `/api/mobile/discover/music` | GET | public |  |  |  | the 6 built-in tracks |
+| `/api/mobile/discover/saved` | GET | customer bearer JWT |  | yes |  |  |
+| `/api/mobile/discover/posts/[id]/like` | POST, DELETE | customer bearer JWT |  | yes | yes |  |
+| `/api/mobile/discover/posts/[id]/save` | POST, DELETE | customer bearer JWT |  | yes | yes |  |
+| `/api/mobile/discover/posts/[id]/share` | POST | public |  | yes | yes | counted once per IP and post per 10 min |
+| `/api/mobile/discover/posts/[id]/report` | POST | customer bearer JWT |  | yes | yes | 3 reporters hide the post |
+| `/api/mobile/discover/cafes/[id]` | GET | public |  | yes |  | profile, rating, 5 reviews, posts |
+| `/api/mobile/discover/cafes/[id]/reviews` | GET, PUT, DELETE | GET public; PUT, DELETE customer bearer JWT |  | yes | PUT yes | one review per customer and cafe |
+| `/api/mobile/discover/reviews/[id]/report` | POST | customer bearer JWT |  | yes | yes |  |
+| `/api/mobile/discover/owner/posts` | GET, POST | staff bearer JWT | ADMIN / SUPERADMIN, CAFE | yes |  | 20 posts per 24 h |
+| `/api/mobile/discover/owner/posts/[id]` | PATCH, DELETE | staff bearer JWT | ADMIN / SUPERADMIN, CAFE |  |  | own cafe only, else 404 |
+| `/api/mobile/discover/owner/upload` | POST | staff bearer JWT | ADMIN / SUPERADMIN, CAFE | yes |  | signed Cloudinary upload ticket; 503 without Cloudinary |
+| `/api/mobile/discover/owner/products` | GET | staff bearer JWT | ADMIN / SUPERADMIN, CAFE |  |  | featured-item picker |
+| `/api/mobile/discover/owner/reviews` | GET | staff bearer JWT | ADMIN / SUPERADMIN, CAFE |  |  | includes hidden reviews |
+| `/api/mobile/discover/owner/reviews/[id]/report` | POST | staff bearer JWT | ADMIN / SUPERADMIN, CAFE | yes | yes |  |
+
 ### Public website and sign-up
 
 | Route | Methods | Auth | Permission / role | Rate limit | Idempotent | Notes |

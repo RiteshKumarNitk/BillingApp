@@ -68,9 +68,9 @@ keeps the key that signs what users download, and the key above is only your upl
 | Item | What to enter |
 |---|---|
 | Privacy policy | `https://billing-app-jade-beta.vercel.app/privacy` |
-| App access | Parts of the app need a login: give the reviewers a working test customer account (email and password) |
+| App access | Parts of the app need a login: give the reviewers a working test customer account (email and password). For Discover's owner area (Discover → shop icon), also give a test cafe owner login, or explain that it is only for cafes on CafeOS |
 | Ads | No ads |
-| Content rating | Complete the questionnaire: a food-ordering app with no violence, user-to-user chat or gambling |
+| Content rating | Complete the questionnaire: a food-ordering app with no violence, chat or gambling. Since Discover, users **do share content**: cafes post photos and videos, and customers post star ratings and written reviews that others can read. Answer yes to user-generated content |
 | Target audience | 18 and over (the privacy policy says CafeOS is not meant for under-18s) |
 | Data safety | See the table below |
 | Account deletion | In the app: Profile → Settings → Delete account. Web link: `https://billing-app-jade-beta.vercel.app/delete-account` |
@@ -95,15 +95,33 @@ something new, such as push notifications or crash reporting.
 | Approximate and precise location | Yes | Optional | App functionality: sort cafes by distance. Sent with the request, not stored, except coordinates the user saves with an address |
 | Purchase history (orders) | Yes | Required to order | App functionality |
 | Other in-app messages (order notifications) | Yes | Automatic | App functionality |
-| App interactions (favourite cafes) | Yes | Optional | App functionality |
-| Photos / videos | **No**: the camera only scans QR codes on the device | | |
+| App interactions (favourite cafes; Discover likes and saves) | Yes | Optional | App functionality |
+| Other user-generated content (Discover ratings, reviews and reports) | Yes | Optional | App functionality. Reviews show the first name and last initial |
+| Photos / videos | Yes, **only from cafe owners** who post to Discover (picked from their gallery) | Optional | App functionality. Customers' photos and videos are not collected; the camera only scans QR codes on the device |
 | Crash logs, diagnostics, advertising ID | **No** | | |
+
+### User-generated content (Discover)
+
+Play's user-generated content policy applies once people can read each other's reviews and cafes'
+posts. What the app already has:
+- Report a post or a review (reasons: spam, inappropriate, misleading, other). Three reports from
+  different people hide it until support checks it (`billing-web/docs/DISCOVER.md`, "Moderation").
+- Hide a cafe's posts from your own feed.
+- Owners can only post on their own cafe; music is from a built-in library, so no uploaded songs.
+
+Still needed before release:
+- [ ] Add Discover (reviews, likes, saves, owners' photos and videos) to the privacy policy and the
+      account-deletion page on the website, and a line on acceptable posts and reviews to the terms.
+- [ ] Decide who checks reports, and how fast. There is no moderation screen yet.
 
 ### Permissions
 
 - `CAMERA`: scanning a table's QR code. Used only on the scanner screen.
 - `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`: foreground only, for sorting cafes by distance and
   filling in an address. No background location.
+- Photos and videos (Discover owners only): picked with the system photo picker, so the app asks for
+  no storage or media permission on Android. iOS: `NSPhotoLibraryUsageDescription` is set in
+  `ios/Runner/Info.plist`.
 
 ### Store listing
 

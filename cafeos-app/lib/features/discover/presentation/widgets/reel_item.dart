@@ -218,7 +218,9 @@ class _ReelItemState extends State<ReelItem> with SingleTickerProviderStateMixin
     return ClipRect(
       child: FittedBox(
         fit: BoxFit.cover,
-        child: SizedBox(width: size.width > 0 ? size.width : 720, height: size.height > 0 ? size.height : 1280, child: VideoPlayer(v)),
+        // IgnorePointer: on the web the video is an HTML element whose own gesture handler would win
+        // every single tap, so tap-to-pause never fired. The GestureDetector around it gets all taps.
+        child: SizedBox(width: size.width > 0 ? size.width : 720, height: size.height > 0 ? size.height : 1280, child: IgnorePointer(child: VideoPlayer(v))),
       ),
     );
   }

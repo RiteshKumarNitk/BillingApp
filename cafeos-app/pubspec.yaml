@@ -90,7 +90,11 @@ dependencies:
   # API). flutter_map renders tiles/markers; latlong2 is its LatLng type.
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
+
+  # Discover: playing cafe videos and background music in the reels
   video_player: ^2.14.1
+
+  # Discover: cafe owners picking photos and videos for a post
   image_picker: ^1.2.4
 
 dev_dependencies:

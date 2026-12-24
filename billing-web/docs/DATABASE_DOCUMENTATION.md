@@ -82,6 +82,11 @@ Foreign keys and their delete rules below were read from a database built from t
 | WebsiteThemeSetting | no (platform) | — | PK `themeId` (superadmin on/off per Studio theme; no row = on) |
 | ContactLead | yes | tenantId → Tenant (Cascade) | `@@index([tenantId, createdAt])` |
 | MarketingLead | no (platform) | — | `@@index([createdAt])` |
+| DiscoverPost | yes | tenantId → Tenant (Cascade); productId → Product (SetNull) | `@@index([status, createdAt])`; `@@index([tenantId, createdAt])`; `@@index([productId])`; CHECKs on kind, status, hiddenReason, caption length, counts |
+| DiscoverLike | via parent | postId → DiscoverPost (Cascade); customerId → CustomerAccount (Cascade) | PK `(postId, customerId)`; `@@index([customerId])` |
+| DiscoverSave | via parent | postId → DiscoverPost (Cascade); customerId → CustomerAccount (Cascade) | PK `(postId, customerId)`; `@@index([customerId, createdAt])` |
+| DiscoverReview | yes | tenantId → Tenant (Cascade); customerId → CustomerAccount (Cascade) | `@@unique([tenantId, customerId])`; `@@index([tenantId, status, createdAt])`; `@@index([customerId])`; CHECKs on rating 1–5, status, comment length |
+| DiscoverReport | via target | postId → DiscoverPost (Cascade); reviewId → DiscoverReview (Cascade); reporterCustomerId → CustomerAccount (Cascade); `reporterUserId` has no foreign key | `@@unique([postId, reporterCustomerId])`; `@@unique([reviewId, reporterCustomerId])`; `@@unique([reviewId, reporterUserId])`; CHECKs: one target, one reporter, reason |
 
 ### Core relationships
 
@@ -96,6 +101,8 @@ Tenant ─┬─ User ── Role                      (staff, permissions)
         ├─ OrderRequest ── OrderRequestItem (online / QR orders → become a Transaction)
         ├─ TenantSubscription ── SubscriptionPlan;  Invoice ── TenantSubscription / Coupon
         ├─ Website (+ WebsiteDraft), WebsiteVisit, ContactLead, Table (QR), Shop, Employee, Expense, Discount, Unit
+        ├─ DiscoverPost ─┬─ DiscoverLike / DiscoverSave ── CustomerAccount
+        │                └─ DiscoverReport;  DiscoverReview ── CustomerAccount (+ DiscoverReport)
         └─ AuditLog, Notification
 ```
 
@@ -119,6 +126,7 @@ migration** — checksums are compared on deploy (and see runbook §3.5 on line 
 | `20261223100100_stock_nonnegative_checks` | `CHECK (stock >= 0)` on Product, ProductVariant, ProductBatch, `NOT VALID` (M4) | constraint; pre-check and validate per runbook §3.6 |
 | `20261223100200_fk_lookup_indexes` | Indexes on `OrderRequestItem(orderRequestId)`, `ProductVariant(productId)`, `ProductBatch(productId)` | indexes, `IF NOT EXISTS` |
 | `20261224100000_website_studio_drafts` | Website Studio: `Website.publishedAt`, `previousPublished`, `themeVersion`; tables `WebsiteDraft`, `WebsiteThemeSetting` (see `DATABASE_CHANGELOG.md`). **Applied to production 2026-12-24** | nullable columns + new tables |
+| `20261225100000_discover` | Discover (customer app reels): tables `DiscoverPost`, `DiscoverLike`, `DiscoverSave`, `DiscoverReview`, `DiscoverReport` with CHECK constraints (see `DISCOVER.md`). **Not yet applied to production** | new tables only |
 
 After every deploy, `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`
 must print `-- This is an empty migration.` (verified on the local test database on 2026-12-23
