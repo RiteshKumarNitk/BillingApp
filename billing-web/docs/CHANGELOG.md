@@ -48,6 +48,9 @@ calculations, transactions, authentication, permissions or subscription logic.
   "All systems operational" on the superadmin overview (L23).
 - Customer portal showed "Failed to load." to signed-out visitors (U13); product names cut off on
   phones (U14); raw payment codes and a stretched bar in charts (U15).
+- Production pages declared `http://localhost:3000` as their canonical and Open Graph URL, and the
+  sitemap, robots.txt and approval-email links used it too, because `NEXT_PUBLIC_SITE_URL` isn't set
+  on Vercel. `SITE_URL` now falls back to Vercel's production domain, then `NEXTAUTH_URL` (L24).
 
 ## 2026-12-24 — Promo videos; fixes found while recording them (on `main`)
 
