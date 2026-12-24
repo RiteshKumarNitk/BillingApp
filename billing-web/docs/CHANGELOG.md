@@ -3,11 +3,11 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
-## 2026-12-24 — Website Studio: themes, live editor, draft and publish (branch `feature/website-studio`, not deployed)
+## 2026-12-24 — Website Studio: themes, live editor, draft and publish (deployed 2026-12-24)
 
 Details: `WEBSITE_STUDIO_DOCUMENTATION.md`, `THEME_ARCHITECTURE.md`,
 `UI_UX_REDESIGN_REPORT.md`, `THEME_TEST_REPORT.md`, `DATABASE_CHANGELOG.md`. One additive
-migration (`20261224100000_website_studio_drafts`), not yet applied to production. No change to
+migration (`20261224100000_website_studio_drafts`), applied to production before the merge. No change to
 POS calculations, transactions, orders, payments, authentication or permissions.
 
 ### Added

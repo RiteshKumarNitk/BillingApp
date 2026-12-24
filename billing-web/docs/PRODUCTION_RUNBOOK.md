@@ -84,8 +84,9 @@ npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prism
 ```
 
 Done for the dev database on 2026-10-28 (re-checked read-only 2026-12-23: baseline + 7 applied,
-checksums match, the 3 `20261223…` migrations pending). **NOT VERIFIED for production** (I have no
-access). Production appears to use a different database from `.env`; see `PRODUCTION_READINESS.md` §3.
+checksums match, the 3 `20261223…` migrations pending). **Update 2026-12-24:** that database *is*
+production (confirmed, see `PRODUCTION_READINESS.md` §3). All 12 migrations are now applied there and
+the drift check prints an empty migration.
 
 ### 3.2 Every deploy
 

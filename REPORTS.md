@@ -12,8 +12,10 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 **Scope:** rebuild how cafes design their public website. Six genuinely different themes with
 demo restaurants, a live editor with draft, preview, publish and undo, guided setup, a public
 theme showcase, and a superadmin theme catalog. Every public page of a cafe's site follows its
-theme. Branch `feature/website-studio`, **not merged or deployed**. Tested on a local throwaway
-database only.
+theme. **Deployed 2026-12-24:** the four pending migrations (the three from 2026-12-23 plus this one)
+were applied to production first, then the branch was merged to `main`. Production's database was
+confirmed to be the one in `.env` (an earlier note guessed otherwise). Tested beforehand on a local
+throwaway database.
 
 **Delivered:** see `billing-web/docs/WEBSITE_STUDIO_DOCUMENTATION.md` (overview),
 `THEME_ARCHITECTURE.md`, `THEME_CUSTOMIZATION_GUIDE.md`, `TENANT_WEBSITE_SETUP.md`,

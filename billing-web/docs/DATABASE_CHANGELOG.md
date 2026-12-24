@@ -11,8 +11,9 @@ Applied migrations are never edited. A change always ships as a new migration.
 
 ## 20261224100000_website_studio_drafts — Website Studio
 
-**Status:** on branch `feature/website-studio`. **Not applied to production.** Applied and
-tested only on a throwaway local PostgreSQL 17 database.
+**Status:** **applied to production on 2026-12-24** with `prisma migrate deploy`, before the code
+was merged to `main`; the drift check against `schema.prisma` printed an empty migration. Tested
+first on a throwaway local PostgreSQL 17 database. The owner asked to skip the Neon backup branch.
 
 **Why:** Website Studio needs a draft that visitors can't see, a "last published" time, one-step
 undo, and a way for the superadmin to switch themes on and off.

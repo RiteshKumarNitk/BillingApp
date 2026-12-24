@@ -9,7 +9,7 @@ Procedures referenced here are in `PRODUCTION_RUNBOOK.md`; test evidence in `QA_
 | # | Item | Why it's urgent | Action (owner) |
 |---|---|---|---|
 | 1 | **Rotate the Neon database password and every credential that was ever committed.** | The GitHub repository is **public** and its history contains a database connection string with the owner role's password (and, separately, app login credentials in old README versions). Deleting a file doesn't remove it from history; anyone can read it. | Neon console → Roles → reset the password of the role in use, on every branch/project that shares it; update `DATABASE_URL` in Vercel and locally. Change the app passwords that were in the README. Consider making the repository private. Prefer a least-privilege app role over the owner role. |
-| 2 | **Check that production's database has the 3 new migrations.** | `main` auto-deploys to Vercel. The code deployed today (confirmed live: `/login` serves the new "CafeOS" title) expects `OrderRequestItem.variantId`. If production's database doesn't have migration `20261223100000`, placing an order fails (Prisma returns every column of the new row) and so does any screen that loads full order-item rows (kitchen display, order lists). The public tracking page selects named fields and would keep working. Production appears to use a different database from `.env` (see §3), so its state is unknown. | With production's `DATABASE_URL`: `npx prisma migrate status`. If the 3 are pending: take a Neon branch/snapshot, then `npx prisma migrate deploy` (all additive; runbook §3.2). |
+| 2 | ~~**Check that production's database has the 3 new migrations.**~~ **Done 2026-12-24:** they were pending on production and are now applied, together with the Website Studio migration (§3). No orders or bills were recorded between 19 Dec and the fix, so no sales were lost; any failed attempts would only show in Vercel's logs. | `main` auto-deploys to Vercel. The code deployed today (confirmed live: `/login` serves the new "CafeOS" title) expects `OrderRequestItem.variantId`. If production's database doesn't have migration `20261223100000`, placing an order fails (Prisma returns every column of the new row) and so does any screen that loads full order-item rows (kitchen display, order lists). The public tracking page selects named fields and would keep working. Production appears to use a different database from `.env` (see §3), so its state is unknown. | With production's `DATABASE_URL`: `npx prisma migrate status`. If the 3 are pending: take a Neon branch/snapshot, then `npx prisma migrate deploy` (all additive; runbook §3.2). |
 | 3 | **Stop deploying by pushing to `main`.** | Vercel deploys whatever lands on `main`, so code reaches production before its migrations (exactly what happened today). | Work on branches; run migrations; then merge. The unmerged `ci-cron-and-release-basics` branch contains a CI workflow that checks migrations on every push. Merge it carefully (it conflicts with this release's dunning and server-action changes). |
 
 ## 1. What was verified, and how
@@ -51,18 +51,19 @@ comments: `.env.example`.
 
 | Item | Status |
 |---|---|
-| Which database is production? | **Unconfirmed.** Hitting production's health endpoint created no session on the `.env` database, so production very likely uses a different database (or Neon branch). The `.env` database matches the runbook's "dev database" (baseline recorded 2026-10-28; load-test traffic that day; 5 tenants, 10 sales; last activity 2026-12-19) |
-| Baseline (runbook §3.1) | done on the `.env` database; **unknown on production** |
-| Pending migrations | `.env` database: `20261223100000_order_item_variant`, `…100100_stock_nonnegative_checks` (no-op there: constraints already exist and are validated), `…100200_fk_lookup_indexes`. Production: unknown — see Urgent #2 |
+| Which database is production? | **Confirmed 2026-12-24: the `.env` database.** Its `Tenant` and `Website` scan counters stayed flat for 15 s, then rose (+12, +24) only when the live public cafe list (`/api/mobile/customer/cafes`) was called 4 times; all 3 cafes the live app lists exist there. The earlier guess ("very likely a different database", from a health-check test) was wrong. The same database also carries the October load-test history (baseline recorded 2026-10-28; 5 tenants, 10 sales; last activity 2026-12-19) |
+| Baseline (runbook §3.1) | done (production is the `.env` database) |
+| Pending migrations | **none.** On 2026-12-24 `prisma migrate deploy` applied `20261223100000_order_item_variant`, `…100100_stock_nonnegative_checks` (no-op: the constraints already existed, validated), `…100200_fk_lookup_indexes` and `20261224100000_website_studio_drafts`, before the code was merged. `prisma migrate diff` from the database to `schema.prisma` then printed an empty migration |
 | Destructive migration `drop_tenant_db_connection_string` | already applied on the `.env` database (column gone) |
-| Negative stock pre-check (§3.6) | `.env` database: 0 rows in all three tables |
+| Negative stock pre-check (§3.6) | production: 0 rows in all three tables (re-checked 2026-12-24) |
 | Drift | `.env` database: none except `SubscriptionPlan.allowedThemes` being `NOT NULL` there (stricter than the baseline; harmless) |
 | Index bloat | `.env` database: ~250 MB of empty index pages from the October load test. `REINDEX TABLE CONCURRENTLY` on 8 tables would reclaim it (a write; not done) |
 | `pg_stat_statements` | not installed on the `.env` database; recommended on production for query monitoring |
-| Website Studio migration `20261224100000_website_studio_drafts` | on branch `feature/website-studio` only. Additive (3 nullable columns, 2 new tables). **Run it before deploying that branch**: the Website Studio and `/admin/themes` pages need it, while public sites and the customer app work with or without it. Tested only on a local throwaway database. See `DATABASE_CHANGELOG.md` |
+| Website Studio migration `20261224100000_website_studio_drafts` | **applied to production 2026-12-24**, then the code was merged and deployed. Additive (3 nullable columns, 2 new tables). The owner asked to skip the Neon backup branch; Neon's built-in restore window still applies. See `DATABASE_CHANGELOG.md` |
 
-**From this machine, Prisma can't reach Neon:** the router's DNS refuses `*.neon.tech` lookups
-(public resolvers answer fine). Set the PC's DNS to 1.1.1.1 / 8.8.8.8, or run migrations from CI.
+**Reaching Neon from this machine:** on 2026-12-24 the PC's DNS resolved Neon and the migrations ran
+from here (the first attempt timed out while the compute woke up). Earlier, the router's DNS refused
+`*.neon.tech` lookups (public resolvers answered fine). Set the PC's DNS to 1.1.1.1 / 8.8.8.8, or run migrations from CI.
 
 ## 4. Scheduled jobs (runbook §4)
 
@@ -114,7 +115,6 @@ to object storage). Rollback procedure: runbook §7.
 | Risk | Severity | Note |
 |---|---|---|
 | Leaked credentials (Urgent #1) | Critical | until rotated |
-| Production migrations unknown (Urgent #2) | Critical | until checked |
 | H13: lapsed tenants can't log in to renew; Razorpay not configured in production | High | today only a superadmin can restore a tenant (Mark Paid — fixed in this release) |
 | No email in production | High | tenants get no payment or dunning notices; customer-app password reset can't work |
 | No backups verified, no alerts | High | |
@@ -128,7 +128,7 @@ to object storage). Rollback procedure: runbook §7.
 - [ ] All required env vars set in Vercel with real values; `SKIP_ENV_VALIDATION` not set
 - [ ] Razorpay live keys + webhook secret; one real ₹1 test payment and one renewal webhook observed
 - [ ] SMTP configured; one email of each kind received
-- [ ] `prisma migrate status` clean on production; drift check prints an empty migration
+- [x] `prisma migrate status` clean on production; drift check prints an empty migration (2026-12-24)
 - [ ] Neon PITR confirmed; restore drill done; off-platform backup running
 - [ ] Cron jobs scheduled with the Bearer secret; first runs logged as `cron.*.completed`
 - [ ] Log drain + alerts + uptime check

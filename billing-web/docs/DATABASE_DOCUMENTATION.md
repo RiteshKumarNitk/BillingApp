@@ -118,7 +118,7 @@ migration** — checksums are compared on deploy (and see runbook §3.5 on line 
 | `20261223100000_order_item_variant` | `OrderRequestItem.variantId` — online orders remember the size ordered (H9) | nullable column |
 | `20261223100100_stock_nonnegative_checks` | `CHECK (stock >= 0)` on Product, ProductVariant, ProductBatch, `NOT VALID` (M4) | constraint; pre-check and validate per runbook §3.6 |
 | `20261223100200_fk_lookup_indexes` | Indexes on `OrderRequestItem(orderRequestId)`, `ProductVariant(productId)`, `ProductBatch(productId)` | indexes, `IF NOT EXISTS` |
-| `20261224100000_website_studio_drafts` | Website Studio: `Website.publishedAt`, `previousPublished`, `themeVersion`; tables `WebsiteDraft`, `WebsiteThemeSetting` (see `DATABASE_CHANGELOG.md`). **Branch `feature/website-studio`, not yet on production** | nullable columns + new tables |
+| `20261224100000_website_studio_drafts` | Website Studio: `Website.publishedAt`, `previousPublished`, `themeVersion`; tables `WebsiteDraft`, `WebsiteThemeSetting` (see `DATABASE_CHANGELOG.md`). **Applied to production 2026-12-24** | nullable columns + new tables |
 
 After every deploy, `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`
 must print `-- This is an empty migration.` (verified on the local test database on 2026-12-23
@@ -144,4 +144,6 @@ two harmless ways, found by comparing their catalogs (read-only):
 | `*_stock_nonnegative` CHECKs | added `NOT VALID` by `20261223100100` (validate per runbook §3.6) | already present and validated (old history); the migration is a no-op |
 
 Everything else (columns, indexes, constraints, FK rules) matched, apart from the three
-`20261223…` migrations not yet applied there. Production was not compared (no access).
+`20261223…` migrations not yet applied there. **Update 2026-12-24:** this "dev database" is
+production (see `PRODUCTION_READINESS.md` §3). All migrations are now applied there, and
+`prisma migrate diff` against `schema.prisma` prints an empty migration.
