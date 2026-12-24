@@ -4,6 +4,45 @@
 (production build, `next start`). Related: `BUG_REPORT.md` (what each test guards),
 `PERFORMANCE_REPORT.md` (load and query numbers), `PRODUCTION_READINESS.md` (what is still open).
 
+## 2026-12-24 — End-to-end run on production with a temporary test cafe
+
+Approved by the owner. One test cafe ("E2E Test Cafe", owner and customer e-mails on
+`example.com`) was created on the live site, taken through every main flow, then deleted.
+Script: a one-off driver (headless Edge over the DevTools protocol, plus plain HTTP for the app
+APIs); every result was checked in the production database, read-only, except the steps below.
+
+**Writes to production:** only through the app itself (sign-up, products, bills, orders, staff,
+website), plus two database steps limited to the test cafe: the **approval** (there is no
+superadmin login for production, so it mirrors `toggleTenantStatus` + `ensureStarterSubscription`:
+status ACTIVE, version + 1, a Starter trial, an audit entry) and the **cleanup**.
+
+| # | Flow | Result |
+|---|---|---|
+| R1–R4 | Sign-up through `/api/register` → PENDING cafe with 3 roles, shop and website rows; PENDING owner refused at login (401); approved → owner logs in | pass |
+| W1–W2 | Owner logs in; adds 2 products through the product form (stock 20 and 10, GST 5 % exclusive) | pass |
+| W3 | POS bill 2 × ₹120 + 1 × ₹150, cash, dine-in table 5 → **₹409.50** (₹390 + ₹19.50 GST), button total matched, stock 20→18 and 10→9 | pass |
+| W4 | The exact checkout request replayed with the same `Idempotency-Key` → same bill returned, still 1 bill, stock unchanged | pass |
+| W5–W6 | Receipt and transaction list show the bill; the bill's kitchen ticket arrives as Preparing → Ready → Served | pass |
+| S1–S2 | Website Studio: picked the theme the Starter plan allows (Urban Fast Food), published; home, menu, About, Contact all themed, menu shows both products | pass |
+| S3–S4 | Guest order from the cafe's website (1 × Sandwich); tracking page themed | pass |
+| A1–A4 | Customer app API: sign-up, cafe appears in discovery, menu, order (retry with the same key → same order), merchant app login lists both orders | pass |
+| T1–T2 | Owner creates a Cashier; Cashier can bill (stock 18→16, 8→7) but gets 403 on the sales export and staff list and "You don't have access to reports" | pass |
+| O1 | Orders screen: website order accepted; app order rejected through the confirmation dialog | pass |
+| O2 | Kitchen: website order Preparing → Ready → paid in cash → COMPLETED, sale recorded (bills 1→2), sandwich 9→8; the rejected order deducted nothing | pass |
+| O3 | Tracking page 200; customer app shows the app order REJECTED; 1 notification | pass |
+| O4 | Dashboard shows the day's ₹567 (₹409.50 + ₹157.50); reports load; sales CSV has both bills; GST CSV 200 | pass |
+| O5 | Another cafe's receipt (`/billing/<their id>`) with this login → "not found", nothing shown (but HTTP 200, see L28) | pass |
+| O6 | Razorpay webhook with a bad signature → 503 (payments not configured); cron without / with a wrong secret → 401 / 401 | pass |
+| O7 | Logout sends the browser to login; **a session cookie copied before logout still worked afterwards (200)** — see M22 | recorded |
+| C1–C3 | Cafe and customer account deleted; **all 38 tables have exactly the row counts from before the test**; the 5 existing cafes' stock unchanged; test site 404 and gone from the app's cafe list | pass |
+
+**30/30 checks pass.** Four failures on the first attempts were bugs in the test script, fixed and
+re-run: POS bills go straight to "Preparing" (the test expected "New"); the website cart button's
+text ends with "View order"; the export is `/api/export/sales`; `/api/transactions/<id>` has no GET.
+
+**Not covered:** real payments (Razorpay not configured), e-mail (SMTP not configured), image
+upload, the Flutter apps themselves (their APIs were), the superadmin screens on production.
+
 > **2026-12-24, branch `feature/website-studio`:** the same environment was used again, with the
 > Website Studio migration applied (12 migration folders: baseline + 11). The suites below were re-run on the
 > final build of that branch: regression 71/71, features 41/41, actions 17/17, concurrency 13/13,

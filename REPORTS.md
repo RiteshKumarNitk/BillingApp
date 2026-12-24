@@ -7,6 +7,19 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-24 — End-to-end test on production
+
+**Scope:** the full owner → customer → kitchen flow on the live site, with a temporary test cafe
+(approved by the owner), deleted afterwards. **30/30 checks pass**; cleanup verified (all 38
+tables back to their earlier row counts, the existing cafes untouched). Details:
+`billing-web/docs/QA_TEST_REPORT.md`.
+
+**New findings (open):** M22 logout doesn't revoke a copied session cookie (30-day JWT); L26
+deleting a cafe with sales fails with a misleading message; L27 "1 items" screen-reader label;
+L28 not-found receipt returns HTTP 200. See `billing-web/docs/BUG_REPORT.md`.
+
+---
+
 ## 2026-12-24 — Website Studio: tenant websites, themes and publishing
 
 **Scope:** rebuild how cafes design their public website. Six genuinely different themes with

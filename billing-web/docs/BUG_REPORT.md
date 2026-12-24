@@ -144,6 +144,15 @@ build crashes; going back to a picture that was shown before can render it black
 quirk). Neither affects the Android app, which is what ships; noted for when a web version is
 planned.
 
+### Found by the production end-to-end run (2026-12-24, open)
+
+| ID | Severity | Where | Problem | Reproduced | Recommended fix |
+|---|---|---|---|---|---|
+| M22 | Medium | `lib/auth/nextauth.ts` (JWT sessions, 30-day `maxAge`) | Logging out only deletes the cookie in that browser. A session cookie copied before logout kept working afterwards (`/api/tenant/kitchen` → 200). A stolen cookie stays valid for up to 30 days unless the password is reset (which sets `sessionsValidAfter`). | **Yes**, on production | Shorter staff sessions (e.g. 12–24 h, refreshed while in use) and a "Log out of all devices" button that sets `sessionsValidAfter`; or store a session id and revoke it on logout |
+| L26 | Low | `lib/actions/tenants.ts` `deleteTenant` | Deleting a cafe that has any bill fails: `TransactionItem` → `Transaction` and → `Product` are `RESTRICT`, so the cascade from `Tenant` stops. The superadmin sees "Failed to delete tenant. Please try again." | No (follows from the foreign keys; the test cleanup had to delete bill lines first) | Don't delete cafes with sales (GST records must be kept): say so and offer Deactivate instead |
+| L27 | Low | cafe website cart button | Screen-reader label reads "Open cart, 1 items" | Yes, on production | Singular/plural label |
+| L28 | Low | `app/(app)/billing/[id]` | A bill that isn't yours (or doesn't exist) shows the not-found screen but with HTTP 200, because `loading.tsx` streams the page before `notFound()` runs. No data is shown. | Yes, on production | None needed for security; acceptable |
+
 ### Found during the Website Studio work (2026-12-24)
 
 **Already on `main` (live):**

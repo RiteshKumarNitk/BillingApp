@@ -23,6 +23,7 @@ Procedures referenced here are in `PRODUCTION_RUNBOOK.md`; test evidence in `QA_
 | Staff session revocation | Rejected within 30 s | concurrency.cjs |
 | Production health endpoint | `200`, database OK | `GET https://billing-app-jade-beta.vercel.app/api/health` (2026-12-23) |
 | `.env` database: migrations, drift, data integrity | Read-only check; 3 migrations pending, no unexpected drift | `BUG_REPORT.md` → "Read-only check" |
+| **End-to-end on production** (2026-12-24) | 30/30: sign-up → approval → products → POS bill (GST, stock, double submit) → kitchen → Website Studio publish → website and app orders → accept / reject → completion → tracking → dashboard, reports, CSV → Cashier permissions → cross-cafe access → secrets → logout. Test cafe deleted; every table's row count back to the snapshot | `QA_TEST_REPORT.md` → "End-to-end run on production" |
 
 ## 2. Environment configuration
 
