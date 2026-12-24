@@ -1,0 +1,66 @@
+{
+  "id": "907f7069-8c11-435c-be4a-84fa591ebd47",
+  "kind": "VIDEO",
+  "caption": "Slow mornings at Saffron Sips. Our signature latte, poured fresh every few minutes. ☕✨ #CafeLatte #Jaipur",
+  "media": [
+    {
+      "type": "video",
+      "url": "https://res.cloudinary.com/democloud/video/upload/ac_aac,c_limit,h_1280,q_auto,vc_h264,w_720/v1798134959/discover/75522303-325c-4c4b-a1c5-017c40b109dd/5373a3fa12c42dd1e4a8.mp4?_a=BAMAAAeE0",
+      "thumbUrl": "https://res.cloudinary.com/democloud/video/upload/c_fill,h_480,q_auto,so_0,w_480/v1798134959/discover/75522303-325c-4c4b-a1c5-017c40b109dd/5373a3fa12c42dd1e4a8.jpg?_a=BAMAAAeE0",
+      "posterUrl": "https://res.cloudinary.com/democloud/video/upload/c_limit,h_1280,q_auto,so_0,w_720/v1798134959/discover/75522303-325c-4c4b-a1c5-017c40b109dd/5373a3fa12c42dd1e4a8.jpg?_a=BAMAAAeE0",
+      "width": 720,
+      "height": 1280,
+      "durationSec": 9
+    }
+  ],
+  "music": {
+    "id": "morning-brew",
+    "title": "Morning Brew",
+    "mood": "Bright",
+    "durationSec": 30,
+    "artist": "CafeOS Music",
+    "url": "https://example.test/discover/music/morning-brew.m4a"
+  },
+  "product": {
+    "id": "2a7c460a-ec4a-4cc3-aad6-cfcfc499fc84",
+    "name": "Cafe Latte",
+    "salePrice": 180,
+    "imageUrl": "https://example.test/products/cafe-latte.png"
+  },
+  "createdAt": "2026-12-24T17:56:00.027Z",
+  "likeCount": 2,
+  "saveCount": 0,
+  "shareCount": 0,
+  "likedByMe": false,
+  "savedByMe": false,
+  "shareUrl": "https://example.test/s/saffron-sips",
+  "cafe": {
+    "id": "75522303-325c-4c4b-a1c5-017c40b109dd",
+    "name": "Saffron Sips Cafe",
+    "websiteSlug": "saffron-sips",
+    "tagline": "Coffee, chai & comfort food",
+    "logoUrl": "https://example.test/logos/saffron-sips.png",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "latitude": 26.9157,
+    "longitude": 75.804,
+    "theme": "modern-coffee",
+    "appearance": {
+      "colors": {
+        "text": "#3B2A20",
+        "accent": "#D4A24C",
+        "primary": "#6F4E37",
+        "secondary": "#D4A24C",
+        "background": "#FFF8F0"
+      },
+      "navStyle": "pill",
+      "cardStyle": "shadow",
+      "buttonStyle": "pill"
+    },
+    "hours": null,
+    "rating": {
+      "average": 4.5,
+      "count": 2
+    }
+  }
+}
