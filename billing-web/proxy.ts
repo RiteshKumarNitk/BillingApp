@@ -69,7 +69,10 @@ export async function proxy(request: NextRequest) {
     // Website Studio theme showcase: the demo restaurant sites and the demo customizer (sample
     // data only, nothing is saved), plus the theme photos and screenshots in public/themes/.
     pathname.startsWith('/website-themes/') ||
-    pathname.startsWith('/themes/')
+    pathname.startsWith('/themes/') ||
+    // Discover background-music files for the customer app (public/discover/music/, generated
+    // in-house, no data). The app has no website session, so these must be public.
+    pathname.startsWith('/discover/music/')
   ) {
     return NextResponse.next();
   }

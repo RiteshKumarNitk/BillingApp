@@ -34,6 +34,7 @@ import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/welcome/presentation/pages/welcome_page.dart';
 import '../../features/loyalty/presentation/pages/loyalty_page.dart';
+import '../../features/discover/discover_module.dart';
 import '../di/service_locator.dart';
 import '../storage/local_storage_service.dart';
 import 'go_router_refresh_stream.dart';
@@ -117,12 +118,14 @@ GoRouter buildAppRouter(AuthCubit authCubit) {
       GoRoute(path: '/settings/delete-account', builder: (context, state) => const DeleteAccountPage()),
       GoRoute(path: '/profile/edit', builder: (context, state) => EditProfilePage(customer: state.extra as Customer)),
       GoRoute(path: '/search', builder: (context, state) => const SearchPage()),
+      ...discoverRoutes(),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => HomeShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(path: '/home', builder: (context, state) => const HomePage()),
           ]),
+          StatefulShellBranch(routes: [discoverTabRoute()]),
           StatefulShellBranch(routes: [
             GoRoute(
               path: '/cafes',

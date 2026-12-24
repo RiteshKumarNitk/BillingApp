@@ -78,6 +78,8 @@ import '../../features/addresses/presentation/cubit/addresses_cubit.dart';
 
 import '../../features/map/presentation/cubit/map_cubit.dart';
 
+import '../../features/discover/discover_module.dart';
+
 final sl = GetIt.instance;
 
 /// Registration order matters: core singletons first, then each feature's
@@ -171,4 +173,7 @@ Future<void> initServiceLocator() async {
   // Map — reuses the same GetCafesUseCase/LocationService as Cafes/Home, just a different cubit
   // shaped around map+list view state and client-side Open Now/radius filters.
   sl.registerFactory(() => MapCubit(getCafesUseCase: sl(), locationService: sl()));
+
+  // Discover — cafes' photo and video reels; everything it needs is registered in its own module.
+  await registerDiscover(sl);
 }

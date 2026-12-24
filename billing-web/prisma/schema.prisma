@@ -71,6 +71,8 @@ model Tenant {
   websiteVisits      WebsiteVisit[]
   contactLeads       ContactLead[]
   favoritedBy        CustomerFavorite[]
+  discoverPosts      DiscoverPost[]
+  discoverReviews    DiscoverReview[]
 
   // Storefront slug resolution matches websiteSlug OR website OR domain; the other two are unique
   // (indexed), this makes the whole OR index-backed instead of a Tenant seq scan per page view.
@@ -178,6 +180,7 @@ model Product {
   serials           ProductSerial[]
   variants          ProductVariant[]
   transactionItems  TransactionItem[]
+  discoverPosts     DiscoverPost[]
 
   @@unique([tenantId, barcode])
 }
@@ -275,6 +278,10 @@ model CustomerAccount {
   notifications    Notification[]
   favorites        CustomerFavorite[]
   addresses        CustomerAddress[]
+  discoverLikes    DiscoverLike[]
+  discoverSaves    DiscoverSave[]
+  discoverReviews  DiscoverReview[]
+  discoverReports  DiscoverReport[]
 }
 
 // Saved delivery addresses for a customer's profile — future-ready for when DELIVERY orderType
@@ -857,4 +864,102 @@ model MarketingLead {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+// ─── Discover (customer app only) ─────────────────────────────────────────────────────────────
+// Cafe posts (photos or a video, optional background music and featured menu item), likes, saves,
+// cafe reviews and content reports. Isolated feature: only app/api/mobile/discover/* reads or
+// writes these tables (see docs/DISCOVER.md). Every row cascades from its cafe, and customer rows
+// cascade from the CustomerAccount, so deleting a cafe or a customer account cleans up on its own.
+// CHECK constraints for kind/status/rating/reason live in the migration SQL.
+
+model DiscoverPost {
+  id           String   @id @default(uuid())
+  tenantId     String
+  // Staff user who posted. No foreign key: removing a staff member must not remove the cafe's posts.
+  createdById  String?
+  kind         String // PHOTO | VIDEO
+  caption      String   @default("")
+  // [{ type: "image" | "video", publicId, url, posterUrl, width, height, durationSec }], built by
+  // the server from verified uploads (lib/discover/media.ts), never taken from the client.
+  media        Json
+  musicTrackId String? // lib/discover/music.ts
+  productId    String?
+  status       String   @default("PUBLISHED") // PUBLISHED | HIDDEN
+  hiddenReason String? // OWNER | REPORTS
+  shareCount   Int      @default(0)
+  reportCount  Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product      Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  likes        DiscoverLike[]
+  saves        DiscoverSave[]
+  reports      DiscoverReport[]
+
+  @@index([status, createdAt])
+  @@index([tenantId, createdAt])
+  @@index([productId])
+}
+
+model DiscoverLike {
+  postId     String
+  customerId String
+  createdAt  DateTime        @default(now())
+  post       DiscoverPost    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  customer   CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@id([postId, customerId])
+  @@index([customerId])
+}
+
+model DiscoverSave {
+  postId     String
+  customerId String
+  createdAt  DateTime        @default(now())
+  post       DiscoverPost    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  customer   CustomerAccount @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@id([postId, customerId])
+  @@index([customerId, createdAt])
+}
+
+model DiscoverReview {
+  id          String           @id @default(uuid())
+  tenantId    String
+  customerId  String
+  rating      Int // 1-5
+  comment     String?
+  status      String           @default("PUBLISHED") // PUBLISHED | HIDDEN
+  reportCount Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer    CustomerAccount  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  reports     DiscoverReport[]
+
+  @@unique([tenantId, customerId])
+  @@index([tenantId, status, createdAt])
+  @@index([customerId])
+}
+
+// One report per reporter per post or review. Exactly one target and one reporter (CHECK in SQL).
+model DiscoverReport {
+  id                 String           @id @default(uuid())
+  postId             String?
+  reviewId           String?
+  reporterCustomerId String?
+  // Staff user (a cafe owner reporting a review on their cafe). No foreign key, like createdById.
+  reporterUserId     String?
+  reason             String // SPAM | INAPPROPRIATE | MISLEADING | OTHER
+  details            String?
+  createdAt          DateTime         @default(now())
+  post               DiscoverPost?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  review             DiscoverReview?  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter           CustomerAccount? @relation(fields: [reporterCustomerId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, reporterCustomerId])
+  @@unique([reviewId, reporterCustomerId])
+  @@unique([reviewId, reporterUserId])
+  @@index([reviewId])
+  @@index([reporterCustomerId])
 }

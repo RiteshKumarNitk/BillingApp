@@ -47,6 +47,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>CafeOS needs camera access to scan a table's QR code for dine-in ordering.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Cafe owners choose photos and videos from their library to post on Discover.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>CafeOS uses your location to show cafes near you.</string>
 </dict>
