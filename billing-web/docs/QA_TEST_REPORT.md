@@ -4,6 +4,30 @@
 (production build, `next start`). Related: `BUG_REPORT.md` (what each test guards),
 `PERFORMANCE_REPORT.md` (load and query numbers), `PRODUCTION_READINESS.md` (what is still open).
 
+## 2026-12-24 — Fixes for M22, L26 and L27 (on `main`)
+
+Run on a disposable local database (Docker `postgres:17`) against a production build (`next start`).
+Script: a one-off driver (headless Edge over the DevTools protocol, plus HTTP); idle cookies were
+forged with the local test secret to stand in for "last used 25 h ago".
+
+| # | Check | Result |
+|---|---|---|
+| F1 | Session check re-issues the cookie with a fresh issue time | pass |
+| F2 | Staff cookie last refreshed 25 h ago → pages go to login, APIs 401, login page loads without a redirect loop | pass |
+| F3 | Staff cookie refreshed 23 h ago still works | pass |
+| F4 | Customer web session 10 days old still works (customers keep 30 days) | pass |
+| F5 | An open app tab pings the session on load (keep-alive) | pass |
+| F6 | Log out of all devices: this browser → login; staff-app token 401 at once; a second browser 401 within 14 s; audit entry written; logging in again works | pass |
+| F7 | Delete a cafe with 1,232 bills → refused with a clear message; cafe and data kept | pass |
+| F8 | Delete a cafe without sales → deleted, toast shown | pass |
+| F9 | Cart button label "Open cart, 1 item" → "Open cart, 2 items" | pass |
+
+Also run on the final code: type check clean; production build with no warnings; unit tests 61/61
+(4 new for the idle rule); regression 71/71; features 41/41; server actions 17/17; concurrency and
+isolation 13/13. Lint: no new errors in the changed files (the one remaining in `TopNav.tsx` predates this change).
+
+Not tested: the 24-hour timeout on a real device over a real day (simulated with forged cookies, above).
+
 ## 2026-12-24 — End-to-end run on production with a temporary test cafe
 
 Approved by the owner. One test cafe ("E2E Test Cafe", owner and customer e-mails on

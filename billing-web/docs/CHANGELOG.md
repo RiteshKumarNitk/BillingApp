@@ -3,6 +3,25 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
+## 2026-12-24 — Session timeout, log out everywhere, safer cafe delete (deployed 2026-12-24)
+
+Fixes for findings from the production end-to-end run. No database migration.
+
+### Security
+- **M22:** a staff web session now ends after **24 hours without use**. Open tabs keep it alive
+  (a session check every 10 minutes and when the tab comes back into view), so someone working
+  all day is not signed out. Customer sessions are unchanged (30 days).
+  After this deploy, staff who haven't used the app for over a day sign in once more.
+- **M22:** new **Log out of all devices** in the account menu (with a confirmation). It signs the
+  user out on every browser and the staff app within about 30 seconds, and writes an audit-log
+  entry.
+
+### Fixed
+- **L26:** deleting a cafe that has sales is refused with a clear reason ("… has 1,232 bills.
+  Sales records have to be kept for GST … Deactivate it instead.") instead of "Please try again".
+  Cafes without sales now delete cleanly.
+- **L27:** the cafe website's cart button reads "Open cart, 1 item" (was "1 items") for screen readers.
+
 ## 2026-12-24 — Website Studio: themes, live editor, draft and publish (deployed 2026-12-24)
 
 Details: `WEBSITE_STUDIO_DOCUMENTATION.md`, `THEME_ARCHITECTURE.md`,

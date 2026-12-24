@@ -14,7 +14,7 @@ production. Finding IDs match [BUG_REPORT.md](BUG_REPORT.md).
 | Privilege escalation through the staff mobile API | **Critical** (C1: any cashier could mint owner accounts) | Fixed, tested | Low |
 | Authorization gaps (missing permission checks) | High (H3, H5, M6, M14) | Fixed, tested | Low — checks are per route; new routes must add their own |
 | Sensitive data sent to the browser | High (H11 password hashes; M8/M13 Aadhaar URL, billing state) | Fixed, tested | Low |
-| Session / token revocation | High (H4 staff tokens; M5 customer web sessions) | Fixed, tested | Low — revocation takes effect within ~30 s (cache) |
+| Session / token revocation | High (H4 staff tokens; M5 customer web sessions); Medium (M22 copied staff cookies) | Fixed, tested; M22 mitigated | Low — revocation takes effect within ~30 s (cache); a copied staff cookie that stays in use works until "Log out of all devices" |
 | Money integrity (client-trusted amounts) | High (H1, H2) | Fixed, tested | Low |
 | Payment webhook | Medium (H8, M1) | Fixed, tested | Low — event ordering limitation (see below) |
 | Multi-tenant isolation | Medium (by convention only) | Spot-checked; cross-tenant ids refused in tests | **Medium** — no database row-level security |
@@ -32,6 +32,7 @@ production. Finding IDs match [BUG_REPORT.md](BUG_REPORT.md).
 | H11 | Exposure | Team page serialized full `User` rows, including **bcrypt password hashes**, to anyone with `MANAGE_USERS` | Fixed: explicit field list; regression test asserts no hash in the HTML |
 | M5 | Sessions | Customer web sessions survived password change / logout-all | Fixed: `tokenVersion` revalidation |
 | M6 | AuthZ | Any staff member could delete completed orders | Fixed: only unaccepted/cancelled orders without a sale |
+| M22 | Sessions | Logging out cleared only that browser; a copied staff cookie stayed valid for up to 30 days | Mitigated: staff web sessions end after 24 h idle (kept alive every 10 min while a tab is open); "Log out of all devices" in the account menu revokes every session and staff-app token |
 | M7 | AuthZ | Customer sessions reached the staff shell | Fixed in `proxy.ts` (403 for APIs, redirect for pages) and in the layout |
 | M8, M13 | Exposure | Layout and Settings/Branding/Billing pages serialized the full tenant row (owner's **Aadhaar card URL**, billing ids) to every staff member | Fixed: per-page field selection |
 | M14 | AuthZ / injection | Any staff member could change storefront branding; values went unvalidated into inline styles | Fixed: `MANAGE_USERS`, hex-colour and font validation |
@@ -50,7 +51,7 @@ production. Finding IDs match [BUG_REPORT.md](BUG_REPORT.md).
 
 - **Password storage:** bcrypt (cost 10) for staff and customers.
 - **Session management:** NextAuth JWT cookies (httpOnly, secure in production) revalidated about
-  every 30 s; `tokenVersion` and `sessionsValidAfter` revoke old tokens; mobile JWTs are checked
+  every 30 s; staff web sessions end after 24 h without use; `tokenVersion` and `sessionsValidAfter` revoke old tokens (the account menu's "Log out of all devices" sets the latter); mobile JWTs are checked
   against the same state.
 - **Login abuse:** per-IP and per-email rate limits on web login; rate limits on mobile login,
   sign-up, password reset.

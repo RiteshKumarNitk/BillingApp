@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { isStaffSessionIdle } from '@/lib/auth/sessionPolicy';
 
 // Next 16 renamed the middleware file convention to proxy (same behaviour, Node.js runtime).
 export async function proxy(request: NextRequest) {
-  const token = await getToken({ 
+  const rawToken = await getToken({
     req: request,
-    secret: process.env.NEXTAUTH_SECRET 
+    secret: process.env.NEXTAUTH_SECRET
   });
+  // M22: an idle staff session counts as signed out here too (same rule as the session check), so
+  // the login page doesn't redirect back to /dashboard for a cookie the app would reject.
+  const token = rawToken && !isStaffSessionIdle(rawToken) ? rawToken : null;
   
   const { pathname } = request.nextUrl;
 

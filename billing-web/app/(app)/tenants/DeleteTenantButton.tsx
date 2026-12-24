@@ -11,15 +11,21 @@ export default function DeleteTenantButton({ tenantId, tenantName }: { tenantId:
   const [showModal, setShowModal] = useState(false);
 
   const handleDelete = async () => {
+    setIsDeleting(true);
+    setShowModal(false);
     try {
-      setIsDeleting(true);
-      setShowModal(false);
-      await deleteTenant(tenantId);
+      // L26: the action returns why a cafe can't be deleted (e.g. it has sales) instead of throwing.
+      const res = await deleteTenant(tenantId);
+      if (res.ok) {
+        addToast('success', `${tenantName} was deleted.`);
+      } else {
+        addToast('error', res.error);
+      }
     } catch (error) {
       console.error("Failed to delete tenant:", error);
       addToast('error', "Failed to delete tenant. Please try again.");
-      setIsDeleting(false);
     }
+    setIsDeleting(false);
   };
 
   return (
@@ -53,7 +59,7 @@ export default function DeleteTenantButton({ tenantId, tenantName }: { tenantId:
                 </p>
                 <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
                   <p className="text-xs text-red-700 font-medium">
-                    This will instantly and permanently delete all users, products, transactions, and settings associated with this tenant. This action <strong>CANNOT BE UNDONE</strong>.
+                    This permanently deletes the cafe&apos;s users, products, orders and settings. This action <strong>CANNOT BE UNDONE</strong>. A cafe that has sales can&apos;t be deleted (GST records must be kept); deactivate it instead.
                   </p>
                 </div>
               </div>

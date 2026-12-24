@@ -7,6 +7,20 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-24 — Fixes from the production test: sessions, cafe delete, cart label
+
+**Scope:** M22, L26 and L27 from the production run. **Status:** fixed and deployed (M22 mitigated).
+- M22: staff web sessions end after 24 h without use (open tabs keep them alive); new "Log out of
+  all devices" in the account menu.
+- L26: a cafe with sales can't be deleted, with a clear message; cafes without sales delete cleanly.
+- L27: cart label "1 item".
+- L28 accepted (not-found receipt returns 200; nothing is shown).
+
+Tests (local disposable database): 9/9 fix checks, unit 61/61, regression 71/71, features 41/41,
+actions 17/17, concurrency 13/13, build clean. Details: `billing-web/docs/QA_TEST_REPORT.md`.
+
+---
+
 ## 2026-12-24 — End-to-end test on production
 
 **Scope:** the full owner → customer → kitchen flow on the live site, with a temporary test cafe
@@ -14,7 +28,7 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 tables back to their earlier row counts, the existing cafes untouched). Details:
 `billing-web/docs/QA_TEST_REPORT.md`.
 
-**New findings (open):** M22 logout doesn't revoke a copied session cookie (30-day JWT); L26
+**New findings (M22, L26, L27 fixed the same day; L28 accepted):** M22 logout doesn't revoke a copied session cookie (30-day JWT); L26
 deleting a cafe with sales fails with a misleading message; L27 "1 items" screen-reader label;
 L28 not-found receipt returns HTTP 200. See `billing-web/docs/BUG_REPORT.md`.
 

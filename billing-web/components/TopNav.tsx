@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { ChevronDown, ChevronRight, LogOut, Menu, Plus, Settings } from "lucide-react";
+import { ChevronDown, ChevronRight, LogOut, Menu, MonitorSmartphone, Plus, Settings } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "./SidebarContext";
 import { buildNav, locate, roleLabel } from "@/lib/ui/navigation";
+import { logOutAllDevices } from "@/lib/actions/session";
 
 type TopNavUser = { name?: string | null; email?: string | null; role?: string; permissions?: string[] } | null | undefined;
 
@@ -17,6 +18,10 @@ function initials(name?: string | null) {
 
 export default function TopNav({ user, tenant }: { user: TopNavUser; tenant?: { businessType?: string | null } | null }) {
   const [open, setOpen] = useState(false);
+  // "Log out of all devices" asks once inside the menu before acting.
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [allBusy, setAllBusy] = useState(false);
+  const [allError, setAllError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const { toggleMobile } = useSidebar();
   const pathname = usePathname();
@@ -56,7 +61,7 @@ export default function TopNav({ user, tenant }: { user: TopNavUser; tenant?: { 
         )}
         <div className="relative" ref={menuRef}>
           <button
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => { setOpen((v) => !v); setConfirmAll(false); setAllError(null); }}
             className="flex items-center gap-2 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-gray-100"
             aria-expanded={open}
             aria-haspopup="menu"
@@ -90,6 +95,46 @@ export default function TopNav({ user, tenant }: { user: TopNavUser; tenant?: { 
               >
                 <LogOut className="h-4 w-4" /> Sign out
               </button>
+              {!confirmAll ? (
+                <button
+                  onClick={() => setConfirmAll(true)}
+                  className="flex w-full items-center gap-2 border-t border-gray-100 px-4 py-2.5 text-left text-sm text-gray-700 transition-colors hover:bg-gray-50"
+                  role="menuitem"
+                >
+                  <MonitorSmartphone className="h-4 w-4 text-gray-400" /> Log out of all devices
+                </button>
+              ) : (
+                <div className="border-t border-gray-100 px-4 py-3" role="group" aria-label="Log out of all devices">
+                  <p className="text-xs text-gray-600">Signs you out on every phone, tablet and browser, including this one.</p>
+                  {allError && <p className="mt-1.5 text-xs text-red-600" role="alert">{allError}</p>}
+                  <div className="mt-2.5 flex flex-col gap-1.5">
+                    <button
+                      onClick={async () => {
+                        setAllBusy(true);
+                        setAllError(null);
+                        const res = await logOutAllDevices();
+                        if (res.ok) {
+                          signOut({ callbackUrl: "/auth/login" });
+                        } else {
+                          setAllError(res.error);
+                          setAllBusy(false);
+                        }
+                      }}
+                      disabled={allBusy}
+                      className="w-full whitespace-nowrap rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-60"
+                    >
+                      {allBusy ? "Signing out…" : "Log out everywhere"}
+                    </button>
+                    <button
+                      onClick={() => setConfirmAll(false)}
+                      disabled={allBusy}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

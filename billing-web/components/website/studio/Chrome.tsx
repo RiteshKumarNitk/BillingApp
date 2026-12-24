@@ -69,7 +69,7 @@ function CartButton({ variant = 'icon' }: { variant?: 'icon' | 'text' }) {
     return <button type="button" onClick={() => setShowCart(true)} className="text-[0.78em] font-semibold uppercase tracking-[0.18em]">Cart ({cartCount})</button>;
   }
   return (
-    <button type="button" onClick={() => setShowCart(true)} className="relative flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-current/10" aria-label={`Open cart, ${cartCount} items`}>
+    <button type="button" onClick={() => setShowCart(true)} className="relative flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-current/10" aria-label={cartCount === 1 ? 'Open cart, 1 item' : `Open cart, ${cartCount} items`}>
       <ShoppingBag className="h-5 w-5" />
       {cartCount > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--site-accent)] px-1 text-[10px] font-bold text-[var(--site-on-accent)]">{cartCount}</span>}
     </button>

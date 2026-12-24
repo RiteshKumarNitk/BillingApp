@@ -431,20 +431,33 @@ export async function updateMenuContent(data: MenuContentInput) {
   return true;
 }
 
-export async function deleteTenant(tenantId: string) {
+// L26: a cafe with sales can't be deleted. Bill lines keep their product and bill (RESTRICT), so the
+// cascade from Tenant used to fail with a generic "please try again", and GST records have to be
+// kept anyway. Such a cafe is deactivated instead (its staff can't log in, its website and app
+// listing go away). A cafe with no sales is deleted as before.
+export async function deleteTenant(tenantId: string): Promise<ActionResult<void>> {
   await requireSuperAdmin();
+  return runAction("deleteTenant", async () => {
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { id: true, name: true, _count: { select: { transactions: true } } },
+    });
+    if (!tenant) throw new UserError("This cafe no longer exists.");
 
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: tenantId }
+    const bills = tenant._count.transactions;
+    if (bills > 0) {
+      throw new UserError(
+        `${tenant.name} has ${bills.toLocaleString("en-IN")} ${bills === 1 ? "bill" : "bills"}. Sales records have to be kept for GST, so a cafe with sales can't be deleted. Deactivate it instead.`
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // A combo's components are RESTRICT too: clear them before the products cascade away.
+      await tx.comboItem.deleteMany({ where: { combo: { tenantId } } });
+      await tx.tenant.delete({ where: { id: tenantId } });
+    });
+
+    invalidatePublicCache();
+    revalidatePath('/tenants');
   });
-
-  if (!tenant) throw new Error("Tenant not found");
-
-  await prisma.tenant.delete({
-    where: { id: tenantId }
-  });
-
-  invalidatePublicCache();
-  revalidatePath('/tenants');
-  return true;
 }

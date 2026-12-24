@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { getActiveSubscription } from "@/lib/subscription";
 import { findStaffUserByEmail } from "@/lib/auth/staffLookup";
 import { checkRateLimit, clientIpFromHeaderValues } from "@/lib/rateLimit";
+import { isStaffSessionIdle } from "@/lib/auth/sessionPolicy";
 
 const NO_SUBSCRIPTION_ERROR = "Your trial has ended and there's no active subscription on this account. Please contact your account owner or subscribe to continue.";
 const TOO_MANY_ATTEMPTS_ERROR = "Too many login attempts. Please try again in a few minutes.";
@@ -266,6 +267,12 @@ export const authOptions: NextAuthOptions = {
         if (user.role === 'CUSTOMER') {
           token.customerTokenVersion = user.customerTokenVersion ?? 0;
         }
+      }
+
+      // M22: a staff session that hasn't been refreshed for a day has ended (see
+      // lib/auth/sessionPolicy.ts). Not on sign-in itself: the new token has no `iat` yet.
+      if (!user && isStaffSessionIdle(token)) {
+        return {} as JWT;
       }
 
       // Customer tokens: revoked when the account is gone or its tokenVersion moved past the one
