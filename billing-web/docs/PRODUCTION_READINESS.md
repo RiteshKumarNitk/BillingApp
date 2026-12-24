@@ -104,8 +104,6 @@ to object storage). Rollback procedure: runbook §7.
 | Runbook § | Item |
 |---|---|
 | §1 | Capacity of the production topology (in-region load test on staging); Vercel function region should be `sin1` (Singapore) next to Neon `ap-southeast-1` — not visible to me |
-| §3.1 | Baseline on the production database |
-| §3.6 | Negative-stock pre-check on production |
 | §4 | Scheduler for the 3 cron jobs |
 | §5 | PITR window, restore drill, off-platform backups |
 | §6 | Log drain and alerts |
@@ -124,7 +122,7 @@ to object storage). Rollback procedure: runbook §7.
 
 ## 9. Go-live checklist
 
-- [ ] Urgent #1–#3 done
+- [ ] Urgent #1 and #3 done (#2 done 2026-12-24)
 - [ ] All required env vars set in Vercel with real values; `SKIP_ENV_VALIDATION` not set
 - [ ] Razorpay live keys + webhook secret; one real ₹1 test payment and one renewal webhook observed
 - [ ] SMTP configured; one email of each kind received
