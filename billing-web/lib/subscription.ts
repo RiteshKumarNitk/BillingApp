@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import type { PrismaClient } from "../generated/prisma";
 import { getTenantTimeZone, startOfMonthInTz } from "@/lib/tenantTime";
+import { STUDIO_THEME_IDS } from "@/lib/website/studio/types";
 
 // Accepts either the default prisma client or an interactive-transaction client (`tx`), so
 // callers can re-run these checks inside a `prisma.$transaction(...)` for a tight race window.
@@ -163,6 +164,12 @@ export async function checkFeatureLimit(
 // narrows this list further before it's ever shown.
 export const DEFAULT_STARTER_THEMES = ["modern-restaurant", "minimal-cafe"];
 
+/** The classic-builder part of a plan's theme list. Website Studio themes are gated separately
+ *  (studioThemesForPlan), so ticking only Studio themes doesn't lock every classic theme. */
+export function classicThemeAllowlist(allowed: string[]): string[] {
+  return allowed.filter((id) => !(STUDIO_THEME_IDS as readonly string[]).includes(id));
+}
+
 // Website themes are gated by an allowlist, not a count, so this doesn't fit checkFeatureLimit's
 // count-vs-max shape. Empty allowedThemes means "every theme is available" (Professional/
 // Enterprise); a non-empty list restricts selection to exactly those theme ids (Starter).
@@ -171,7 +178,7 @@ export async function checkThemeAllowed(
   themeId: string
 ): Promise<{ allowed: boolean; reason?: string }> {
   const activeSub = await getActiveSubscription(tenantId);
-  const allowedThemes = activeSub?.allowedThemes ?? DEFAULT_STARTER_THEMES;
+  const allowedThemes = classicThemeAllowlist(activeSub?.allowedThemes ?? DEFAULT_STARTER_THEMES);
 
   if (allowedThemes.length === 0 || allowedThemes.includes(themeId)) {
     return { allowed: true };

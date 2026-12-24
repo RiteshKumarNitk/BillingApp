@@ -5,6 +5,8 @@ import PageDisabled from '@/components/website/PageDisabled';
 import ShopClient from './ShopClient';
 import { notFound } from 'next/navigation';
 import { toPublicSiteTenant, PUBLIC_PRODUCT_SELECT, PUBLIC_PRODUCT_WHERE } from '@/lib/website/publicTenant';
+import SiteRenderer from '@/components/website/studio/SiteRenderer';
+import { columnsToSiteConfig, toSiteData } from '@/lib/website/studio/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +16,13 @@ export default async function ShopPage({ params }: { params: Promise<{ tenantId:
 
   if (!tenant) {
     notFound();
+  }
+
+  const studio = columnsToSiteConfig(tenant.websiteSettings, toSiteData(tenant));
+  if (studio) {
+    // The menu is the path to checkout, so a Studio site always has it (no "shop off" switch).
+    const items = await prisma.product.findMany({ where: { tenantId: tenant.id, ...PUBLIC_PRODUCT_WHERE }, select: PUBLIC_PRODUCT_SELECT, orderBy: { name: 'asc' } });
+    return <SiteRenderer mode="live" page="menu" config={studio} data={toSiteData(tenant, items)} />;
   }
 
   const config = getWebsiteConfig(tenant);

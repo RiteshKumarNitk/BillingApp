@@ -144,6 +144,30 @@ build crashes; going back to a picture that was shown before can render it black
 quirk). Neither affects the Android app, which is what ships; noted for when a web version is
 planned.
 
+### Found during the Website Studio work (2026-12-24)
+
+**Already on `main` (live):**
+
+| ID | Severity | Where | Problem | Status |
+|---|---|---|---|---|
+| L25 | Low | `app/api/website/stats/route.ts` | Nothing calls this endpoint any more: neither the web app nor the Flutter apps. Its "today" count starts at the server's midnight (UTC on Vercel, 05:30 IST). | **Open.** Remove it, or move it to the cafe's time zone (`dayRangeInTz`) if a client needs it. Website Studio uses its own 7- and 30-day counts. |
+
+**In the new Website Studio code, found by the browser tests and screenshots and fixed before
+release (never live):**
+
+| ID | Where | Problem → fix | Verified |
+|---|---|---|---|
+| WS1 | `app/globals.css` (`.s-btn`) | Ghost hero buttons had the solid button's text colour: white on cream, dark on Royal's dark photo. 4 of 6 themes. → only solid buttons get button colours | screenshots of all 6 themes |
+| WS2 | `app/globals.css` | Site button styles were unlayered, so they beat Tailwind utilities: the header Order button never hid on phones (`hidden sm:inline-flex`). → button rules in `@layer components` | phone screenshots of all 6 themes |
+| WS3 | `components/website/studio/Chrome.tsx` | Restaurant names cut off in phone headers; "CART (0)" wrapped onto two lines. → smaller name size and spacing below 640 px; cart icon on phones | phone screenshots |
+| WS4 | `sections/Info.tsx`, `Pages.tsx` | 2–19 px sideways scroll at 375 px on Royal, Heritage and Minimal: long contact text widened the cards. → `grid-cols-1`, `min-w-0`, wrap anywhere | browser overflow check at 375/768/1440 |
+| WS5 | `editor/DevicePreview.tsx` | Below 1024 px, every Edit → Preview switch reloaded the preview (the iframe unmounted while hidden). → keep it mounted | browser test checks the frame is reused |
+| WS6 | `lib/website/studio/themes.ts` | Urban's default announcement "Hot combos every day" would appear on real cafes' sites. → neutral default; the claim stays on the demo | unit test + demo screenshot |
+| WS7 | `api/website/route.ts` | The classic builder could overwrite a published Studio site from an old tab. → 409 | browser test |
+| WS8 | `lib/website/studio/themes.ts`, `lib/subscription.ts` | Plans listing only classic themes would have unlocked all 6 Studio themes (Starter promises 2). → `studioThemesForPlan` maps by count | unit test + browser test with a 2-theme plan |
+| WS9 | `Chrome.tsx` | Footer "Website by CafeOS" link opened the CafeOS site inside the preview frame and took customers away from the cafe's site. → new tab | lint + manual |
+| WS10 | `Chrome.tsx`, `SiteContext.tsx`, `SectionsPanel.tsx` | No `aria-current` on the active page link; "featured featured" read by screen readers. → fixed | code review |
+
 ### Found during the UI redesign (2026-12-24, all fixed)
 
 Going through every screen for the redesign (`UI_UX_AUDIT.md`, screenshots in `docs/ui/`) on the

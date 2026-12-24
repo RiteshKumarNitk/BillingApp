@@ -4,6 +4,12 @@
 (production build, `next start`). Related: `BUG_REPORT.md` (what each test guards),
 `PERFORMANCE_REPORT.md` (load and query numbers), `PRODUCTION_READINESS.md` (what is still open).
 
+> **2026-12-24, branch `feature/website-studio`:** the same environment was used again, with the
+> Website Studio migration applied (12 migration folders: baseline + 11). The suites below were re-run on the
+> final build of that branch: regression 71/71, features 41/41, actions 17/17, concurrency 13/13,
+> unit 57/57. Website Studio's own 45 browser tests and the brief's 28 test cases are in
+> `THEME_TEST_REPORT.md`.
+
 ## Test environment — read this before trusting any number below
 
 | Item | Value |

@@ -61,7 +61,11 @@ export async function proxy(request: NextRequest) {
     // public website and sign-in pages (public/showcase/). Static files, no data.
     pathname === '/icon.svg' ||
     pathname === '/apple-icon.png' ||
-    pathname.startsWith('/showcase/')
+    pathname.startsWith('/showcase/') ||
+    // Website Studio theme showcase: the demo restaurant sites and the demo customizer (sample
+    // data only, nothing is saved), plus the theme photos and screenshots in public/themes/.
+    pathname.startsWith('/website-themes/') ||
+    pathname.startsWith('/themes/')
   ) {
     return NextResponse.next();
   }

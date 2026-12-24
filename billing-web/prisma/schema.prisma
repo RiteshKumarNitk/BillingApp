@@ -67,6 +67,7 @@ model Tenant {
   invoices           Invoice[]
   auditLogs          AuditLog[]
   websiteSettings    Website?
+  websiteDraft       WebsiteDraft?
   websiteVisits      WebsiteVisit[]
   contactLeads       ContactLead[]
   favoritedBy        CustomerFavorite[]
@@ -776,10 +777,40 @@ model Website {
   // or missing object means enabled (backward compatible with configs saved before this existed).
   pages         Json?
 
+  // Website Studio publish history (lib/website/studio). The columns above are the PUBLISHED site.
+  // Public reads never select these (PUBLISHED_WEBSITE_SELECT), so the storefront works the same
+  // before and after the migration that added them. Unpublished work lives in WebsiteDraft.
+  publishedAt       DateTime? // last Publish from Website Studio
+  previousPublished Json?     // what was live before the last publish/rollback: { kind, ... } (one-step undo)
+  themeVersion      Int?      // version of the Studio theme the published site was built with
+
   visits        WebsiteVisit[]
 
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+}
+
+// A tenant's unpublished Website Studio work: the full SiteConfig being edited. Kept apart from
+// Website on purpose — saving a draft must not create a Website row, because a Website row is what
+// lists a cafe in the customer app (GET /api/mobile/customer/cafes) and switches its public site to
+// the saved configuration. Deleted when the draft is published or discarded.
+model WebsiteDraft {
+  tenantId  String   @id
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  config    Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+// Platform-wide availability of Website Studio themes (superadmin → Website themes). Themes
+// themselves are versioned code in lib/website/studio/themes.ts; this only says whether a theme is
+// offered to tenants. A missing row means active. Deactivating never changes a site already using
+// the theme — it only stops new selections.
+model WebsiteThemeSetting {
+  themeId   String   @id
+  isActive  Boolean  @default(true)
+  updatedBy String?
+  updatedAt DateTime @updatedAt
 }
 
 model WebsiteVisit {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { invalidatePublicCache } from "@/lib/publicCache";
+import { PUBLISHED_WEBSITE_SELECT, isStudioPublished } from "@/lib/website/studio/storage";
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth/nextauth';
 import prisma from '@/lib/prisma';
@@ -23,6 +24,14 @@ export async function POST(request: Request) {
     }
 
     const tenantId = session.user.tenantId;
+
+    // A Website Studio site is only changed through Website Studio (drafts + publish). Without this,
+    // a classic-builder tab left open could overwrite it with the older format.
+    const existing = await prisma.website.findUnique({ where: { tenantId }, select: { theme: true, appearance: true } });
+    if (existing && isStudioPublished(existing)) {
+      return NextResponse.json({ error: 'This website is managed in Website Studio. Open Website Studio to make changes.' }, { status: 409 });
+    }
+
     const raw = await request.text();
 
     if (raw.length > MAX_PAYLOAD_BYTES) {
@@ -67,6 +76,7 @@ export async function POST(request: Request) {
         sections: (config.sections ?? []) as unknown as Prisma.InputJsonValue,
         pages: config.pages as Prisma.InputJsonValue,
       },
+      select: PUBLISHED_WEBSITE_SELECT,
     });
 
     // Public storefront/app menu caches (lib/publicCache.ts) must not serve the pre-edit version.

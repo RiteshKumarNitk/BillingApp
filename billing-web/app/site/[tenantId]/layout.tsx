@@ -4,6 +4,8 @@ import { getCachedPublicSite, getWebsiteConfig } from '@/lib/website/utils';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { toPublicSiteTenant } from '@/lib/website/publicTenant';
+import { SiteFrame } from '@/components/website/studio/SiteRenderer';
+import { columnsToSiteConfig, toSiteData } from '@/lib/website/studio/storage';
 
 // Set once here (rather than duplicated in every page's own generateMetadata) since it's the same
 // value across the whole site and Next.js merges layout-level metadata into every child page's.
@@ -39,16 +41,24 @@ export default async function SiteLayout({
   if (!tenant) {
     notFound();
   }
-  const primaryColor = tenant ? getWebsiteConfig(tenant).appearance?.colors?.primary : undefined;
-
-  return (
-    <CartProvider tenantId={tenantId}>
-      {children}
+  // Website Studio sites: the cart and checkout sit inside a SiteFrame (display: contents) so they
+  // inherit the site's theme variables; classic-builder sites keep the brand color prop.
+  const studio = columnsToSiteConfig(tenant.websiteSettings as Parameters<typeof columnsToSiteConfig>[0], toSiteData(tenant));
+  const primaryColor = studio ? studio.appearance.colors.buttonBg : getWebsiteConfig(tenant).appearance?.colors?.primary;
+  const overlays = (
+    <>
       {/* Profile only — the cached site entry also carries the full menu, which must not be
           serialized into every page's cart drawer (it tripled About/Contact page size). */}
       <CartDrawer tenant={toPublicSiteTenant({ ...tenant, products: undefined })} primaryColor={primaryColor} />
       <AuthModal primaryColor={primaryColor} />
       <OrderSuccessToast />
+    </>
+  );
+
+  return (
+    <CartProvider tenantId={tenantId}>
+      {children}
+      {studio ? <SiteFrame config={studio} className="contents">{overlays}</SiteFrame> : overlays}
     </CartProvider>
   );
 }

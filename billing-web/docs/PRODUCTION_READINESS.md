@@ -59,6 +59,7 @@ comments: `.env.example`.
 | Drift | `.env` database: none except `SubscriptionPlan.allowedThemes` being `NOT NULL` there (stricter than the baseline; harmless) |
 | Index bloat | `.env` database: ~250 MB of empty index pages from the October load test. `REINDEX TABLE CONCURRENTLY` on 8 tables would reclaim it (a write; not done) |
 | `pg_stat_statements` | not installed on the `.env` database; recommended on production for query monitoring |
+| Website Studio migration `20261224100000_website_studio_drafts` | on branch `feature/website-studio` only. Additive (3 nullable columns, 2 new tables). **Run it before deploying that branch**: the Website Studio and `/admin/themes` pages need it, while public sites and the customer app work with or without it. Tested only on a local throwaway database. See `DATABASE_CHANGELOG.md` |
 
 **From this machine, Prisma can't reach Neon:** the router's DNS refuses `*.neon.tech` lookups
 (public resolvers answer fine). Set the PC's DNS to 1.1.1.1 / 8.8.8.8, or run migrations from CI.

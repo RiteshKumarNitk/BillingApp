@@ -297,7 +297,7 @@ export default async function TenantDashboard({
 
       {websiteVisitCount > 0 && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
-          <StatCard label="Website visitors" value={count(websiteVisitCount)} hint={`${count(todayVisitCount)} today`} icon={<Globe className="h-4 w-4" />} href="/website-builder" />
+          <StatCard label="Website visitors" value={count(websiteVisitCount)} hint={`${count(todayVisitCount)} today`} icon={<Globe className="h-4 w-4" />} href="/website-studio" />
           <StatCard label="Contact messages" value={count(recentLeads.length + (unreadLeadCount > 5 ? unreadLeadCount - 5 : 0))} hint={unreadLeadCount > 0 ? `${count(unreadLeadCount)} unread` : 'All read'} icon={<MessageSquare className="h-4 w-4" />} />
           <Card className="lg:col-span-2">
             <CardHeader title="Latest messages" description="From your website's contact form" />

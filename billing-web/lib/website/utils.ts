@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { getThemeDefaultConfig, DEFAULT_THEME_ID } from '@/lib/website/themeDefinitions';
 import { PUBLIC_PRODUCT_SELECT, PUBLIC_PRODUCT_WHERE, toPublicSiteTenant } from "@/lib/website/publicTenant";
 import { cachedPublic } from "@/lib/publicCache";
+import { PUBLISHED_WEBSITE_SELECT } from "@/lib/website/studio/storage";
 
 export function getWebsiteConfig(tenant: any): WebsiteConfig {
   const settings = tenant.websiteSettings as WebsiteConfig | null;
@@ -16,7 +17,7 @@ export const resolveTenant = cache(async (tenantId: string) => {
   if (isValidUuid(tenantId)) {
     return prisma.tenant.findUnique({
       where: { id: tenantId },
-      include: { websiteSettings: true }
+      include: { websiteSettings: { select: PUBLISHED_WEBSITE_SELECT } }
     });
   }
 
@@ -28,7 +29,7 @@ export const resolveTenant = cache(async (tenantId: string) => {
         { domain: tenantId },
       ]
     },
-    include: { websiteSettings: true }
+    include: { websiteSettings: { select: PUBLISHED_WEBSITE_SELECT } }
   });
 });
 
@@ -39,7 +40,7 @@ export const resolveTenantWithProducts = cache(async (tenantId: string) => {
     return prisma.tenant.findUnique({
       where: { id: tenantId },
       include: {
-        websiteSettings: true,
+        websiteSettings: { select: PUBLISHED_WEBSITE_SELECT },
         products: { select: PUBLIC_PRODUCT_SELECT, where: PUBLIC_PRODUCT_WHERE, orderBy: { name: "asc" } }
       }
     });
@@ -54,7 +55,7 @@ export const resolveTenantWithProducts = cache(async (tenantId: string) => {
       ]
     },
     include: {
-      websiteSettings: true,
+      websiteSettings: { select: PUBLISHED_WEBSITE_SELECT },
       products: { select: PUBLIC_PRODUCT_SELECT, where: PUBLIC_PRODUCT_WHERE, orderBy: { name: "asc" } }
     }
   });

@@ -46,7 +46,7 @@ interface CartContextValue {
   submitting: boolean;
   // U3: the placed order (reference + total) — shown as a confirmation that stays until the
   // customer dismisses it, instead of a 5-second toast that left guests with no order reference.
-  orderSuccess: { id: string; netAmount: number; isGuest: boolean; trackUrl: string | null } | null;
+  orderSuccess: { id: string; netAmount: number; isGuest: boolean; trackUrl: string | null; demo?: boolean } | null;
   dismissOrderSuccess: () => void;
   handlePlaceOrder: () => Promise<void>;
 
@@ -55,6 +55,10 @@ interface CartContextValue {
   // checkout. tableLabel is resolved async purely for display ("Ordering for Table 5").
   tableToken: string | null;
   tableLabel: string | null;
+
+  // Demo mode (Website Studio preview and the theme showcase): the cart works, but nothing is sent —
+  // no order, sign-in, registration, session or table request ever leaves the browser.
+  isDemo: boolean;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -68,7 +72,7 @@ export function useCart() {
 // Owns cart + customer-auth + checkout state for the whole tenant site (Home/Shop/About/Contact).
 // Mounted once in app/site/[tenantId]/layout.tsx so it wraps every page, so the cart survives
 // client-side navigation between pages instead of resetting per-page.
-export function CartProvider({ tenantId, children }: { tenantId: string; children: ReactNode }) {
+export function CartProvider({ tenantId, children, demo = false }: { tenantId: string; children: ReactNode; demo?: boolean }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showCart, setShowCart] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -88,6 +92,7 @@ export function CartProvider({ tenantId, children }: { tenantId: string; childre
   const [tableLabel, setTableLabel] = useState<string | null>(null);
 
   useEffect(() => {
+    if (demo) return;
     fetch('/api/customer/auth/session')
       .then(res => res.json())
       .then(data => {
@@ -97,12 +102,13 @@ export function CartProvider({ tenantId, children }: { tenantId: string; childre
         }
       })
       .catch(() => {});
-  }, []);
+  }, [demo]);
 
   // Captured once on first mount (this Provider persists across client-side nav within the site,
   // so a `?t=` present only on the page the customer landed on is still available later). Falls
   // back to sessionStorage so a mid-visit reload doesn't silently drop the table context.
   useEffect(() => {
+    if (demo) return;
     const fromUrl = new URLSearchParams(window.location.search).get('t');
     const token = fromUrl || sessionStorage.getItem(`table_token_${tenantId}`);
     if (!token) return;
@@ -114,7 +120,7 @@ export function CartProvider({ tenantId, children }: { tenantId: string; childre
       .then(res => res.json())
       .then(data => { if (data.label) setTableLabel(data.label); })
       .catch(() => {});
-  }, [tenantId]);
+  }, [tenantId, demo]);
 
   const addToCart = useCallback((product: any, variant?: any) => {
     const name = variant ? `${product.name} - ${variant.name}` : product.name;
@@ -168,6 +174,7 @@ export function CartProvider({ tenantId, children }: { tenantId: string; childre
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (demo) { setAuthError('Sign-in is switched off in this preview. Continue as guest to try checkout.'); return; }
     setAuthLoading(true);
     setAuthError('');
     try {
@@ -195,6 +202,13 @@ export function CartProvider({ tenantId, children }: { tenantId: string; childre
     if (cart.length === 0) return;
     const effectiveGuest = guestOverride || guestInfo;
     if (!isLoggedIn && !effectiveGuest) { setShowCart(false); setShowAuthModal(true); return; }
+    if (demo) {
+      const total = cart.reduce((sum, i) => sum + i.salePrice * i.quantity, 0);
+      setCart([]);
+      setShowCart(false);
+      setOrderSuccess({ id: '', netAmount: total, isGuest: true, trackUrl: null, demo: true });
+      return;
+    }
     setSubmitting(true);
     try {
       if (!checkoutKeyRef.current) checkoutKeyRef.current = newIdempotencyKey();
@@ -248,7 +262,7 @@ export function CartProvider({ tenantId, children }: { tenantId: string; childre
       isLoggedIn, showAuthModal, setShowAuthModal, authMode, setAuthMode, authForm, setAuthForm, authError, authLoading, handleAuth,
       guestInfo, guestForm, setGuestForm, handleGuestCheckout,
       submitting, orderSuccess, dismissOrderSuccess: () => setOrderSuccess(null), handlePlaceOrder,
-      tableToken, tableLabel,
+      tableToken, tableLabel, isDemo: demo,
     }}>
       {children}
     </CartContext.Provider>

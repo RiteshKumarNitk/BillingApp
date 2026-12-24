@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createSubscriptionPlan, updateSubscriptionPlan, deleteSubscriptionPlan } from "@/lib/actions/subscription";
 import { themes } from "@/lib/website/registry";
+import { STUDIO_THEMES } from "@/lib/website/studio/themes";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { Plus, Edit2, ShieldAlert, Check, X } from "lucide-react";
@@ -303,7 +304,25 @@ export default function PlansClient({ plans }: PlansClientProps) {
                 </div>
 
                 <div className="col-span-2 space-y-1.5">
-                  <label className="text-xs font-bold text-gray-700">Website Themes (none checked = all themes allowed)</label>
+                  <label className="text-xs font-bold text-gray-700">Website Studio themes</label>
+                  <p className="text-[11px] text-gray-500">None checked: all six if no classic theme is checked either, otherwise as many Studio themes as classic ones (their closest matches).</p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {STUDIO_THEMES.map((theme) => (
+                      <label key={theme.id} className="flex items-center gap-2 px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-700 cursor-pointer hover:bg-gray-50">
+                        <input
+                          type="checkbox"
+                          checked={allowedThemes.includes(theme.id)}
+                          onChange={() => toggleTheme(theme.id)}
+                          className="w-3.5 h-3.5 rounded text-primary-600 focus:ring-primary-500"
+                        />
+                        {theme.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="col-span-2 space-y-1.5">
+                  <label className="text-xs font-bold text-gray-700">Classic builder themes (none checked = all allowed)</label>
                   <div className="grid grid-cols-2 gap-1.5">
                     {themes.map((theme) => (
                       <label key={theme.id} className="flex items-center gap-2 px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-700 cursor-pointer hover:bg-gray-50">

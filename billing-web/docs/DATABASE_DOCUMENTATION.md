@@ -78,6 +78,8 @@ Foreign keys and their delete rules below were read from a database built from t
 | AuditLog | yes | tenantId → Tenant (Cascade); userId → User (SetNull) | `@@index([tenantId, createdAt])` |
 | Website | yes | tenantId → Tenant (Cascade) | `tenantId` unique |
 | WebsiteVisit | yes | tenantId → Tenant (Cascade); websiteId → Website (Cascade) | `@@index([tenantId, createdAt])`; `@@index([websiteId, createdAt])` |
+| WebsiteDraft | yes | tenantId → Tenant (Cascade) | PK `tenantId` (one unpublished Website Studio draft per tenant) |
+| WebsiteThemeSetting | no (platform) | — | PK `themeId` (superadmin on/off per Studio theme; no row = on) |
 | ContactLead | yes | tenantId → Tenant (Cascade) | `@@index([tenantId, createdAt])` |
 | MarketingLead | no (platform) | — | `@@index([createdAt])` |
 
@@ -93,7 +95,7 @@ Tenant ─┬─ User ── Role                      (staff, permissions)
         ├─ Customer ── CustomerAccount (optional link to a platform-wide customer login)
         ├─ OrderRequest ── OrderRequestItem (online / QR orders → become a Transaction)
         ├─ TenantSubscription ── SubscriptionPlan;  Invoice ── TenantSubscription / Coupon
-        ├─ Website, WebsiteVisit, ContactLead, Table (QR), Shop, Employee, Expense, Discount, Unit
+        ├─ Website (+ WebsiteDraft), WebsiteVisit, ContactLead, Table (QR), Shop, Employee, Expense, Discount, Unit
         └─ AuditLog, Notification
 ```
 
@@ -116,6 +118,7 @@ migration** — checksums are compared on deploy (and see runbook §3.5 on line 
 | `20261223100000_order_item_variant` | `OrderRequestItem.variantId` — online orders remember the size ordered (H9) | nullable column |
 | `20261223100100_stock_nonnegative_checks` | `CHECK (stock >= 0)` on Product, ProductVariant, ProductBatch, `NOT VALID` (M4) | constraint; pre-check and validate per runbook §3.6 |
 | `20261223100200_fk_lookup_indexes` | Indexes on `OrderRequestItem(orderRequestId)`, `ProductVariant(productId)`, `ProductBatch(productId)` | indexes, `IF NOT EXISTS` |
+| `20261224100000_website_studio_drafts` | Website Studio: `Website.publishedAt`, `previousPublished`, `themeVersion`; tables `WebsiteDraft`, `WebsiteThemeSetting` (see `DATABASE_CHANGELOG.md`). **Branch `feature/website-studio`, not yet on production** | nullable columns + new tables |
 
 After every deploy, `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`
 must print `-- This is an empty migration.` (verified on the local test database on 2026-12-23

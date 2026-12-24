@@ -7,6 +7,41 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-24 — Website Studio: tenant websites, themes and publishing
+
+**Scope:** rebuild how cafes design their public website. Six genuinely different themes with
+demo restaurants, a live editor with draft, preview, publish and undo, guided setup, a public
+theme showcase, and a superadmin theme catalog. Every public page of a cafe's site follows its
+theme. Branch `feature/website-studio`, **not merged or deployed**. Tested on a local throwaway
+database only.
+
+**Delivered:** see `billing-web/docs/WEBSITE_STUDIO_DOCUMENTATION.md` (overview),
+`THEME_ARCHITECTURE.md`, `THEME_CUSTOMIZATION_GUIDE.md`, `TENANT_WEBSITE_SETUP.md`,
+`DEMO_SHOWCASE_GUIDE.md`, `UI_UX_REDESIGN_REPORT.md`, `THEME_TEST_REPORT.md`,
+`DATABASE_CHANGELOG.md`, and the changelog entry. One additive migration
+(`20261224100000_website_studio_drafts`).
+
+**Findings in the old builder:**
+- its themes shared one layout set;
+- every save went straight live, with no draft or undo;
+- the theme picker had no picture;
+- order tracking ignored the theme, and the cart took only the primary colour.
+
+**Bugs found in the new code by the browser tests, all fixed before release (WS1–WS10 in
+`BUG_REPORT.md`):** unreadable ghost buttons, phone header buttons that never hid, names cut off on
+phones, sideways scroll at 375 px, the preview reloading on tablets, a promotional default text on
+real sites, plan limits that would have unlocked every theme, and the classic builder able to
+overwrite a Studio site. Open: L25, an unused stats endpoint with a UTC "today".
+
+**Tests:** unit 57/57; Website Studio browser tests 45/45; existing regression 71/71, features
+41/41, actions 17/17, concurrency 13/13; build and type check pass; lint no worse than `main`.
+
+**Still open:** production migration and deploy need approval. Not tested: image upload
+(Cloudinary), real devices, screen readers. Remaining light-touch app pages and dark mode are
+unchanged.
+
+---
+
 ## 2026-12-24 — Premium UI/UX redesign
 
 **Scope:** redesign the whole CafeOS web app into one premium, warm SaaS design system: marketing

@@ -3,6 +3,57 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
+## 2026-12-24 — Website Studio: themes, live editor, draft and publish (branch `feature/website-studio`, not deployed)
+
+Details: `WEBSITE_STUDIO_DOCUMENTATION.md`, `THEME_ARCHITECTURE.md`,
+`UI_UX_REDESIGN_REPORT.md`, `THEME_TEST_REPORT.md`, `DATABASE_CHANGELOG.md`. One additive
+migration (`20261224100000_website_studio_drafts`), not yet applied to production. No change to
+POS calculations, transactions, orders, payments, authentication or permissions.
+
+### Added
+- **Website Studio** (`/website-studio`, owner only), replacing "Website builder" in the sidebar.
+  - 9 tabs: overview, themes, brand, pages & sections, content, menu, offers, settings, preview &
+    publish.
+  - Live preview at desktop, tablet and phone widths.
+  - Save draft (Ctrl+S), private draft preview, publish with checks and confirmation, discard,
+    one-step "Restore previous version".
+  - Optimistic locking: refuses a save if the draft changed in another tab.
+- **Six themes**, each with its own hero, header, menu cards, type and ornaments: Royal Dining,
+  Cozy Cafe, Urban Fast Food, Fresh Organic, Indian Heritage, Modern Minimal. All share one
+  renderer (`components/website/studio`) and one validated config (`lib/website/studio`).
+- **Guided setup:** 7 resumable steps for a cafe's first website.
+- **Public theme showcase** (`/website-themes`), six demo restaurant sites
+  (`/website-themes/<id>`, including Urban Crust Cafe) and a demo customizer
+  (`/website-themes/<id>/customize`). Demo cart, forms and editor never write anything.
+- **Superadmin theme catalog** (`/admin/themes`): usage counts, plans per theme, switch a theme on
+  or off. The plan editor has separate Studio and classic theme groups.
+- **Database:** `WebsiteDraft` and `WebsiteThemeSetting` tables; `Website.publishedAt`,
+  `previousPublished` and `themeVersion` columns.
+- **Assets:** 80 theme photos (`public/themes/media`, Unsplash) and 12 theme screenshots
+  (`public/themes/shots`).
+- **Tests:** 13 unit tests (`tests/unit/websiteStudio.test.ts`) and a `.ts` import resolver for
+  the test runner (`tests/ts-resolve.mjs`).
+
+### Changed
+- Public cafe pages (home, menu, About, Contact) render the Studio site when one is published.
+  Cart, checkout, order confirmation and order tracking take the cafe's full theme. Classic sites
+  render as before.
+- `/website-builder` redirects to Website Studio once a cafe has published a Studio site, and is
+  retitled "Classic website builder" otherwise.
+- `POST /api/website` (classic builder save) returns 409 for a cafe whose live site is a Studio
+  site.
+- Plan theme limits: `studioThemesForPlan` maps plans that list only classic themes to the same
+  number of Studio themes; `classicThemeAllowlist` keeps the classic check to classic ids.
+- `npm test` loads `tests/ts-resolve.mjs` so tests can import app modules without extensions.
+
+### Fixed (found while testing this branch; never live)
+- Ghost hero buttons unreadable in 4 themes; header Order button not hiding on phones; restaurant
+  names cut off in phone headers; 2–19 px sideways scroll at 375 px on three themes (contact
+  cards); tablet/phone preview reloading on every Edit → Preview switch; blurry Cozy Cafe photos;
+  a theme default announcement that made a promotional claim on real sites; footer credit link
+  opening inside the preview; duplicate "featured" read by screen readers; missing
+  `aria-current` on the active page link.
+
 ## 2026-12-24 — Premium UI redesign and design system (on `main`)
 
 Details: `UI_UX_AUDIT.md` (what changed per screen), `UI_DESIGN_SYSTEM.md` (the rules),

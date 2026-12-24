@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     }
     const { tenantId, path, referrer, pageTitle } = result.data;
 
-    const website = await prisma.website.findUnique({ where: { tenantId } });
+    const website = await prisma.website.findUnique({ where: { tenantId }, select: { id: true } });
     if (!website) {
       return NextResponse.json({ error: 'Website not found' }, { status: 404 });
     }

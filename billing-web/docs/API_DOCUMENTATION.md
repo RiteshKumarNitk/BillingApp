@@ -146,11 +146,29 @@ same-origin only.
 | `/api/marketing/contact` | POST | public |  | yes |  | Marketing-site contact form |
 | `/api/register` | POST | public |  | yes |  | Self-serve business sign-up (tenant created PENDING; trial on approval) |
 | `/api/website/lead` | POST | public |  | yes |  | Public website contact lead |
-| `/api/website` | POST | web session | ADMIN, SUPERADMIN |  |  | Save website config (owner) |
-| `/api/website/stats` | GET | web session |  |  |  | Website analytics (superadmin) |
+| `/api/website` | POST | web session | ADMIN, SUPERADMIN |  |  | Save a classic-builder website config (owner). **409** if the cafe's live site is a Website Studio site (see below) |
+| `/api/website/stats` | GET | web session |  |  |  | Website analytics. No caller left; see BUG_REPORT L25 |
 | `/api/website/table` | GET | public |  | yes |  | Resolve a table QR token |
 | `/api/website/theme-defaults` | GET | public |  |  |  | Default sections for a theme |
 | `/api/website/visit` | POST | public |  | yes |  | Record a website visit |
+
+### Website Studio (server actions, not REST)
+
+Website Studio uses Next.js server actions in `lib/actions/websiteStudio.ts`, called from the
+editor. Each returns `{ ok: true, data } | { ok: false, error }` with a user-readable error. The
+tenant always comes from the session. Details: `WEBSITE_STUDIO_DOCUMENTATION.md`.
+
+| Action | Who | Does | Errors |
+|---|---|---|---|
+| `saveWebsiteDraft(config, baseUpdatedAt)` | ADMIN, SUPERADMIN (own tenant) | upsert the tenant's draft | invalid config (names the area), over 300 KB, theme not on plan, draft changed in another tab |
+| `publishWebsite(config, baseUpdatedAt)` | same | write the live `Website` columns and delete the draft, in one transaction | as above, plus missing name, headline, phone or email, or no available product |
+| `discardWebsiteDraft()` | same | delete the draft | — |
+| `rollbackWebsite()` | same | swap the live site with the previous version | no earlier version; stored version no longer valid |
+| `setThemeAvailability(themeId, isActive)` | SUPERADMIN | switch a Studio theme on or off for the platform | unknown theme; last active theme |
+
+Related pages: `/website-studio` (editor), `/studio-preview` (owner-only draft preview),
+`/website-themes`, `/website-themes/<id>` and `/website-themes/<id>/customize` (public demos),
+`/admin/themes` (superadmin).
 
 ### Superadmin
 
