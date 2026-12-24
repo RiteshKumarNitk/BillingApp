@@ -31,7 +31,7 @@ export default async function CheckoutPage(props: {
           <p className="text-gray-500 mt-2">Your subscription has been activated.</p>
           <a
             href="/settings/billing"
-            className="mt-6 px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 font-medium text-sm transition-colors"
+            className="mt-6 px-4 py-2 bg-primary-600 text-white rounded hover:bg-primary-700 font-medium text-sm transition-colors"
           >
             Back to Billing
           </a>
@@ -67,12 +67,12 @@ export default async function CheckoutPage(props: {
     <div className="max-w-2xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
       <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-600 to-indigo-800 px-6 py-8 text-white text-center">
+        <div className="bg-gradient-to-r from-primary-600 to-primary-800 px-6 py-8 text-white text-center">
           <div className="text-sm font-semibold tracking-wider uppercase opacity-85">
             Razorpay Sandbox Simulator
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold mt-2">Secure Checkout</h1>
-          <p className="text-indigo-200 mt-2 text-sm sm:text-base">
+          <p className="text-primary-200 mt-2 text-sm sm:text-base">
             Business: <span className="font-semibold text-white">{subscription.tenant.name}</span>
           </p>
         </div>
@@ -92,7 +92,7 @@ export default async function CheckoutPage(props: {
             <hr className="border-gray-200" />
             <div className="flex justify-between text-base sm:text-lg font-bold">
               <span className="text-gray-950">Amount Due</span>
-              <span className="text-indigo-600">₹{subscription.plan.amount.toLocaleString()}</span>
+              <span className="text-primary-600">₹{subscription.plan.amount.toLocaleString()}</span>
             </div>
           </div>
 

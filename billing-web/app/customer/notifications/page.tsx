@@ -1,7 +1,9 @@
+import { requireCustomerPage } from "@/lib/customer/requireCustomerPage";
 import CustomerNotificationsClient from "./CustomerNotificationsClient";
 
-export const metadata = { title: "Notifications — BillingApp" };
+export const metadata = { title: "Notifications — CafeOS" };
 
-export default function CustomerNotificationsPage() {
+export default async function CustomerNotificationsPage() {
+  await requireCustomerPage();
   return <CustomerNotificationsClient />;
 }

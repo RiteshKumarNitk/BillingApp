@@ -64,7 +64,7 @@ export default function ProductBarcode({ barcode, name }: ProductBarcodeProps) {
         </h2>
         <button
           onClick={handlePrint}
-          className="inline-flex items-center gap-2 text-sm font-medium text-indigo-600 hover:text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary-600 hover:text-primary-700 bg-primary-50 px-3 py-1.5 rounded-lg transition-colors"
         >
           <Printer className="w-4 h-4" />
           Print Label

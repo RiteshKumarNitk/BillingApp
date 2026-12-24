@@ -71,7 +71,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
       <div className="mb-6 flex justify-end">
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500 transition-colors"
+          className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-500 transition-colors"
         >
           <Plus className="h-4 w-4" />
           Invite User
@@ -95,7 +95,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                 <tr key={user.id} className="hover:bg-gray-50/50 transition-colors">
                   <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
-                      <div className="flex h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-600 font-bold text-sm">
+                      <div className="flex h-9 w-9 sm:h-10 sm:w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-600 font-bold text-sm">
                         {user.name.charAt(0).toUpperCase()}
                       </div>
                       <div className="ml-3 sm:ml-4">
@@ -120,7 +120,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                   </td>
                   <td className="px-4 sm:px-6 py-4 whitespace-nowrap">
                     <div className="flex flex-col items-start gap-1">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 ring-1 ring-inset ring-primary-600/20">
                         <Shield className="h-3 w-3" />
                         {user.tenantRole?.name || (user.role === 'SUPERADMIN' ? 'Superadmin' : 'No Role')}
                       </span>
@@ -175,7 +175,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                     required
                     value={name}
                     onChange={e => setName(e.target.value)}
-                    className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm text-gray-900"
+                    className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-primary-500 focus:ring-primary-500 sm:text-sm text-gray-900"
                   />
                 </div>
                 <div>
@@ -185,7 +185,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                     required
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm text-gray-900"
+                    className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-primary-500 focus:ring-primary-500 sm:text-sm text-gray-900"
                   />
                 </div>
                 <div>
@@ -194,7 +194,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                     type="tel"
                     value={phone}
                     onChange={e => setPhone(e.target.value)}
-                    className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm text-gray-900"
+                    className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-primary-500 focus:ring-primary-500 sm:text-sm text-gray-900"
                     placeholder="+91..."
                   />
                 </div>
@@ -205,7 +205,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                     required
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm text-gray-900"
+                    className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-primary-500 focus:ring-primary-500 sm:text-sm text-gray-900"
                   />
                 </div>
                 <div>
@@ -219,7 +219,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                       required
                       value={roleId}
                       onChange={e => setRoleId(e.target.value)}
-                      className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm bg-white text-gray-900"
+                      className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-primary-500 focus:ring-primary-500 sm:text-sm bg-white text-gray-900"
                     >
                       <option value="" disabled>Select a role...</option>
                       {roles.map(role => (
@@ -241,7 +241,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                 <button
                   type="submit"
                   disabled={loading}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition-colors disabled:opacity-50"
+                  className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-500 transition-colors disabled:opacity-50"
                 >
                   {loading ? 'Creating...' : 'Create User'}
                 </button>

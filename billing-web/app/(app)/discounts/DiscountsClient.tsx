@@ -109,13 +109,13 @@ export default function DiscountsClient({ discounts, categories }: { discounts: 
     }
   };
 
-  const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500';
+  const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500';
   const label = 'mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500';
 
   return (
     <div>
       <div className="mb-4 flex justify-end">
-        <button onClick={startCreate} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+        <button onClick={startCreate} className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">
           <Plus className="h-4 w-4" /> New discount
         </button>
       </div>
@@ -135,13 +135,13 @@ export default function DiscountsClient({ discounts, categories }: { discounts: 
               {discounts.map((d) => (
                 <tr key={d.id}>
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-gray-900">{d.name} <span className="font-normal text-indigo-600">· {d.discountPercentage}% off</span></p>
+                    <p className="font-semibold text-gray-900">{d.name} <span className="font-normal text-primary-600">· {d.discountPercentage}% off</span></p>
                     {d.description && <p className="text-xs text-gray-400">{d.description}</p>}
                   </td>
                   <td className="px-4 py-3">
                     {d.code
                       ? <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-mono text-xs font-bold text-amber-800"><Ticket className="h-3 w-3" />{d.code}</span>
-                      : <span className="inline-flex items-center gap-1 text-xs text-gray-600"><Sparkles className="h-3 w-3 text-indigo-500" />Automatic (online)</span>}
+                      : <span className="inline-flex items-center gap-1 text-xs text-gray-600"><Sparkles className="h-3 w-3 text-primary-500" />Automatic (online)</span>}
                   </td>
                   <td className="px-4 py-3 text-gray-600">
                     {d.applicableCategory || 'Whole order'}
@@ -175,7 +175,7 @@ export default function DiscountsClient({ discounts, categories }: { discounts: 
             <div className="mb-4 grid grid-cols-2 gap-2">
               {(['coupon', 'automatic'] as const).map((k) => (
                 <button key={k} type="button" onClick={() => setForm({ ...form, kind: k })}
-                  className={`rounded-xl border p-3 text-left text-sm ${form.kind === k ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 hover:bg-gray-50'}`}>
+                  className={`rounded-xl border p-3 text-left text-sm ${form.kind === k ? 'border-primary-500 bg-primary-50' : 'border-gray-200 hover:bg-gray-50'}`}>
                   <p className="font-semibold text-gray-900">{k === 'coupon' ? 'Coupon code' : 'Automatic offer'}</p>
                   <p className="text-xs text-gray-500">{k === 'coupon' ? 'Cashier enters a code at billing' : 'Applies to online & QR orders'}</p>
                 </button>
@@ -202,7 +202,7 @@ export default function DiscountsClient({ discounts, categories }: { discounts: 
 
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
-              <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
             </div>
           </form>
         </div>

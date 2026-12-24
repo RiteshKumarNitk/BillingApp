@@ -53,7 +53,7 @@ export default function DeleteAccountSection() {
       <p className="mt-1 text-xs text-gray-500">
         Permanently deletes your account, saved addresses, favourite cafes and notifications. Cafes keep their own
         records of orders you placed with them.{" "}
-        <Link href="/delete-account" className="font-medium text-indigo-600 hover:text-indigo-700">What exactly is deleted?</Link>
+        <Link href="/delete-account" className="font-medium text-primary-600 hover:text-primary-700">What exactly is deleted?</Link>
       </p>
 
       {!open ? (

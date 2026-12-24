@@ -121,7 +121,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
       <div className="flex justify-end">
         <button
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 font-semibold text-sm transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg hover:bg-primary-700 font-semibold text-sm transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Create New Plan
@@ -155,19 +155,19 @@ export default function PlansClient({ plans }: PlansClientProps) {
 
               <ul className="mt-6 space-y-3 pt-6 border-t border-gray-100 text-sm text-gray-600">
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-indigo-500 flex-shrink-0" />
+                  <Check className="w-4 h-4 text-primary-500 flex-shrink-0" />
                   <span>Staff Accounts: <strong className="text-gray-900">{plan.maxUsers === -1 ? "Unlimited" : plan.maxUsers}</strong></span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-indigo-500 flex-shrink-0" />
+                  <Check className="w-4 h-4 text-primary-500 flex-shrink-0" />
                   <span>QR Tables: <strong className="text-gray-900">{(plan.maxTables ?? -1) === -1 ? "Unlimited" : plan.maxTables}</strong></span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-indigo-500 flex-shrink-0" />
+                  <Check className="w-4 h-4 text-primary-500 flex-shrink-0" />
                   <span>Website Themes: <strong className="text-gray-900">{!plan.allowedThemes?.length ? "All" : `${plan.allowedThemes.length} selected`}</strong></span>
                 </li>
                 <li className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-indigo-500 flex-shrink-0" />
+                  <Check className="w-4 h-4 text-primary-500 flex-shrink-0" />
                   <span>Trial Period: <strong className="text-gray-900">{plan.trialDays} Days</strong></span>
                 </li>
               </ul>
@@ -207,7 +207,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
             className="bg-white rounded-2xl max-w-lg w-full border border-gray-100 shadow-2xl overflow-hidden animate-scale-up"
           >
             {/* Header */}
-            <div className="bg-indigo-600 text-white px-6 py-4 flex justify-between items-center">
+            <div className="bg-primary-600 text-white px-6 py-4 flex justify-between items-center">
               <h3 className="text-lg font-bold">{editingPlan ? "Edit Plan Settings" : "Configure New Plan"}</h3>
               <button
                 type="button"
@@ -229,7 +229,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Starter Pack, Growth Plan..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   />
                 </div>
 
@@ -240,7 +240,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Short description..."
                     rows={2}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   />
                 </div>
 
@@ -253,7 +253,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="999"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   />
                 </div>
 
@@ -262,7 +262,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                   <select
                     value={interval}
                     onChange={(e) => setInterval(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   >
                     <option value="MONTHLY">Monthly</option>
                     <option value="YEARLY">Yearly</option>
@@ -276,7 +276,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                     min="0"
                     value={trialDays}
                     onChange={(e) => setTrialDays(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   />
                 </div>
 
@@ -287,7 +287,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                     min="-1"
                     value={maxUsers}
                     onChange={(e) => setMaxUsers(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   />
                 </div>
 
@@ -298,7 +298,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                     min="-1"
                     value={maxTables}
                     onChange={(e) => setMaxTables(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   />
                 </div>
 
@@ -311,7 +311,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                           type="checkbox"
                           checked={allowedThemes.includes(theme.id)}
                           onChange={() => toggleTheme(theme.id)}
-                          className="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500"
+                          className="w-3.5 h-3.5 rounded text-primary-600 focus:ring-primary-500"
                         />
                         {theme.name}
                       </label>
@@ -329,7 +329,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                         min="-1"
                         value={maxProducts}
                         onChange={(e) => setMaxProducts(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                       />
                     </div>
                     <div className="space-y-1">
@@ -339,7 +339,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                         min="-1"
                         value={maxTransactions}
                         onChange={(e) => setMaxTransactions(e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                       />
                     </div>
                   </div>
@@ -351,7 +351,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
                     id="isActive"
                     checked={isActive}
                     onChange={(e) => setIsActive(e.target.checked)}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                    className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500"
                   />
                   <label htmlFor="isActive" className="text-sm font-semibold text-gray-800">
                     Plan is Active and Visible to Customers
@@ -372,7 +372,7 @@ export default function PlansClient({ plans }: PlansClientProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {loading ? "Saving..." : "Save Configuration"}
               </button>

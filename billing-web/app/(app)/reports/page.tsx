@@ -1,3 +1,4 @@
+import { CHART } from "@/lib/ui/chartTheme";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/nextauth";
 import { redirect } from "next/navigation";
@@ -12,11 +13,21 @@ import {
   getCustomerGrowthChartData,
   getTopCustomers,
 } from "@/lib/analytics";
-import { Clock, Wallet, Receipt, Tag, Users } from "lucide-react";
+import { Clock, Lock, Wallet, Receipt, Tag, Users } from "lucide-react";
 import RevenueChart from "@/components/dashboard/RevenueChart";
 import { CustomerGrowthChart } from "@/components/dashboard/AdvancedCharts";
 import { PeakHoursChart, PaymentMethodChart, FullCategoryChart } from "@/components/reports/ReportsCharts";
+import { SERIES } from "@/lib/ui/chartTheme";
 import ProfitLossSection from "@/components/reports/ProfitLossSection";
+import Link from "next/link";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { StatCard } from "@/components/ui/StatCard";
+import { Badge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { count, rupees2 } from "@/lib/ui/format";
+
+const PAYMENT_LABEL: Record<string, string> = { CASH: "Cash", CARD: "Card", UPI: "UPI", SPLIT: "Split" };
 
 export const dynamic = "force-dynamic";
 
@@ -36,12 +47,13 @@ export default async function ReportsPage({
   const authorized = await hasPermission("VIEW_REPORTS");
   if (!authorized) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="text-center text-red-600 bg-red-50 p-6 rounded-lg border border-red-200">
-          <h2 className="text-2xl font-bold mb-2">Access Denied</h2>
-          <p>You do not have permission to view reports.</p>
-        </div>
-      </div>
+      <Card className="mx-auto mt-10 max-w-md">
+        <EmptyState
+          icon={<Lock className="h-6 w-6" aria-hidden />}
+          title="You don't have access to reports"
+          description="Ask the cafe owner to give your role the View reports permission."
+        />
+      </Card>
     );
   }
 
@@ -82,190 +94,143 @@ export default async function ReportsPage({
 
   const busiestHour = peakHours.reduce((max, h) => (h.total > max.total ? h : max), peakHours[0]);
   const totalPayments = paymentSummary.reduce((sum, p) => sum + p.total, 0);
+  // Biggest first, matching the donut (PaymentMethodChart sorts the same way and colours by slot).
+  const paymentRows = [...paymentSummary].sort((a, b) => b.total - a.total);
   const totalCategoryRevenue = categoryData.reduce((sum, c) => sum + c.value, 0);
 
   return (
-    <div className="font-sans">
-      <div className="mx-auto max-w-7xl">
-        <header className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">Reports</h1>
-          <p className="mt-1 text-sm text-gray-500">Peak hours, payments, GST, categories and customers</p>
-        </header>
+    <div className="mx-auto max-w-7xl">
+      <PageHeader title="Reports" description="Profit, GST, peak hours, payments, categories and customers." />
 
-        {canViewProfit && <ProfitLossSection tenantId={tenantId} monthKey={(sp?.pl as string) || undefined} />}
+      {canViewProfit && <ProfitLossSection tenantId={tenantId} monthKey={(sp?.pl as string) || undefined} />}
 
-        {/* GST Summary stat cards */}
-        <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard title="GST Last 7 Days" value={`₹${gstSummary.weekTax.toLocaleString(undefined, { maximumFractionDigits: 2 })}`} icon={<Receipt className="h-5 w-5 text-indigo-600" />} gradient="from-indigo-500/20 to-indigo-500/5" />
-          <StatCard title="GST This Month" value={`₹${gstSummary.monthTax.toLocaleString(undefined, { maximumFractionDigits: 2 })}`} icon={<Receipt className="h-5 w-5 text-emerald-600" />} gradient="from-emerald-500/20 to-emerald-500/5" />
-          <StatCard title="GST This Year" value={`₹${gstSummary.yearTax.toLocaleString(undefined, { maximumFractionDigits: 2 })}`} icon={<Receipt className="h-5 w-5 text-amber-600" />} gradient="from-amber-500/20 to-amber-500/5" />
-          <StatCard
-            title="Taxable Bills"
-            value={gstSummary.totalCount > 0 ? `${Math.round((gstSummary.taxableCount / gstSummary.totalCount) * 100)}%` : "0%"}
-            subtitle={`${gstSummary.taxableCount} of ${gstSummary.totalCount} bills`}
-            icon={<Wallet className="h-5 w-5 text-violet-600" />}
-            gradient="from-violet-500/20 to-violet-500/5"
-          />
-        </div>
+      <h2 className="mb-3 mt-2 text-sm font-semibold text-gray-900">GST</h2>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatCard label="GST · last 7 days" value={rupees2(gstSummary.weekTax)} icon={<Receipt className="h-4 w-4" />} />
+        <StatCard label="GST · this month" value={rupees2(gstSummary.monthTax)} icon={<Receipt className="h-4 w-4" />} />
+        <StatCard label="GST · this year" value={rupees2(gstSummary.yearTax)} icon={<Receipt className="h-4 w-4" />} />
+        <StatCard
+          label="Bills with GST"
+          value={gstSummary.totalCount > 0 ? `${Math.round((gstSummary.taxableCount / gstSummary.totalCount) * 100)}%` : "0%"}
+          hint={`${count(gstSummary.taxableCount)} of ${count(gstSummary.totalCount)} bills`}
+          icon={<Wallet className="h-4 w-4" />}
+        />
+      </div>
 
-        {/* GST Trend */}
-        <section className="mb-8 rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-          <h2 className="mb-4 text-lg font-bold text-gray-800">GST Collected — Last 30 Days</h2>
+      <Card className="mb-6">
+        <CardHeader title="GST collected" description="Last 30 days" />
+        <CardBody className="pt-3">
           <div className="h-64">
             {gstTrendData.every((d) => d.revenue === 0) ? (
-              <div className="flex h-full items-center justify-center text-sm text-gray-400">No GST collected in this period</div>
+              <EmptyState compact title="No GST collected in this period" className="h-full" />
             ) : (
-              <RevenueChart data={gstTrendData} label="GST" color="#6366F1" />
+              <RevenueChart data={gstTrendData} label="GST" color={CHART.primary} />
             )}
           </div>
-        </section>
+        </CardBody>
+      </Card>
 
-        {/* Peak Hours + Payment Summary */}
-        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-                <Clock className="h-5 w-5 text-indigo-500" /> Peak Hours — Last 30 Days
-              </h2>
-              {busiestHour && busiestHour.total > 0 && (
-                <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 rounded-full px-3 py-1">
-                  Busiest: {busiestHour.label}
-                </span>
-              )}
-            </div>
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader
+            title="Peak hours"
+            description="Sales by hour of day, last 30 days"
+            icon={<Clock className="h-4 w-4" />}
+            action={busiestHour && busiestHour.total > 0 ? <Badge tone="primary">Busiest: {busiestHour.label}</Badge> : undefined}
+          />
+          <CardBody className="pt-3">
             <div className="h-72">
-              {peakHours.every((h) => h.total === 0) ? (
-                <div className="flex h-full items-center justify-center text-sm text-gray-400">No sales data available</div>
-              ) : (
-                <PeakHoursChart data={peakHours} />
-              )}
+              {peakHours.every((h) => h.total === 0) ? <EmptyState compact title="No sales yet" className="h-full" /> : <PeakHoursChart data={peakHours} />}
             </div>
-          </section>
+          </CardBody>
+        </Card>
 
-          <section className="rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-            <h2 className="mb-4 text-lg font-bold text-gray-800 flex items-center gap-2">
-              <Wallet className="h-5 w-5 text-emerald-500" /> Payment Summary — Last 30 Days
-            </h2>
-            <div className="h-72">
-              {paymentSummary.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-gray-400">No payments recorded</div>
-              ) : (
-                <PaymentMethodChart data={paymentSummary} />
-              )}
+        <Card>
+          <CardHeader title="Payment methods" description="Last 30 days" icon={<Wallet className="h-4 w-4" />} />
+          <CardBody className="pt-3">
+            <div className="h-60">
+              {paymentSummary.length === 0 ? <EmptyState compact title="No payments recorded" className="h-full" /> : <PaymentMethodChart data={paymentSummary} />}
             </div>
             {paymentSummary.length > 0 && (
-              <div className="mt-4 space-y-2">
-                {paymentSummary.map((p) => (
-                  <div key={p.method} className="flex items-center justify-between text-sm border-t border-gray-100 pt-2">
-                    <span className="font-medium text-gray-700">{p.method}</span>
-                    <span className="text-gray-500">{p.count} bills</span>
-                    <span className="font-bold text-gray-900">₹{p.total.toFixed(2)}</span>
-                    <span className="text-xs text-gray-400">{totalPayments > 0 ? `${((p.total / totalPayments) * 100).toFixed(0)}%` : "0%"}</span>
-                  </div>
-                ))}
-              </div>
+              <table className="mt-4 w-full text-sm">
+                <thead className="sr-only">
+                  <tr><th>Method</th><th>Bills</th><th>Amount</th><th>Share</th></tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 border-t border-gray-100">
+                  {paymentRows.map((p, i) => (
+                    <tr key={p.method}>
+                      <td className="py-2 font-medium text-gray-800">
+                        <span className="flex items-center gap-2">
+                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: SERIES[i] }} aria-hidden />
+                          {PAYMENT_LABEL[p.method] ?? p.method}
+                        </span>
+                      </td>
+                      <td className="py-2 text-gray-500 tabular-nums">{count(p.count)} bills</td>
+                      <td className="py-2 text-right font-semibold tabular-nums text-gray-900">{rupees2(p.total)}</td>
+                      <td className="w-14 py-2 text-right text-xs tabular-nums text-gray-500">{totalPayments > 0 ? `${((p.total / totalPayments) * 100).toFixed(0)}%` : "0%"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
-          </section>
-        </div>
+          </CardBody>
+        </Card>
+      </div>
 
-        {/* Top Categories (promoted from dashboard widget) */}
-        <section className="mb-8 rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-          <h2 className="mb-4 text-lg font-bold text-gray-800 flex items-center gap-2">
-            <Tag className="h-5 w-5 text-emerald-500" /> Top Categories <span className="text-sm font-medium text-gray-400">· last 90 days</span>
-          </h2>
+      <Card className="mb-6">
+        <CardHeader title="Top categories" description="Revenue share, last 90 days" icon={<Tag className="h-4 w-4" />} />
+        <CardBody className="pt-3">
           <div className="h-80">
-            {categoryData.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-sm text-gray-400">No category data available</div>
-            ) : (
-              <FullCategoryChart data={categoryData} />
-            )}
+            {categoryData.length === 0 ? <EmptyState compact title="No category data yet" className="h-full" /> : <FullCategoryChart data={categoryData} />}
           </div>
           {categoryData.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {categoryData.map((c) => (
-                <div key={c.name} className="flex items-center justify-between rounded-lg bg-white border border-gray-100 px-3 py-2 text-sm">
-                  <span className="font-medium text-gray-700 truncate">{c.name}</span>
-                  <span className="text-xs text-gray-400 ml-2">
-                    {totalCategoryRevenue > 0 ? `${((c.value / totalCategoryRevenue) * 100).toFixed(0)}%` : "0%"}
-                  </span>
-                </div>
+                <li key={c.name} className="flex items-center justify-between rounded-lg border border-gray-200/70 bg-gray-50/60 px-3 py-2 text-sm">
+                  <span className="truncate font-medium text-gray-700">{c.name}</span>
+                  <span className="ml-2 text-xs tabular-nums text-gray-500">{totalCategoryRevenue > 0 ? `${((c.value / totalCategoryRevenue) * 100).toFixed(0)}%` : "0%"}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </section>
+        </CardBody>
+      </Card>
 
-        {/* Customer Analytics (promoted from dashboard widget) */}
-        <section className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-            <h2 className="mb-4 text-lg font-bold text-gray-800 flex items-center gap-2">
-              <Users className="h-5 w-5 text-sky-500" /> New Customers — Last 30 Days
-            </h2>
-            <p className="text-sm text-gray-500 mb-4">
-              {customerGrowth.newCustomers} new · {customerGrowth.returningCustomers} returning this month
-            </p>
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader
+            title="New customers"
+            description={`${count(customerGrowth.newCustomers)} new · ${count(customerGrowth.returningCustomers)} returning this month`}
+            icon={<Users className="h-4 w-4" />}
+          />
+          <CardBody className="pt-3">
             <div className="h-64">
-              {customerGrowthChartData.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-gray-400">No new customers in this period</div>
-              ) : (
-                <CustomerGrowthChart data={customerGrowthChartData} />
-              )}
+              {customerGrowthChartData.length === 0 ? <EmptyState compact title="No new customers in this period" className="h-full" /> : <CustomerGrowthChart data={customerGrowthChartData} />}
             </div>
-          </div>
+          </CardBody>
+        </Card>
 
-          <div className="rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-            <h2 className="mb-4 text-lg font-bold text-gray-800">Top Customers by Spend</h2>
-            {topCustomers.length === 0 ? (
-              <div className="flex h-64 items-center justify-center text-sm text-gray-400">No customer purchases yet</div>
-            ) : (
-              <div className="space-y-3">
-                {topCustomers.map((c, index) => (
-                  <div key={c.id} className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-3 shadow-sm">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600 font-bold text-sm">
-                        #{index + 1}
-                      </div>
-                      <div>
-                        <p className="font-semibold text-gray-900 text-sm">{c.name}</p>
-                        <p className="text-xs text-gray-500">{c.phone} · {c.orders} orders</p>
-                      </div>
+        <Card className="overflow-hidden">
+          <CardHeader title="Top customers" description="By total spend" className="pb-4" />
+          {topCustomers.length === 0 ? (
+            <EmptyState compact title="No customer purchases yet" description="Customers are saved when a bill has a phone number." />
+          ) : (
+            <ol className="divide-y divide-gray-100 border-t border-gray-100">
+              {topCustomers.map((c, index) => (
+                <li key={c.id}>
+                  <Link href={`/customers/${c.id}`} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-gray-50/70">
+                    <span className="w-6 text-sm font-semibold tabular-nums text-gray-400">{index + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-gray-900">{c.name}</p>
+                      <p className="text-xs text-gray-500">{c.phone} · {count(c.orders)} bills</p>
                     </div>
-                    <p className="font-bold text-gray-900 text-sm">₹{c.spend.toFixed(2)}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function StatCard({
-  title,
-  value,
-  subtitle,
-  icon,
-  gradient,
-}: {
-  title: string;
-  value: string;
-  subtitle?: string;
-  icon: React.ReactNode;
-  gradient: string;
-}) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-xl shadow-gray-200/40 transition-all hover:-translate-y-1 hover:shadow-2xl hover:shadow-gray-200/50">
-      <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-50`} />
-      <div className="relative">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-gray-500">{title}</p>
-          <div className="rounded-xl bg-white p-2 shadow-sm ring-1 ring-gray-100/50">{icon}</div>
-        </div>
-        <div className="mt-4 flex items-baseline gap-2">
-          <h3 className="text-3xl font-bold tracking-tight text-gray-900">{value}</h3>
-        </div>
-        {subtitle && <p className="mt-1 text-xs text-gray-400">{subtitle}</p>}
+                    <p className="text-sm font-semibold tabular-nums text-gray-900">{rupees2(c.spend)}</p>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
       </div>
     </div>
   );

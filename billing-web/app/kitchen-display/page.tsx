@@ -33,7 +33,7 @@ export default function KitchenDisplayPage() {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {stages.map((stage) => (
             <div key={stage.title} className="rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-sm">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 shadow-sm">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-500 shadow-sm">
                 <stage.icon className="h-6 w-6 text-white" />
               </div>
               <h3 className="text-lg font-bold text-gray-900">{stage.title}</h3>

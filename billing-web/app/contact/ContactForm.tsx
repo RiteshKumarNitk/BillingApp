@@ -62,7 +62,7 @@ export default function ContactForm() {
         <label className="mb-1.5 block text-sm font-medium text-gray-700">Name</label>
         <input
           {...register("name", { required: "Name is required" })}
-          className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+          className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
           placeholder="Your name"
         />
         {errors.name && <p className="mt-1 text-xs text-rose-600">{errors.name.message}</p>}
@@ -75,7 +75,7 @@ export default function ContactForm() {
             pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email" },
           })}
           type="email"
-          className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+          className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
           placeholder="you@yourcafe.com"
         />
         {errors.email && <p className="mt-1 text-xs text-rose-600">{errors.email.message}</p>}
@@ -84,7 +84,7 @@ export default function ContactForm() {
         <label className="mb-1.5 block text-sm font-medium text-gray-700">Cafe / Business Name (optional)</label>
         <input
           {...register("company")}
-          className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+          className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
           placeholder="Your cafe's name"
         />
       </div>
@@ -93,7 +93,7 @@ export default function ContactForm() {
         <textarea
           {...register("message", { required: "Message is required" })}
           rows={5}
-          className="w-full resize-none rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+          className="w-full resize-none rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
           placeholder="How can we help?"
         />
         {errors.message && <p className="mt-1 text-xs text-rose-600">{errors.message.message}</p>}
@@ -101,7 +101,7 @@ export default function ContactForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all hover:shadow-xl disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary-600 to-primary-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-primary-500/25 transition-all hover:shadow-xl disabled:opacity-50"
       >
         {isSubmitting ? "Sending..." : "Send Message"}
         {!isSubmitting && <Send className="h-4 w-4" />}

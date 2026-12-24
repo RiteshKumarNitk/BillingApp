@@ -6,6 +6,9 @@ import { redirect } from "next/navigation";
 import { Building2, Mail, Phone, User, Plus, Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import StatusSelect from './StatusSelect';
 import DeleteTenantButton from './DeleteTenantButton';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { StatusBadge } from '@/components/ui/Badge';
+import { ButtonLink } from '@/components/ui/Button';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -64,21 +67,13 @@ export default async function TenantsPage({
 
   return (
     <div>
-      <header className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Tenants</h1>
-          <p className="text-sm text-gray-500 mt-1">{total} business{total !== 1 ? 'es' : ''} registered</p>
-        </div>
-        <Link
-          href="/tenants/add"
-          className="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium shadow-sm"
-        >
-          <Plus className="w-4 h-4" />
-          Add New Tenant
-        </Link>
-      </header>
+      <PageHeader
+        title="Cafes and businesses"
+        description={`${total} business${total !== 1 ? 'es' : ''}${statusFilter === 'PENDING' ? ' waiting for approval' : ' registered'}`}
+        actions={<ButtonLink href="/tenants/add" icon={<Plus className="h-4 w-4" aria-hidden />}>Add business</ButtonLink>}
+      />
 
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6">
+      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-card p-4 mb-6">
         <form method="GET" action="/tenants" className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -87,13 +82,13 @@ export default async function TenantsPage({
               name="search"
               defaultValue={search}
               placeholder="Search by name, email, or domain..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-gray-900 text-sm"
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none text-gray-900 text-sm"
             />
           </div>
           <div className="relative">
             <StatusSelect defaultValue={statusFilter} />
           </div>
-          <button type="submit" className="px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm font-medium transition-colors">
+          <button type="submit" className="px-4 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm font-medium transition-colors">
             Search
           </button>
           {(search || statusFilter) && (
@@ -109,21 +104,21 @@ export default async function TenantsPage({
       </div>
 
       {tenants.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
+        <div className="text-center py-20 bg-white rounded-2xl border border-gray-200/80 shadow-card">
           <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-500 font-medium">No tenants found</p>
+          <p className="text-gray-900 font-semibold">No businesses found</p>
           <p className="text-sm text-gray-400 mt-1">
-            {search || statusFilter ? 'Try different search filters.' : 'Add your first tenant to get started.'}
+            {search || statusFilter ? 'Try different search filters.' : 'Add your first business to get started.'}
           </p>
         </div>
       ) : (
         <>
           <div className="space-y-4">
             {tenants.map((tenant: any) => (
-              <div key={tenant.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow">
+              <div key={tenant.id} className="bg-white rounded-2xl border border-gray-200/80 shadow-card p-5 hover:shadow-md transition-shadow">
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex items-start gap-4 min-w-0">
-                    <div className="flex-shrink-0 w-11 h-11 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
+                    <div className="flex-shrink-0 w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center text-primary-600">
                       <Building2 className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
@@ -151,20 +146,16 @@ export default async function TenantsPage({
                       <div className="mt-2 flex items-center gap-3 text-xs text-gray-400">
                         <span>{tenant._count.users} user{tenant._count.users !== 1 ? 's' : ''}</span>
                         <span>•</span>
-                        <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded text-xs font-medium">{tenant.subscriptionPlan}</span>
+                        <span className="px-1.5 py-0.5 bg-primary-50 text-primary-700 rounded text-xs font-medium">{tenant.subscriptionPlan}</span>
                         <span>•</span>
-                        <span>Added {new Date(tenant.createdAt).toLocaleDateString()}</span>
+                        <span>Added {new Date(tenant.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                       </div>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-3 flex-shrink-0">
-                    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${
-                      tenant.status === 'ACTIVE'
-                        ? 'bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20'
-                        : 'bg-yellow-50 text-yellow-700 ring-1 ring-inset ring-yellow-600/20'
-                    }`}>{tenant.status}</span>
+                    <StatusBadge status={tenant.status} />
                     <div className="flex items-center gap-2">
-                      <Link href={`/tenants/${tenant.id}`} className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-500 font-medium">View</Link>
+                      <Link href={`/tenants/${tenant.id}`} className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-500 font-medium">View</Link>
                       <span className="text-gray-300">|</span>
                       <Link href={`/tenants/${tenant.id}/edit`} className="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 font-medium">Edit</Link>
                       <span className="text-gray-300">|</span>
@@ -177,7 +168,7 @@ export default async function TenantsPage({
           </div>
 
           {totalPages > 1 && (
-            <div className="mt-6 flex items-center justify-between bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3">
+            <div className="mt-6 flex items-center justify-between bg-white rounded-2xl border border-gray-200/80 shadow-card px-4 py-3">
               <p className="text-sm text-gray-500">
                 Showing {(page - 1) * ITEMS_PER_PAGE + 1}-{Math.min(page * ITEMS_PER_PAGE, total)} of {total}
               </p>
@@ -195,7 +186,7 @@ export default async function TenantsPage({
                       <Link
                         href={buildHref(p)}
                         className={`w-8 h-8 rounded-lg text-sm font-medium flex items-center justify-center transition-colors ${
-                          p === page ? 'bg-indigo-600 text-white' : 'hover:bg-gray-100 text-gray-700'
+                          p === page ? 'bg-primary-600 text-white' : 'hover:bg-gray-100 text-gray-700'
                         }`}
                       >
                         {p}

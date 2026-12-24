@@ -24,7 +24,7 @@ export default function PrintInvoiceButton({ transactionId, canEdit }: { transac
       )}
       <button
         onClick={() => window.print()}
-        className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white px-6 py-2.5 rounded-xl font-medium hover:from-indigo-600 hover:to-purple-600 transition-all flex items-center gap-2 shadow-sm hover:shadow-md active:scale-[0.98]"
+        className="bg-gradient-to-r from-primary-500 to-primary-500 text-white px-6 py-2.5 rounded-xl font-medium hover:from-primary-600 hover:to-primary-600 transition-all flex items-center gap-2 shadow-sm hover:shadow-md active:scale-[0.98]"
       >
         <Printer className="w-4 h-4" />
         Print Invoice

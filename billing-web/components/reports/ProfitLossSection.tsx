@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Download, Scale } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Scale } from 'lucide-react';
 import { getProfitAndLoss } from '@/lib/analytics';
 import { getTenantTimeZone, monthRangeInTz } from '@/lib/tenantTime';
 import { expenseCategoryLabel } from '@/lib/expenseCategories';
@@ -9,7 +9,7 @@ const inr = (n: number) => `${n < 0 ? '−' : ''}₹${Math.abs(n).toLocaleString
 // One statement line. Module-level (not defined inside the render) so React keeps it stable.
 function Row({ label, value, strong, muted, indent }: { label: string; value: number; strong?: boolean; muted?: boolean; indent?: boolean }) {
   return (
-    <div className={`flex justify-between py-2 ${strong ? 'font-bold text-gray-900' : muted ? 'text-gray-500' : 'text-gray-700'} ${indent ? 'pl-4 text-sm' : ''}`}>
+    <div className={`flex justify-between gap-4 py-2 tabular-nums ${strong ? 'font-semibold text-gray-900' : muted ? 'text-gray-500' : 'text-gray-700'} ${indent ? 'pl-4 text-sm' : ''}`}>
       <span>{label}</span>
       <span className={strong && value < 0 ? 'text-rose-600' : ''}>{inr(value)}</span>
     </div>
@@ -23,17 +23,18 @@ export default async function ProfitLossSection({ tenantId, monthKey }: { tenant
   const pl = await getProfitAndLoss(tenantId, range.start, range.end);
 
   return (
-    <section id="profit-and-loss" className="mb-8 rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
+    <section id="profit-and-loss" className="mb-6 scroll-mt-20 rounded-2xl border border-gray-200/80 bg-white p-5 shadow-card sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-gray-800">
-          <Scale className="h-5 w-5 text-indigo-500" /> Profit &amp; Loss
+        <h2 className="flex items-center gap-3 text-[15px] font-semibold text-gray-900">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-600"><Scale className="h-4 w-4" aria-hidden /></span>
+          Profit and loss
         </h2>
         <div className="flex items-center gap-2 text-sm">
-          <Link href={`/reports?pl=${range.prevKey}#profit-and-loss`} className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 hover:bg-gray-50">←</Link>
+          <Link href={`/reports?pl=${range.prevKey}#profit-and-loss`} aria-label="Previous month" className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 hover:bg-gray-50"><ChevronLeft className="h-4 w-4" /></Link>
           <span className="min-w-32 text-center font-semibold text-gray-800">{range.label}</span>
           {range.isCurrentMonth
-            ? <span className="rounded-lg border border-gray-100 px-3 py-1.5 text-gray-300">→</span>
-            : <Link href={`/reports?pl=${range.nextKey}#profit-and-loss`} className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 hover:bg-gray-50">→</Link>}
+            ? <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-300"><ChevronRight className="h-4 w-4" /></span>
+            : <Link href={`/reports?pl=${range.nextKey}#profit-and-loss`} aria-label="Next month" className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 hover:bg-gray-50"><ChevronRight className="h-4 w-4" /></Link>}
         </div>
       </div>
 
@@ -50,11 +51,11 @@ export default async function ProfitLossSection({ tenantId, monthKey }: { tenant
         </div>
         <div className="space-y-3 text-sm text-gray-500">
           <p>Cost of goods uses each product&apos;s purchase price at the time of sale. Products without a purchase price count as zero cost, which overstates profit.</p>
-          <p>Expenses are whatever has been recorded on the <Link href={`/expenses?month=${range.key}`} className="font-medium text-indigo-600 hover:text-indigo-800">Expenses</Link> page for this month.</p>
+          <p>Expenses are whatever has been recorded on the <Link href={`/expenses?month=${range.key}`} className="font-medium text-primary-700 hover:text-primary-800">Expenses</Link> page for this month.</p>
           <div className="flex flex-wrap gap-3 pt-2">
-            <a href={`/api/export/sales?month=${range.key}`} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 font-medium text-gray-700 hover:bg-gray-50"><Download className="h-4 w-4" /> Sales CSV</a>
-            <a href={`/api/export/gst?month=${range.key}`} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 font-medium text-gray-700 hover:bg-gray-50"><Download className="h-4 w-4" /> GST CSV</a>
-            <a href={`/api/export/expenses?month=${range.key}`} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 font-medium text-gray-700 hover:bg-gray-50"><Download className="h-4 w-4" /> Expenses CSV</a>
+            <a href={`/api/export/sales?month=${range.key}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 font-medium text-gray-700 shadow-sm hover:bg-gray-50"><Download className="h-4 w-4" /> Sales CSV</a>
+            <a href={`/api/export/gst?month=${range.key}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 font-medium text-gray-700 shadow-sm hover:bg-gray-50"><Download className="h-4 w-4" /> GST CSV</a>
+            <a href={`/api/export/expenses?month=${range.key}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 font-medium text-gray-700 shadow-sm hover:bg-gray-50"><Download className="h-4 w-4" /> Expenses CSV</a>
           </div>
         </div>
       </div>

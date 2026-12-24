@@ -40,7 +40,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
           <TenantStatusToggle tenantId={tenantId} currentStatus={tenant.status} />
           <Link 
             href={`/tenants/${tenantId}/edit`}
-            className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
+            className="px-4 py-2 bg-primary-600 text-white rounded hover:bg-primary-700"
           >
             Edit
           </Link>
@@ -98,7 +98,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
           <div className="sm:col-span-1">
             <dt className="text-sm font-medium text-gray-500">Subscription Plan</dt>
             <dd className="mt-1 text-sm text-gray-900">
-              <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+              <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-primary-100 text-primary-800">
                 {tenant.subscriptionPlan}
               </span>
             </dd>
@@ -109,7 +109,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
           </div>
           <div className="sm:col-span-1">
             <dt className="text-sm font-medium text-gray-500">Website</dt>
-            <dd className="mt-1 text-sm text-gray-900">{tenant.website ? <a href={tenant.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">{tenant.website}</a> : '-'}</dd>
+            <dd className="mt-1 text-sm text-gray-900">{tenant.website ? <a href={tenant.website} target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">{tenant.website}</a> : '-'}</dd>
           </div>
           <div className="sm:col-span-1">
             <dt className="text-sm font-medium text-gray-500">Currency</dt>
@@ -123,7 +123,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
             <dt className="text-sm font-medium text-gray-500">Aadhar Card</dt>
             <dd className="mt-1 text-sm text-gray-900">
               {tenant.aadharCardUrl ? (
-                <a href={tenant.aadharCardUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">View Document</a>
+                <a href={tenant.aadharCardUrl} target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">View Document</a>
               ) : '-'}
             </dd>
           </div>
@@ -146,15 +146,15 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Overview</h2>
         <div className="grid grid-cols-3 gap-3 sm:gap-4">
           <div className="bg-gray-50 p-3 sm:p-4 rounded-lg text-center">
-            <div className="text-xl sm:text-2xl font-bold text-indigo-600">{tenant._count.users}</div>
+            <div className="text-xl sm:text-2xl font-bold text-primary-600">{tenant._count.users}</div>
             <div className="text-xs sm:text-sm text-gray-500">Users</div>
           </div>
           <div className="bg-gray-50 p-3 sm:p-4 rounded-lg text-center">
-            <div className="text-xl sm:text-2xl font-bold text-indigo-600">{tenant._count.products}</div>
+            <div className="text-xl sm:text-2xl font-bold text-primary-600">{tenant._count.products}</div>
             <div className="text-xs sm:text-sm text-gray-500">Products</div>
           </div>
           <div className="bg-gray-50 p-3 sm:p-4 rounded-lg text-center">
-            <div className="text-xl sm:text-2xl font-bold text-indigo-600">{tenant._count.transactions}</div>
+            <div className="text-xl sm:text-2xl font-bold text-primary-600">{tenant._count.transactions}</div>
             <div className="text-xs sm:text-sm text-gray-500">Transactions</div>
           </div>
         </div>
@@ -232,7 +232,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
                         sub.status === 'ACTIVE' ? 'bg-green-100 text-green-800' :
-                        sub.status === 'TRIAL' ? 'bg-blue-100 text-blue-800' :
+                        sub.status === 'TRIAL' ? 'bg-primary-100 text-primary-800' :
                         sub.status === 'CANCELLED' ? 'bg-red-100 text-red-800' :
                         'bg-gray-100 text-gray-800'
                       }`}>

@@ -259,7 +259,7 @@ export default function EditProductClient({ product, businessType }: { product: 
 
         {/* Section 1: Basic Information */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100 text-indigo-600">
+          <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100 text-primary-600">
             <Package className="w-4 h-4" />
             <h2 className="text-sm font-semibold text-gray-800">Basic Information</h2>
           </div>
@@ -273,7 +273,7 @@ export default function EditProductClient({ product, businessType }: { product: 
                   name="productType"
                   value={formData.productType}
                   onChange={handleChange}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 bg-indigo-50/30 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all font-medium"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 bg-primary-50/30 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all font-medium"
                 >
                   {productTypeOptions.map(opt => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -295,7 +295,7 @@ export default function EditProductClient({ product, businessType }: { product: 
                 <button
                   type="button"
                   onClick={() => setShowAddUnit(v => !v)}
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                  className="text-xs font-medium text-primary-600 hover:text-primary-700"
                 >
                   {showAddUnit ? 'Cancel' : '+ New unit'}
                 </button>
@@ -315,7 +315,7 @@ export default function EditProductClient({ product, businessType }: { product: 
                     type="button"
                     onClick={handleAddUnit}
                     disabled={addUnitLoading || !newUnitName.trim()}
-                    className="rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 transition-colors"
+                    className="rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-500 disabled:opacity-50 transition-colors"
                   >
                     {addUnitLoading ? 'Adding...' : 'Add'}
                   </button>
@@ -346,7 +346,7 @@ export default function EditProductClient({ product, businessType }: { product: 
         {/* Section 2: Pricing */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100">
-            <IndianRupee className="w-4 h-4 text-indigo-600" />
+            <IndianRupee className="w-4 h-4 text-primary-600" />
             <h2 className="text-sm font-semibold text-gray-800">Pricing</h2>
           </div>
           <div className="p-6">
@@ -368,7 +368,7 @@ export default function EditProductClient({ product, businessType }: { product: 
                     <button
                       type="button"
                       onClick={() => setFormData(prev => ({ ...prev, salePrice: suggestedComboPrice.toFixed(2) }))}
-                      className="font-medium text-indigo-600 hover:text-indigo-700"
+                      className="font-medium text-primary-600 hover:text-primary-700"
                     >
                       Use this
                     </button>
@@ -385,7 +385,7 @@ export default function EditProductClient({ product, businessType }: { product: 
                 </div>
                 <div className="flex items-center pt-6">
                   <label className="flex items-center gap-3 cursor-pointer">
-                    <input type="checkbox" name="gstInclusive" checked={formData.gstInclusive} onChange={handleChange} className="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+                    <input type="checkbox" name="gstInclusive" checked={formData.gstInclusive} onChange={handleChange} className="w-5 h-5 rounded text-primary-600 focus:ring-primary-500" />
                     <span className="text-sm font-medium text-gray-900">Sale Price already includes GST</span>
                   </label>
                 </div>
@@ -434,7 +434,7 @@ export default function EditProductClient({ product, businessType }: { product: 
         {/* Section 3: Business Specific Information */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100">
-            <Tag className="w-4 h-4 text-indigo-600" />
+            <Tag className="w-4 h-4 text-primary-600" />
             <h2 className="text-sm font-semibold text-gray-800">Business Specific Information</h2>
           </div>
           <div className="p-6 space-y-5">
@@ -514,7 +514,7 @@ export default function EditProductClient({ product, businessType }: { product: 
               {formData.productType === 'WEIGHT' && (
                 <div className="flex items-center h-full pt-6">
                   <label className="flex items-center gap-3 cursor-pointer">
-                    <input type="checkbox" name="allowDecimal" checked={formData.allowDecimal} onChange={handleChange} className="w-5 h-5 rounded text-indigo-600" />
+                    <input type="checkbox" name="allowDecimal" checked={formData.allowDecimal} onChange={handleChange} className="w-5 h-5 rounded text-primary-600" />
                     <span className="text-sm font-medium text-gray-900">Allow Decimal Quantity (e.g. 1.25 KG)</span>
                   </label>
                 </div>
@@ -531,13 +531,13 @@ export default function EditProductClient({ product, businessType }: { product: 
                 <div className="flex items-center gap-6">
                   {showAvailabilityToggle(businessType) && (
                     <label className="flex items-center gap-3 cursor-pointer">
-                      <input type="checkbox" name="isAvailable" checked={formData.isAvailable} onChange={handleChange} className="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+                      <input type="checkbox" name="isAvailable" checked={formData.isAvailable} onChange={handleChange} className="w-5 h-5 rounded text-primary-600 focus:ring-primary-500" />
                       <span className="text-sm font-medium text-gray-900">Available</span>
                     </label>
                   )}
                   {showFeaturedToggle(businessType) && (
                     <label className="flex items-center gap-3 cursor-pointer">
-                      <input type="checkbox" name="isFeatured" checked={formData.isFeatured} onChange={handleChange} className="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+                      <input type="checkbox" name="isFeatured" checked={formData.isFeatured} onChange={handleChange} className="w-5 h-5 rounded text-primary-600 focus:ring-primary-500" />
                       <span className="text-sm font-medium text-gray-900">Featured</span>
                     </label>
                   )}
@@ -676,7 +676,7 @@ export default function EditProductClient({ product, businessType }: { product: 
         {/* Section 4: Website Information */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100">
-            <Globe className="w-4 h-4 text-indigo-600" />
+            <Globe className="w-4 h-4 text-primary-600" />
             <h2 className="text-sm font-semibold text-gray-800">Website Information</h2>
           </div>
           <div className="p-6 space-y-5">
@@ -813,7 +813,7 @@ export default function EditProductClient({ product, businessType }: { product: 
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-8 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-8 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? 'Saving...' : 'Save Changes'}
           </button>

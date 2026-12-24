@@ -213,7 +213,7 @@ export default function BarcodePrintPage() {
       <div className="w-full lg:w-1/2 flex flex-col bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-gray-100 bg-gray-50/50">
           <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2 mb-2">
-            <Tag className="w-6 h-6 text-indigo-600" />
+            <Tag className="w-6 h-6 text-primary-600" />
             Barcode Generator
           </h1>
           <p className="text-sm text-gray-500 mb-6">Search products to add them to the print queue.</p>
@@ -225,7 +225,7 @@ export default function BarcodePrintPage() {
               placeholder="Search by name or scan barcode..."
               value={searchTerm}
               onChange={(e) => handleSearch(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-gray-900 shadow-sm"
+              className="w-full pl-11 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent text-gray-900 shadow-sm"
             />
           </div>
         </div>
@@ -242,7 +242,7 @@ export default function BarcodePrintPage() {
                   <div className="flex justify-between items-start mb-3">
                     <div>
                       <h3 className="font-semibold text-gray-900">{product.name}</h3>
-                      <p className="text-xs text-indigo-600 font-medium">{product.productType}</p>
+                      <p className="text-xs text-primary-600 font-medium">{product.productType}</p>
                     </div>
                   </div>
                   
@@ -255,7 +255,7 @@ export default function BarcodePrintPage() {
                     <button
                       onClick={() => addToQueue(product)}
                       disabled={!product.barcode}
-                      className="px-3 py-1.5 bg-white border border-gray-200 text-sm font-medium rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-indigo-600 shadow-sm flex items-center gap-1"
+                      className="px-3 py-1.5 bg-white border border-gray-200 text-sm font-medium rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-primary-600 shadow-sm flex items-center gap-1"
                     >
                       <Plus className="w-4 h-4" /> Add
                     </button>
@@ -266,7 +266,7 @@ export default function BarcodePrintPage() {
                     <div className="mt-4 space-y-2">
                       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider pl-1">Selling Variants</p>
                       {product.variants.map((v: any) => (
-                        <div key={v.id} className="flex items-center justify-between p-3 bg-indigo-50/30 rounded-lg border border-indigo-50">
+                        <div key={v.id} className="flex items-center justify-between p-3 bg-primary-50/30 rounded-lg border border-primary-50">
                           <div>
                             <p className="text-sm font-medium text-gray-900">{v.name}</p>
                             <p className="text-xs text-gray-500 font-mono">{v.barcode || 'No barcode set'}</p>
@@ -274,7 +274,7 @@ export default function BarcodePrintPage() {
                           <button
                             onClick={() => addToQueue(product, v)}
                             disabled={!v.barcode}
-                            className="px-3 py-1.5 bg-white border border-gray-200 text-sm font-medium rounded-lg hover:bg-indigo-50 disabled:opacity-50 disabled:cursor-not-allowed text-indigo-600 shadow-sm flex items-center gap-1"
+                            className="px-3 py-1.5 bg-white border border-gray-200 text-sm font-medium rounded-lg hover:bg-primary-50 disabled:opacity-50 disabled:cursor-not-allowed text-primary-600 shadow-sm flex items-center gap-1"
                           >
                             <Plus className="w-4 h-4" /> Add
                           </button>
@@ -299,7 +299,7 @@ export default function BarcodePrintPage() {
           <button
             onClick={handlePrint}
             disabled={printQueue.length === 0}
-            className="inline-flex items-center gap-2 bg-indigo-600 text-white px-5 py-2.5 rounded-xl hover:bg-indigo-700 transition-colors font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 bg-primary-600 text-white px-5 py-2.5 rounded-xl hover:bg-primary-700 transition-colors font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Printer className="w-5 h-5" />
             Print Labels

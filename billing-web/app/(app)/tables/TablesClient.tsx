@@ -91,12 +91,12 @@ export default function TablesClient({ tables: initialTables, siteId }: { tables
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
           placeholder="e.g. Table 5, Patio 2"
-          className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+          className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
         />
         <button
           type="submit"
           disabled={adding || !newLabel.trim()}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 transition-colors disabled:opacity-50"
         >
           <Plus className="w-4 h-4" /> Add Table
         </button>
@@ -114,7 +114,7 @@ export default function TablesClient({ tables: initialTables, siteId }: { tables
             <div key={table.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center gap-4">
               <button
                 onClick={() => setQrTable(table)}
-                className="w-16 h-16 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center flex-shrink-0 hover:border-indigo-300 transition-colors"
+                className="w-16 h-16 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-center flex-shrink-0 hover:border-primary-300 transition-colors"
               >
                 <QRCodeSVG value={getTableUrl(table)} size={56} title={`QR for ${table.label}`} />
               </button>
@@ -154,7 +154,7 @@ export default function TablesClient({ tables: initialTables, siteId }: { tables
             <button
               type="button"
               onClick={() => downloadQrCanvas(HD_QR_CANVAS_ID, `QR_${qrTable.label.replace(/\s+/g, '_')}.png`)}
-              className="inline-flex items-center justify-center gap-2 w-full py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition-colors"
+              className="inline-flex items-center justify-center gap-2 w-full py-3 bg-primary-600 text-white font-semibold rounded-xl hover:bg-primary-700 transition-colors"
             >
               <Download className="w-4 h-4" /> Download HD Image
             </button>

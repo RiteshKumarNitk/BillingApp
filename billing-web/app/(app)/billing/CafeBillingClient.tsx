@@ -10,15 +10,15 @@ import { computeBillTotals } from '@/lib/billing/totals';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import {
-  ShoppingCart, Trash2, Plus, Minus, X, User, CreditCard, Landmark, Smartphone,
+  ShoppingCart, Trash2, Plus, Minus, X, User, CreditCard, Banknote, Smartphone,
   PauseCircle, PlayCircle, UtensilsCrossed, ShoppingBag, Bike, Search, ChevronRight
 } from 'lucide-react';
 import CafeItemModal from './CafeItemModal';
 import { thumbnailUrl } from '@/lib/utils/imageUrl';
 
 const PAYMENT_METHODS = [
-  { value: 'CASH', label: 'Cash', icon: CreditCard },
-  { value: 'CARD', label: 'Card', icon: Landmark },
+  { value: 'CASH', label: 'Cash', icon: Banknote },
+  { value: 'CARD', label: 'Card', icon: CreditCard },
   { value: 'UPI', label: 'UPI', icon: Smartphone },
 ];
 
@@ -347,72 +347,73 @@ export default function CafeBillingClient() {
     }
   };
 
+  const changeDue = paymentMethod === 'CASH' && Number(amountReceived) > netAmount ? Number(amountReceived) - netAmount : 0;
+
   return (
-    <div className="h-[calc(100dvh-4rem)] -mx-4 sm:-mx-6 -my-4 sm:-my-6 flex flex-col bg-gray-50">
-      {/* Top bar: order type + table + held orders */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3 flex flex-wrap items-center gap-3">
-        <div className="flex gap-1.5 bg-gray-100 rounded-xl p-1">
+    <div className="h-[calc(100dvh-4rem)] -mx-4 sm:-mx-6 lg:-mx-8 -my-4 sm:-my-6 lg:-my-8 flex flex-col bg-gray-50">
+      {/* Order context: type, table, held bills. */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-gray-200/80 bg-white px-4 py-2.5">
+        <div role="radiogroup" aria-label="Order type" className="flex rounded-xl bg-gray-100 p-1">
           {ORDER_TYPES.map(t => (
             <button
               key={t.value}
+              role="radio"
+              aria-checked={orderType === t.value}
               onClick={() => setOrderType(t.value as any)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-colors ${
-                orderType === t.value ? 'bg-indigo-600 text-white shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              className={`flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors ${
+                orderType === t.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'
               }`}
             >
-              <t.icon className="w-3.5 h-3.5" /> {t.label}
+              <t.icon className={`h-4 w-4 ${orderType === t.value ? 'text-primary-600' : ''}`} /> {t.label}
             </button>
           ))}
         </div>
 
         {orderType === 'DINE_IN' && (
-          <input
-            type="text"
-            value={tableNumber}
-            onChange={(e) => setTableNumber(e.target.value)}
-            placeholder="Table #"
-            className="w-28 px-3 py-2 rounded-lg border border-gray-300 text-sm font-semibold"
-          />
+          <label className="flex h-11 items-center gap-2 rounded-xl border border-gray-300 bg-white pl-3 pr-1 focus-within:border-primary-600 focus-within:ring-4 focus-within:ring-primary-600/10">
+            <span className="text-xs font-medium text-gray-500">Table</span>
+            <input
+              type="text"
+              value={tableNumber}
+              onChange={(e) => setTableNumber(e.target.value)}
+              placeholder="—"
+              className="h-9 w-16 border-0 bg-transparent text-sm font-semibold focus:outline-none"
+            />
+          </label>
         )}
 
         <button
           onClick={() => setShowHeld(true)}
-          className="ml-auto flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100"
+          className="ml-auto flex h-11 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
         >
-          <PauseCircle className="w-4 h-4" /> Held Orders {heldBills.length > 0 && `(${heldBills.length})`}
-        </button>
-
-        <button
-          onClick={() => setShowCart(true)}
-          className="lg:hidden relative flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white bg-indigo-600"
-        >
-          <ShoppingCart className="w-4 h-4" /> {cartItemCount}
+          <PauseCircle className="h-4 w-4 text-amber-600" /> Held
+          {heldBills.length > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-xs font-bold text-amber-800">{heldBills.length}</span>}
         </button>
       </div>
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Menu grid */}
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex items-center gap-2 px-4 py-3 bg-white border-b border-gray-100">
-            <label className="relative shrink-0 w-40 sm:w-56">
+      <div className="flex flex-1 overflow-hidden">
+        {/* Menu */}
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-gray-200/80 bg-white px-4 py-2.5">
+            <label className="relative w-40 shrink-0 sm:w-60">
               <span className="sr-only">Search menu</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
                 type="search"
                 value={menuSearch}
                 onChange={(e) => setMenuSearch(e.target.value)}
                 placeholder="Search menu"
-                className="w-full pl-9 pr-3 py-2 rounded-full bg-gray-100 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="h-10 w-full rounded-xl border border-transparent bg-gray-100 pl-9 pr-3 text-sm transition-colors focus:border-primary-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary-600/10"
               />
             </label>
-            <div className={`flex gap-2 overflow-x-auto ${menuSearch.trim() ? 'opacity-40' : ''}`}>
+            <div className={`scrollbar-hide flex gap-1.5 overflow-x-auto ${menuSearch.trim() ? 'opacity-40' : ''}`}>
               {categories.map(cat => (
                 <button
                   key={cat}
                   onClick={() => { setActiveCategory(cat); setMenuSearch(''); }}
                   aria-pressed={activeCategory === cat && !menuSearch.trim()}
-                  className={`flex-shrink-0 px-4 py-2 rounded-full text-sm font-bold transition-colors ${
-                    activeCategory === cat ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  className={`h-10 flex-shrink-0 rounded-xl px-4 text-sm font-semibold transition-colors ${
+                    activeCategory === cat ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
                   }`}
                 >
                   {cat}
@@ -421,32 +422,32 @@ export default function CafeBillingClient() {
             </div>
           </div>
 
-          <div className="@container flex-1 overflow-y-auto p-4">
+          <div className="@container flex-1 overflow-y-auto p-3 sm:p-4">
             {loadingMenu ? (
-              <div className="grid grid-cols-2 @md:grid-cols-3 @2xl:grid-cols-4 @5xl:grid-cols-5 gap-4" aria-busy="true" aria-label="Loading menu">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="bg-white rounded-2xl border border-gray-100 overflow-hidden animate-pulse">
-                    <div className="aspect-square bg-gray-100" />
-                    <div className="p-3 space-y-2">
-                      <div className="h-3 bg-gray-100 rounded w-3/4" />
-                      <div className="h-3 bg-gray-100 rounded w-1/3" />
+              <div className="grid grid-cols-2 gap-3 @md:grid-cols-3 @2xl:grid-cols-4 @5xl:grid-cols-5" aria-busy="true" aria-label="Loading menu">
+                {Array.from({ length: 10 }).map((_, i) => (
+                  <div key={i} className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white">
+                    <div className="skeleton aspect-[4/3]" />
+                    <div className="space-y-2 p-3">
+                      <div className="skeleton h-3 w-3/4 rounded" />
+                      <div className="skeleton h-3 w-1/3 rounded" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : menuError ? (
-              <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-                <p className="text-sm font-medium text-rose-500">Failed to load the menu.</p>
-                <button onClick={loadMenu} className="mt-3 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700">
-                  Retry
-                </button>
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <p className="text-sm font-semibold text-gray-900">The menu didn&apos;t load.</p>
+                <p className="mt-1 text-sm text-gray-500">Check the connection and try again.</p>
+                <button onClick={loadMenu} className="mt-4 h-10 rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">Try again</button>
               </div>
             ) : visibleProducts.length === 0 ? (
-              <p className="text-center text-gray-400 py-16">
-                {menuSearch.trim() ? `No items match "${menuSearch.trim()}".` : 'No items in this category yet.'}
-              </p>
+              <div className="py-16 text-center">
+                <p className="text-sm font-semibold text-gray-900">{menuSearch.trim() ? `Nothing matches "${menuSearch.trim()}"` : 'No items in this category yet'}</p>
+                {menuSearch.trim() && <button onClick={() => setMenuSearch('')} className="mt-2 text-sm font-medium text-primary-700 hover:text-primary-800">Clear search</button>}
+              </div>
             ) : (
-              <div className="grid grid-cols-2 @md:grid-cols-3 @2xl:grid-cols-4 @5xl:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 gap-3 @md:grid-cols-3 @2xl:grid-cols-4 @5xl:grid-cols-5">
                 {visibleProducts.map(product => {
                   const inCart = cartQtyByProduct.get(product.id) || 0;
                   return (
@@ -454,27 +455,29 @@ export default function CafeBillingClient() {
                     key={product.id}
                     onClick={() => handleProductTap(product)}
                     disabled={!!resumingBillId}
-                    className={`relative bg-white rounded-2xl border shadow-sm hover:shadow-md transition-all text-left overflow-hidden active:scale-[0.97] disabled:opacity-60 disabled:active:scale-100 ${
-                      inCart > 0 ? 'border-indigo-300 ring-1 ring-indigo-200' : 'border-gray-100 hover:border-indigo-200'
+                    className={`group relative overflow-hidden rounded-2xl border bg-white text-left shadow-card transition-all hover:shadow-raised active:scale-[0.98] disabled:opacity-60 disabled:active:scale-100 ${
+                      inCart > 0 ? 'border-primary-400 ring-2 ring-primary-500/30' : 'border-gray-200/80'
                     }`}
                   >
                     {inCart > 0 && (
-                      <span className="absolute top-2 right-2 z-10 min-w-[24px] h-6 px-1.5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shadow" aria-label={`${inCart} in order`}>
+                      <span className="absolute right-2 top-2 z-10 flex h-7 min-w-[28px] items-center justify-center rounded-full bg-primary-600 px-2 text-xs font-bold text-white shadow" aria-label={`${inCart} in order`}>
                         {inCart}
                       </span>
                     )}
-                    <div className="aspect-square bg-gray-50 flex items-center justify-center overflow-hidden">
+                    <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-cream">
                       {product.imageUrl ? (
-                        <img src={thumbnailUrl(product.imageUrl, 320)} alt={product.name} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                        <img src={thumbnailUrl(product.imageUrl, 320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                       ) : (
-                        <UtensilsCrossed className="w-8 h-8 text-gray-300" />
+                        <span className="font-display text-3xl font-semibold text-caramel" aria-hidden>
+                          {product.name.split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase()}
+                        </span>
                       )}
                     </div>
                     <div className="p-3">
-                      <p className="text-sm font-bold text-gray-900 truncate">{product.name}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">
+                      <p className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-gray-900">{product.name}</p>
+                      <p className="mt-1 text-sm font-semibold tabular-nums text-primary-700">
                         {product.productType === 'VARIANT' && product.variants.length > 0
-                          ? `From ₹${Math.min(...product.variants.map((v: any) => v.salePrice)).toFixed(0)}`
+                          ? <><span className="font-normal text-gray-500">from </span>₹{Math.min(...product.variants.map((v: any) => v.salePrice)).toFixed(0)}</>
                           : `₹${product.salePrice.toFixed(2)}`}
                       </p>
                     </div>
@@ -486,186 +489,205 @@ export default function CafeBillingClient() {
           </div>
 
           {/* Phones and tablets: the order panel is a drawer, so keep the running total and the way
-              into checkout on screen at all times instead of only a small icon in the top bar. */}
-          {cart.length > 0 && !showCart && (
-            <div className="lg:hidden border-t border-gray-200 bg-white px-4 py-3">
+              into checkout on screen at all times. */}
+          {!showCart && (
+            <div className="border-t border-gray-200/80 bg-white px-3 py-2.5 lg:hidden">
               <button
                 onClick={() => setShowCart(true)}
-                className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-indigo-600 text-white font-bold shadow-sm active:scale-[0.99]"
+                className={`flex h-12 w-full items-center justify-between gap-3 rounded-xl px-4 font-semibold shadow-sm active:scale-[0.99] ${cart.length > 0 ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-500'}`}
               >
                 <span className="flex items-center gap-2 text-sm">
-                  <ShoppingCart className="w-4 h-4" /> {cartItemCount} {cartItemCount === 1 ? 'item' : 'items'}
+                  <ShoppingCart className="h-4 w-4" /> {cart.length > 0 ? `${cartItemCount} ${cartItemCount === 1 ? 'item' : 'items'}` : 'No items yet'}
                 </span>
-                <span className="flex items-center gap-1 text-base">
-                  ₹{netAmount.toFixed(2)} <ChevronRight className="w-4 h-4" />
+                <span className="flex items-center gap-1 text-base tabular-nums">
+                  ₹{netAmount.toFixed(2)} <ChevronRight className="h-4 w-4" />
                 </span>
               </button>
             </div>
           )}
         </div>
 
-        {/* Mobile cart drawer backdrop: only mounted while open, and never rendered at lg+ widths */}
-        {showCart && (
-          <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setShowCart(false)} />
-        )}
+        {showCart && <div className="fixed inset-0 z-40 bg-gray-950/40 lg:hidden" onClick={() => setShowCart(false)} />}
 
-        {/* Cart + checkout panel: static in-flow on desktop (cafe-cart-panel CSS rule forces this;
-            Tailwind's lg:static utility isn't being generated by this project's build for reasons
-            unrelated to this component, so the override lives in globals.css instead); slide-in
-            fixed drawer on mobile when open. */}
+        {/* Order panel: in-flow at lg+ (cafe-cart-panel rule in globals.css), a drawer below. */}
         <div className={`
           cafe-cart-panel
-          ${showCart ? 'fixed inset-y-0 right-0 z-40 flex' : 'hidden'}
+          ${showCart ? 'fixed inset-y-0 right-0 z-40 flex animate-slide-in-right' : 'hidden'}
           lg:z-0 lg:flex
-          w-full max-w-sm lg:w-80 xl:w-96 bg-white border-l border-gray-200 flex-col h-full
+          w-full max-w-sm lg:w-[340px] xl:w-[380px] bg-white border-l border-gray-200/80 flex-col h-full
         `}>
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h2 className="font-bold text-gray-900">{resumingBillId ? 'Resuming Order' : 'Current Order'}</h2>
-              <button onClick={() => setShowCart(false)} className="lg:hidden p-1 text-gray-400 hover:text-gray-700">
-                <X className="w-5 h-5" />
-              </button>
+          <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+            <div>
+              <h2 className="font-semibold text-gray-900">{resumingBillId ? 'Resuming held order' : 'Current order'}</h2>
+              <p className="text-xs text-gray-500">
+                {ORDER_TYPES.find(t => t.value === orderType)?.label}{orderType === 'DINE_IN' && tableNumber ? ` · Table ${tableNumber}` : ''}
+                {cart.length > 0 ? ` · ${cartItemCount} ${cartItemCount === 1 ? 'item' : 'items'}` : ''}
+              </p>
             </div>
+            <button onClick={() => setShowCart(false)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 lg:hidden" aria-label="Close order">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
 
-            {/* Single scrollable region for items + checkout controls together, so the checkout
-                footer (customer/payment/totals) never squeezes the item list to near-zero height
-                on shorter viewports — both scroll as one unit instead of competing for fixed space. */}
-            <div className="flex-1 min-h-0 overflow-y-auto">
-            <div className="p-5 space-y-3">
+          {/* Items and checkout scroll together, so the checkout never squeezes the item list. */}
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="px-5 py-2">
               {cart.length === 0 ? (
-                <p className="text-center text-gray-400 text-sm py-10">No items yet. Tap a menu item to add it.</p>
+                <div className="flex flex-col items-center py-12 text-center">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400"><ShoppingCart className="h-5 w-5" /></div>
+                  <p className="text-sm font-semibold text-gray-900">No items yet</p>
+                  <p className="mt-1 text-sm text-gray-500">Tap an item on the menu to add it.</p>
+                </div>
               ) : (
-                cart.map(line => (
-                  <div key={line.cartId} className="bg-gray-50 rounded-xl p-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-gray-900 truncate">{line.name}{line.variantName ? ` (${line.variantName})` : ''}</p>
-                        {line.selectedAddOns.length > 0 && (
-                          <p className="text-xs text-gray-500 mt-0.5">+ {line.selectedAddOns.map(a => a.name).join(', ')}</p>
-                        )}
-                        {line.comboComponents.length > 0 && (
-                          <p className="text-xs text-gray-500 mt-0.5">
-                            Includes: {line.comboComponents.map(c => `${c.quantity}× ${c.name}${c.variantName ? ` (${c.variantName})` : ''}`).join(', ')}
-                          </p>
+                <ul className="divide-y divide-gray-100">
+                  {cart.map(line => (
+                    <li key={line.cartId} className="py-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-900">{line.name}{line.variantName ? <span className="font-normal text-gray-500"> · {line.variantName}</span> : null}</p>
+                          {line.selectedAddOns.length > 0 && (
+                            <p className="mt-0.5 text-xs text-gray-500">+ {line.selectedAddOns.map(a => a.name).join(', ')}</p>
+                          )}
+                          {line.comboComponents.length > 0 && (
+                            <p className="mt-0.5 text-xs text-gray-500">
+                              Includes: {line.comboComponents.map(c => `${c.quantity}× ${c.name}${c.variantName ? ` (${c.variantName})` : ''}`).join(', ')}
+                            </p>
+                          )}
+                        </div>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums text-gray-900">₹{(line.unitPrice * line.quantity).toFixed(2)}</span>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between">
+                        <div className="flex items-center rounded-xl border border-gray-200">
+                          <button disabled={!!resumingBillId} onClick={() => updateQuantity(line.cartId, -1)} className="flex h-9 w-9 items-center justify-center rounded-l-xl text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label={`One less ${line.name}`}>
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="w-8 text-center text-sm font-semibold tabular-nums">{line.quantity}</span>
+                          <button disabled={!!resumingBillId} onClick={() => updateQuantity(line.cartId, 1)} className="flex h-9 w-9 items-center justify-center rounded-r-xl text-gray-600 hover:bg-gray-50 disabled:opacity-40" aria-label={`One more ${line.name}`}>
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        {!resumingBillId && (
+                          <button onClick={() => removeLine(line.cartId)} className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remove ${line.name}`}>
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         )}
                       </div>
-                      {!resumingBillId && (
-                        <button onClick={() => removeLine(line.cartId)} className="text-gray-400 hover:text-rose-500 flex-shrink-0">
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between mt-2">
-                      <div className="flex items-center gap-2">
-                        <button disabled={!!resumingBillId} onClick={() => updateQuantity(line.cartId, -1)} className="w-7 h-7 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-600 disabled:opacity-40">
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span className="text-sm font-bold w-5 text-center">{line.quantity}</span>
-                        <button disabled={!!resumingBillId} onClick={() => updateQuantity(line.cartId, 1)} className="w-7 h-7 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-600 disabled:opacity-40">
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
-                      <span className="text-sm font-black text-gray-900">₹{(line.unitPrice * line.quantity).toFixed(2)}</span>
-                    </div>
-                  </div>
-                ))
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
 
-            <div className="border-t border-gray-100 p-5 space-y-4"
->
-              <div className="flex gap-2">
+            <div className="space-y-4 border-t border-gray-100 p-5">
+              <div>
+                <label htmlFor="pos-phone" className="mb-1.5 flex items-center justify-between text-xs font-medium text-gray-600">
+                  <span>Customer mobile <span className="text-primary-700">*</span></span>
+                  {customer && <span className="flex items-center gap-1 font-semibold text-emerald-700"><User className="h-3.5 w-3.5" /> {customer.name}</span>}
+                </label>
                 <input
+                  id="pos-phone"
                   type="tel"
+                  inputMode="numeric"
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   onBlur={handleLookupCustomer}
-                  placeholder="Customer mobile number *"
+                  placeholder="10-digit number"
                   required
-                  className={`flex-1 px-3 py-2 text-sm rounded-lg border ${
-                    customerPhone && !isValidPhone(customerPhone) ? 'border-red-400' : 'border-gray-300'
+                  aria-invalid={customerPhone && !isValidPhone(customerPhone) ? true : undefined}
+                  className={`h-11 w-full rounded-xl border px-3 text-sm focus:outline-none focus:ring-4 ${
+                    customerPhone && !isValidPhone(customerPhone) ? 'border-red-400 focus:ring-red-500/10' : 'border-gray-300 focus:border-primary-600 focus:ring-primary-600/10'
                   }`}
                 />
-                {customer && <span className="text-xs font-bold text-emerald-600 self-center flex items-center gap-1"><User className="w-3.5 h-3.5" /> {customer.name}</span>}
+                {customerPhone && !isValidPhone(customerPhone) && (
+                  <p className="mt-1 text-xs text-red-600">Enter a valid 10-digit mobile number</p>
+                )}
               </div>
-              {customerPhone && !isValidPhone(customerPhone) && (
-                <p className="text-xs text-red-500 -mt-2">Enter a valid 10-digit mobile number</p>
-              )}
 
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-500">Subtotal</span>
-                <span className="font-semibold text-gray-900">₹{subtotal.toFixed(2)}</span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-sm text-gray-500">Discount %</label>
-                <input type="number" min="0" max="100" value={discount} onChange={(e) => setDiscount(e.target.value)} className="w-20 px-2 py-1.5 text-sm text-right rounded-lg border border-gray-300" />
-              </div>
-              {exclusiveTaxAmount > 0 && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-500">GST</span>
-                  <span className="font-semibold text-gray-900">₹{exclusiveTaxAmount.toFixed(2)}</span>
+              <div className="space-y-2 rounded-xl bg-gray-50 p-4 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-gray-500">Subtotal</span>
+                  <span className="font-medium tabular-nums text-gray-900">₹{subtotal.toFixed(2)}</span>
                 </div>
-              )}
-              {inclusiveTaxAmount > 0 && (
-                <p className="text-[11px] text-gray-400 text-right -mt-1">Incl. GST ₹{inclusiveTaxAmount.toFixed(2)}</p>
-              )}
-              <div className="flex items-center justify-between text-base font-black text-gray-900 pt-2 border-t border-gray-100">
-                <span>Total</span>
-                <span>₹{netAmount.toFixed(2)}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="pos-discount" className="text-gray-500">Discount</label>
+                  <span className="flex items-center gap-1">
+                    <input id="pos-discount" type="number" min="0" max="100" value={discount} onChange={(e) => setDiscount(e.target.value)} className="h-8 w-16 rounded-lg border border-gray-300 bg-white px-2 text-right text-sm tabular-nums focus:border-primary-600 focus:outline-none" />
+                    <span className="text-gray-500">%</span>
+                  </span>
+                </div>
+                {exclusiveTaxAmount > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">GST</span>
+                    <span className="font-medium tabular-nums text-gray-900">₹{exclusiveTaxAmount.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex items-baseline justify-between border-t border-gray-200 pt-2">
+                  <span className="font-semibold text-gray-900">Total</span>
+                  <span className="text-2xl font-semibold tracking-tight tabular-nums text-gray-900">₹{netAmount.toFixed(2)}</span>
+                </div>
+                {inclusiveTaxAmount > 0 && <p className="text-right text-[11px] text-gray-500">Includes GST ₹{inclusiveTaxAmount.toFixed(2)}</p>}
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-3 gap-2">
                 {PAYMENT_METHODS.map(m => (
                   <button
                     key={m.value}
+                    role="radio"
+                    aria-checked={paymentMethod === m.value}
                     onClick={() => setPaymentMethod(m.value)}
-                    className={`flex flex-col items-center gap-1 py-2 rounded-xl border-2 text-xs font-bold transition-colors ${
-                      paymentMethod === m.value ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-500'
+                    className={`flex h-14 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-semibold transition-colors ${
+                      paymentMethod === m.value ? 'border-primary-600 bg-primary-50 text-primary-800 ring-1 ring-primary-600' : 'border-gray-200 text-gray-600 hover:border-gray-300'
                     }`}
                   >
-                    <m.icon className="w-4 h-4" /> {m.label}
+                    <m.icon className="h-4 w-4" /> {m.label}
                   </button>
                 ))}
               </div>
 
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={amountReceived}
-                onChange={(e) => setAmountReceived(e.target.value)}
-                placeholder={`Amount received (₹${netAmount.toFixed(2)})`}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300"
-              />
+              <div>
+                <label htmlFor="pos-received" className="mb-1.5 block text-xs font-medium text-gray-600">Amount received</label>
+                <input
+                  id="pos-received"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={amountReceived}
+                  onChange={(e) => setAmountReceived(e.target.value)}
+                  placeholder={`₹${netAmount.toFixed(2)}`}
+                  className="h-11 w-full rounded-xl border border-gray-300 px-3 text-sm tabular-nums focus:border-primary-600 focus:outline-none focus:ring-4 focus:ring-primary-600/10"
+                />
+                {changeDue > 0 && <p className="mt-1.5 text-sm font-semibold text-emerald-700">Change to return: ₹{changeDue.toFixed(2)}</p>}
+              </div>
 
               <div className="flex gap-2">
                 {!resumingBillId && (
                   <button
                     onClick={handleHoldOrder}
                     disabled={submitting || cart.length === 0}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-xl border border-gray-300 text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                    className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-gray-300 px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
                   >
-                    <PauseCircle className="w-4 h-4" /> Hold
+                    <PauseCircle className="h-4 w-4" /> Hold
                   </button>
                 )}
                 <button
                   onClick={handlePlaceOrder}
                   disabled={submitting || cart.length === 0 || !isValidPhone(customerPhone)}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 disabled:opacity-50"
+                  aria-busy={submitting || undefined}
+                  className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 disabled:bg-primary-300"
                 >
-                  {submitting ? 'Placing…' : resumingBillId ? 'Complete Order' : 'Place Order'}
+                  {submitting ? 'Placing…' : <>{resumingBillId ? 'Complete order' : 'Place order'}{cart.length > 0 && <span className="tabular-nums opacity-90">· ₹{netAmount.toFixed(2)}</span>}</>}
                 </button>
               </div>
               {cart.length > 0 && !isValidPhone(customerPhone) && (
-                <p className="text-xs text-gray-500 text-center">Enter the customer&apos;s 10-digit mobile number to place the order.</p>
+                <p className="text-center text-xs text-gray-500">Add the customer&apos;s mobile number to place the order.</p>
               )}
               {resumingBillId && (
-                <button onClick={resetOrder} className="w-full text-xs text-gray-400 hover:text-gray-600 text-center">
-                  Cancel resume
-                </button>
+                <button onClick={resetOrder} className="w-full text-center text-xs text-gray-500 hover:text-gray-800">Cancel resume</button>
               )}
             </div>
-            </div>
           </div>
+        </div>
       </div>
 
       {modalProduct && (
@@ -677,30 +699,33 @@ export default function CafeBillingClient() {
       )}
 
       {showHeld && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setShowHeld(false)} />
-          <div className="relative bg-white w-full max-w-lg rounded-2xl shadow-2xl max-h-[80vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h2 className="font-bold text-gray-900">Held Orders</h2>
-              <button onClick={() => setShowHeld(false)} className="p-1 text-gray-400 hover:text-gray-700"><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Held orders">
+          <div className="absolute inset-0 animate-fade-in bg-gray-950/40" onClick={() => setShowHeld(false)} />
+          <div className="relative max-h-[80vh] w-full max-w-lg animate-slide-up overflow-y-auto rounded-t-2xl bg-white shadow-pop sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+              <div>
+                <h2 className="font-semibold text-gray-900">Held orders</h2>
+                <p className="text-xs text-gray-500">Tap one to bring it back to the till.</p>
+              </div>
+              <button onClick={() => setShowHeld(false)} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Close"><X className="h-5 w-5" /></button>
             </div>
-            <div className="p-4 space-y-2">
+            <div className="space-y-2 p-4">
               {heldBills.length === 0 ? (
-                <p className="text-center text-gray-400 text-sm py-8">No held orders.</p>
+                <p className="py-10 text-center text-sm text-gray-500">No held orders. Use “Hold” to park a bill and come back to it.</p>
               ) : (
                 heldBills.map(bill => (
-                  <div key={bill.id} className="flex items-center justify-between p-3 rounded-xl border border-gray-200 hover:border-indigo-200">
-                    <button onClick={() => handleResumeHeldBill(bill)} className="flex-1 text-left flex items-center gap-3">
-                      <PlayCircle className="w-5 h-5 text-indigo-600" />
+                  <div key={bill.id} className="flex items-center justify-between gap-2 rounded-xl border border-gray-200 p-3 transition-colors hover:border-primary-300 hover:bg-primary-50/40">
+                    <button onClick={() => handleResumeHeldBill(bill)} className="flex flex-1 items-center gap-3 text-left">
+                      <PlayCircle className="h-5 w-5 shrink-0 text-primary-600" />
                       <span>
-                        <span className="block text-sm font-bold text-gray-900">
-                          {bill.tableNumber ? `Table ${bill.tableNumber}` : (bill.orderType || 'Order')}
+                        <span className="block text-sm font-semibold text-gray-900">
+                          {bill.tableNumber ? `Table ${bill.tableNumber}` : (ORDER_TYPES.find(t => t.value === bill.orderType)?.label || 'Order')}
                         </span>
                         <span className="block text-xs text-gray-500">{bill.items?.length || 0} items · ₹{bill.netAmount?.toFixed(2)}</span>
                       </span>
                     </button>
-                    <button onClick={() => handleDeleteHeldBill(bill.id)} className="p-2 text-gray-400 hover:text-rose-500">
-                      <Trash2 className="w-4 h-4" />
+                    <button onClick={() => handleDeleteHeldBill(bill.id)} className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-600" aria-label="Delete held order">
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 ))

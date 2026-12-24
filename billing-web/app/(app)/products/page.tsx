@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import prisma from '@/lib/prisma';
 import ProductsListClient from './ProductsListClient';
 
-export default async function ProductsPage() {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.tenantId) {
     redirect('/auth/login');
@@ -15,5 +15,6 @@ export default async function ProductsPage() {
     select: { businessType: true },
   });
 
-  return <ProductsListClient businessType={tenant?.businessType ?? null} />;
+  const sp = await searchParams;
+  return <ProductsListClient businessType={tenant?.businessType ?? null} initialLowStock={sp?.lowStock === 'true'} />;
 }

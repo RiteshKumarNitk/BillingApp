@@ -38,7 +38,7 @@ interface StatusChange {
 
 const statusConfig: Record<string, { icon: any; color: string; bg: string; border: string; label: string }> = {
   PENDING: { icon: Clock, color: "text-amber-600", bg: "bg-amber-50", border: "border-amber-200", label: "Pending" },
-  APPROVED: { icon: CheckCircle, color: "text-blue-600", bg: "bg-blue-50", border: "border-blue-200", label: "Approved" },
+  APPROVED: { icon: CheckCircle, color: "text-primary-600", bg: "bg-primary-50", border: "border-primary-200", label: "Approved" },
   COMPLETED: { icon: CheckCircle, color: "text-emerald-600", bg: "bg-emerald-50", border: "border-emerald-200", label: "Completed" },
   REJECTED: { icon: XCircle, color: "text-rose-600", bg: "bg-rose-50", border: "border-rose-200", label: "Rejected" },
 };
@@ -113,13 +113,25 @@ export default function CustomerDashboardClient() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-32">
-        <Loader2 className="w-6 h-6 text-[#FFE11B] animate-spin" />
+        <Loader2 className="w-6 h-6 text-primary-600 animate-spin" />
       </div>
     );
   }
 
   if (!data) {
-    return <div className="max-w-lg mx-auto px-4 py-16 text-center"><p className="text-gray-500">Failed to load.</p></div>;
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16 text-center">
+        <p className="font-medium text-gray-900">We couldn&apos;t load your dashboard.</p>
+        <p className="mt-1 text-sm text-gray-500">Check your connection and try again.</p>
+        <button
+          type="button"
+          onClick={() => { setLoading(true); fetchData(); }}
+          className="mt-4 inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+        >
+          <RefreshCw className="h-4 w-4" /> Try again
+        </button>
+      </div>
+    );
   }
 
   const { stats, stores, recentOrders } = data;
@@ -140,7 +152,7 @@ export default function CustomerDashboardClient() {
                   <Icon className={`w-4 h-4 ${config.color}`} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-black text-[#2D2D2D]">Order {config.label}!</p>
+                  <p className="text-xs font-black text-gray-900">Order {config.label}!</p>
                   <p className="text-[10px] text-gray-500 truncate">{change.storeName} — ₹{change.amount.toFixed(2)}</p>
                 </div>
               </div>
@@ -154,7 +166,7 @@ export default function CustomerDashboardClient() {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-gray-500">{greeting}</p>
-            <h1 className="text-xl font-black text-[#2D2D2D]">{name.split(" ")[0]} 👋</h1>
+            <h1 className="text-xl font-black text-gray-900">{name.split(" ")[0]} 👋</h1>
           </div>
           <div className="flex items-center gap-2">
             {stats.pendingOrders > 0 && (
@@ -163,7 +175,7 @@ export default function CustomerDashboardClient() {
                 <span className="text-[9px] font-bold text-amber-700">{stats.pendingOrders} pending</span>
               </div>
             )}
-            <button onClick={() => fetchData(true)} disabled={isRefreshing} className="p-2 text-gray-400 hover:text-[#2D2D2D] hover:bg-white rounded-xl transition-colors">
+            <button onClick={() => fetchData(true)} disabled={isRefreshing} className="p-2 text-gray-400 hover:text-gray-900 hover:bg-white rounded-xl transition-colors">
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
             </button>
           </div>
@@ -178,24 +190,24 @@ export default function CustomerDashboardClient() {
           placeholder="Search stores or items..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm text-[#2D2D2D] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FFE11B]/50 focus:border-[#FFE11B] shadow-sm"
+          className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 shadow-sm"
         />
       </div>
 
       {/* Quick Stats Row */}
       <div className="flex gap-2 mb-4 overflow-x-auto pb-1 scrollbar-hide">
         {[
-          { label: "Total Orders", value: stats.totalOrders, icon: ShoppingBag, color: "bg-indigo-50 text-indigo-600" },
+          { label: "Total Orders", value: stats.totalOrders, icon: ShoppingBag, color: "bg-primary-50 text-primary-600" },
           { label: "Completed", value: stats.completedOrders, icon: CheckCircle, color: "bg-emerald-50 text-emerald-600" },
           { label: "Loyalty Pts", value: stats.loyaltyPoints, icon: Star, color: "bg-amber-50 text-amber-600" },
-          { label: "Total Spent", value: `₹${stats.totalSpent.toFixed(0)}`, icon: TrendingUp, color: "bg-violet-50 text-violet-600" },
+          { label: "Total Spent", value: `₹${stats.totalSpent.toFixed(0)}`, icon: TrendingUp, color: "bg-primary-50 text-primary-600" },
         ].map((stat) => (
           <div key={stat.label} className="flex items-center gap-2.5 bg-white border border-gray-100 rounded-2xl px-3.5 py-2.5 min-w-[140px] shadow-sm">
             <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${stat.color}`}>
               <stat.icon className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-sm font-black text-[#2D2D2D]">{stat.value}</p>
+              <p className="text-sm font-black text-gray-900">{stat.value}</p>
               <p className="text-[9px] font-semibold text-gray-500">{stat.label}</p>
             </div>
           </div>
@@ -205,20 +217,20 @@ export default function CustomerDashboardClient() {
       {/* Category Grid - Zepto style */}
       <div className="mb-5">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-black text-[#2D2D2D]">Quick Actions</h2>
+          <h2 className="text-sm font-black text-gray-900">Quick Actions</h2>
         </div>
         <div className="grid grid-cols-4 gap-3">
           {[
-            { href: "/customer/stores", icon: Store, label: "Stores", color: "from-blue-500 to-blue-600" },
+            { href: "/customer/stores", icon: Store, label: "Stores", color: "from-primary-500 to-primary-600" },
             { href: "/customer/orders", icon: Package, label: "Orders", color: "from-emerald-500 to-emerald-600" },
             { href: "/customer/notifications", icon: Bell, label: "Alerts", color: "from-amber-500 to-orange-500" },
-            { href: "/customer/profile", icon: User, label: "Profile", color: "from-violet-500 to-purple-600" },
+            { href: "/customer/profile", icon: User, label: "Profile", color: "from-primary-500 to-primary-600" },
           ].map((item) => (
             <Link key={item.href} href={item.href} className="flex flex-col items-center gap-1.5">
               <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center shadow-sm active:scale-95 transition-transform`}>
                 <item.icon className="w-6 h-6 text-white" />
               </div>
-              <span className="text-[10px] font-semibold text-[#2D2D2D]">{item.label}</span>
+              <span className="text-[10px] font-semibold text-gray-900">{item.label}</span>
             </Link>
           ))}
         </div>
@@ -228,28 +240,28 @@ export default function CustomerDashboardClient() {
       {stores.length > 0 && (
         <div className="mb-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-black text-[#2D2D2D]">Your Stores</h2>
-            <Link href="/customer/stores" className="text-[10px] font-bold text-[#FFE11B] hover:text-[#FFD000]">View All →</Link>
+            <h2 className="text-sm font-black text-gray-900">Your Stores</h2>
+            <Link href="/customer/stores" className="text-[10px] font-bold text-primary-600 hover:text-primary-800">View All →</Link>
           </div>
           <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
             {stores.filter((s) => !searchTerm || s.name.toLowerCase().includes(searchTerm.toLowerCase())).map((store) => (
               <Link key={store.id} href={`/site/${store.id}/shop`} className="bg-white rounded-2xl border border-gray-100 shadow-sm min-w-[160px] max-w-[160px] overflow-hidden active:scale-[0.97] transition-transform">
-                <div className="h-20 bg-gradient-to-br from-indigo-100 to-violet-100 flex items-center justify-center">
+                <div className="h-20 bg-gradient-to-br from-primary-100 to-primary-100 flex items-center justify-center">
                   {store.logoUrl ? (
                     <img src={thumbnailUrl(store.logoUrl, 128)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   ) : (
-                    <Store className="w-8 h-8 text-indigo-300" />
+                    <Store className="w-8 h-8 text-primary-300" />
                   )}
                 </div>
                 <div className="p-2.5">
-                  <p className="text-xs font-black text-[#2D2D2D] truncate">{store.name}</p>
+                  <p className="text-xs font-black text-gray-900 truncate">{store.name}</p>
                   <div className="flex items-center gap-1 mt-0.5">
                     <MapPin className="w-2.5 h-2.5 text-gray-400" />
                     <p className="text-[9px] text-gray-400 truncate">{store.address || "No address"}</p>
                   </div>
                   <div className="flex items-center justify-between mt-2">
-                    <span className="text-[9px] font-bold text-[#FFE11B] bg-[#FFE11B]/10 px-1.5 py-0.5 rounded">{store.orderCount} orders</span>
-                    <span className="text-[9px] font-bold text-[#2D2D2D]">→</span>
+                    <span className="text-[9px] font-bold text-primary-600 bg-primary-50 px-1.5 py-0.5 rounded">{store.orderCount} orders</span>
+                    <span className="text-[9px] font-bold text-gray-900">→</span>
                   </div>
                 </div>
               </Link>
@@ -262,8 +274,8 @@ export default function CustomerDashboardClient() {
       {recentOrders.length > 0 && (
         <div className="mb-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-black text-[#2D2D2D]">Recent Orders</h2>
-            <Link href="/customer/orders" className="text-[10px] font-bold text-[#FFE11B] hover:text-[#FFD000]">View All →</Link>
+            <h2 className="text-sm font-black text-gray-900">Recent Orders</h2>
+            <Link href="/customer/orders" className="text-[10px] font-bold text-primary-600 hover:text-primary-800">View All →</Link>
           </div>
           <div className="space-y-2">
             {recentOrders.slice(0, 4).map((order) => {
@@ -277,8 +289,8 @@ export default function CustomerDashboardClient() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-black text-[#2D2D2D] truncate">{order.tenant.name}</p>
-                      <p className="text-xs font-black text-[#2D2D2D]">₹{order.netAmount.toFixed(0)}</p>
+                      <p className="text-xs font-black text-gray-900 truncate">{order.tenant.name}</p>
+                      <p className="text-xs font-black text-gray-900">₹{order.netAmount.toFixed(0)}</p>
                     </div>
                     <div className="flex items-center justify-between mt-0.5">
                       <p className="text-[9px] text-gray-400 truncate">
@@ -298,12 +310,12 @@ export default function CustomerDashboardClient() {
       {/* Empty State */}
       {stats.totalOrders === 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center mt-4">
-          <div className="w-16 h-16 bg-[#FFE11B]/10 rounded-2xl flex items-center justify-center mx-auto mb-3">
-            <ShoppingBag className="w-8 h-8 text-[#FFE11B]" />
+          <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-3">
+            <ShoppingBag className="w-8 h-8 text-primary-600" />
           </div>
-          <p className="text-sm font-black text-[#2D2D2D]">No orders yet</p>
+          <p className="text-sm font-black text-gray-900">No orders yet</p>
           <p className="text-xs text-gray-400 mt-1 mb-4">Browse a store to place your first order</p>
-          <Link href="/customer/stores" className="inline-flex items-center gap-2 bg-[#FFE11B] text-[#2D2D2D] px-5 py-2.5 rounded-xl text-xs font-black hover:bg-[#FFD000] transition-colors shadow-sm">
+          <Link href="/customer/stores" className="inline-flex items-center gap-2 bg-primary-600 text-white px-5 py-2.5 rounded-xl text-xs font-black hover:bg-primary-700 transition-colors shadow-sm">
             <Store className="w-4 h-4" /> Browse Stores
           </Link>
         </div>

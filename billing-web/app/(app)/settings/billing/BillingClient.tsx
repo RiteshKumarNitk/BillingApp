@@ -1,7 +1,7 @@
 "use client";
 
 import { unwrapAction } from '@/lib/unwrapAction';
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { 
   createCheckoutSession, 
   cancelSubscription, 
@@ -67,7 +67,9 @@ export default function BillingClient({
   const [planChangeLoading, setPlanChangeLoading] = useState(false);
 
   // Active Plan features
-  const currentPlanName = tenant.subscriptionPlan || "Starter";
+  // The active subscription is the source of truth; tenant.subscriptionPlan is a denormalised copy
+  // that a superadmin can edit by hand, so it can drift (it showed "FREE" on a paid plan).
+  const currentPlanName = activeSub?.plan?.name || tenant.subscriptionPlan || "Starter";
   const activePlanDetails = activeSub?.plan || {
     name: "Starter",
     amount: 0,
@@ -211,7 +213,7 @@ export default function BillingClient({
           onClick={() => setActiveTab("overview")}
           className={`pb-3 font-semibold text-sm transition-all border-b-2 px-1 cursor-pointer ${
             activeTab === "overview" 
-              ? "border-indigo-600 text-indigo-600" 
+              ? "border-primary-600 text-primary-600" 
               : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
@@ -221,7 +223,7 @@ export default function BillingClient({
           onClick={() => setActiveTab("plans")}
           className={`pb-3 font-semibold text-sm transition-all border-b-2 px-1 cursor-pointer ${
             activeTab === "plans" 
-              ? "border-indigo-600 text-indigo-600" 
+              ? "border-primary-600 text-primary-600" 
               : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
@@ -231,7 +233,7 @@ export default function BillingClient({
           onClick={() => setActiveTab("history")}
           className={`pb-3 font-semibold text-sm transition-all border-b-2 px-1 cursor-pointer ${
             activeTab === "history" 
-              ? "border-indigo-600 text-indigo-600" 
+              ? "border-primary-600 text-primary-600" 
               : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
@@ -246,7 +248,7 @@ export default function BillingClient({
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col justify-between lg:col-span-1">
             <div>
               <div className="flex justify-between items-start">
-                <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-full px-2.5 py-1">
+                <span className="text-xs font-semibold text-primary-600 bg-primary-50 border border-primary-100 rounded-full px-2.5 py-1">
                   Current Plan
                 </span>
                 <span className={`text-xs font-semibold border rounded-full px-2.5 py-1 ${getStatusBadgeClass(activeSub?.status || "ACTIVE")}`}>
@@ -296,65 +298,9 @@ export default function BillingClient({
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 lg:col-span-2 space-y-6">
             <h3 className="font-bold text-gray-900 text-lg">Resource Limits</h3>
             <div className="space-y-6">
-              {/* Product Limit */}
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium text-gray-700 flex items-center gap-1.5"><Package className="w-4 h-4 text-indigo-500" /> Products Created</span>
-                  <span className="font-semibold text-gray-900">
-                    {usage.products} / {activePlanDetails.maxProducts === -1 ? "∞" : activePlanDetails.maxProducts}
-                  </span>
-                </div>
-                <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                  <div 
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      activePlanDetails.maxProducts === -1 
-                        ? "bg-indigo-600" 
-                        : (usage.products / activePlanDetails.maxProducts >= 0.9 ? "bg-rose-600" : "bg-indigo-600")
-                    }`}
-                    style={{ width: `${activePlanDetails.maxProducts === -1 ? 100 : Math.min(100, (usage.products / activePlanDetails.maxProducts) * 100)}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* User Limit */}
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium text-gray-700 flex items-center gap-1.5"><Users className="w-4 h-4 text-indigo-500" /> Team Members</span>
-                  <span className="font-semibold text-gray-900">
-                    {usage.users} / {activePlanDetails.maxUsers === -1 ? "∞" : activePlanDetails.maxUsers}
-                  </span>
-                </div>
-                <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                  <div 
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      activePlanDetails.maxUsers === -1 
-                        ? "bg-indigo-600" 
-                        : (usage.users / activePlanDetails.maxUsers >= 0.9 ? "bg-rose-600" : "bg-indigo-600")
-                    }`}
-                    style={{ width: `${activePlanDetails.maxUsers === -1 ? 100 : Math.min(100, (usage.users / activePlanDetails.maxUsers) * 100)}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Transactions Limit */}
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium text-gray-700 flex items-center gap-1.5"><Receipt className="w-4 h-4 text-indigo-500" /> Bills Created (This Month)</span>
-                  <span className="font-semibold text-gray-900">
-                    {usage.transactions} / {activePlanDetails.maxTransactions === -1 ? "∞" : activePlanDetails.maxTransactions}
-                  </span>
-                </div>
-                <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-                  <div 
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      activePlanDetails.maxTransactions === -1 
-                        ? "bg-indigo-600" 
-                        : (usage.transactions / activePlanDetails.maxTransactions >= 0.9 ? "bg-rose-600" : "bg-indigo-600")
-                    }`}
-                    style={{ width: `${activePlanDetails.maxTransactions === -1 ? 100 : Math.min(100, (usage.transactions / activePlanDetails.maxTransactions) * 100)}%` }}
-                  />
-                </div>
-              </div>
+              <UsageMeter icon={<Package className="w-4 h-4 text-primary-500" />} label="Menu items" used={usage.products} limit={activePlanDetails.maxProducts} />
+              <UsageMeter icon={<Users className="w-4 h-4 text-primary-500" />} label="Team members" used={usage.users} limit={activePlanDetails.maxUsers} />
+              <UsageMeter icon={<Receipt className="w-4 h-4 text-primary-500" />} label="Bills this month" used={usage.transactions} limit={activePlanDetails.maxTransactions} />
             </div>
           </div>
         </div>
@@ -364,12 +310,12 @@ export default function BillingClient({
       {activeTab === "plans" && (
         <div className="space-y-8">
           {/* Coupon Application Panel */}
-          <div className="bg-indigo-50/50 rounded-2xl border border-indigo-100 p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="bg-primary-50/50 rounded-2xl border border-primary-100 p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <Percent className="w-6 h-6 text-indigo-600 mt-1 flex-shrink-0" />
+              <Percent className="w-6 h-6 text-primary-600 mt-1 flex-shrink-0" />
               <div>
-                <h4 className="font-bold text-indigo-900">Have a Promotional Coupon?</h4>
-                <p className="text-sm text-indigo-700 mt-0.5">Enter coupon code to unlock exclusive discounts on monthly/yearly plans.</p>
+                <h4 className="font-bold text-primary-900">Have a Promotional Coupon?</h4>
+                <p className="text-sm text-primary-700 mt-0.5">Enter coupon code to unlock exclusive discounts on monthly/yearly plans.</p>
               </div>
             </div>
             
@@ -379,7 +325,7 @@ export default function BillingClient({
                 value={couponCode}
                 onChange={(e) => setCouponCode(e.target.value)}
                 placeholder="PROMOCODE"
-                className="px-3.5 py-2 border border-indigo-200 rounded-lg text-sm outline-none bg-white text-gray-800 w-full md:w-44 focus:ring-1 focus:ring-indigo-500 uppercase"
+                className="px-3.5 py-2 border border-primary-200 rounded-lg text-sm outline-none bg-white text-gray-800 w-full md:w-44 focus:ring-1 focus:ring-primary-500 uppercase"
               />
               <button
                 onClick={() => {
@@ -391,7 +337,7 @@ export default function BillingClient({
                   }
                 }}
                 disabled={couponLoading || !couponCode.trim()}
-                className="px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 flex-shrink-0 cursor-pointer"
+                className="px-4 py-2 bg-primary-600 text-white hover:bg-primary-700 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 flex-shrink-0 cursor-pointer"
               >
                 {couponLoading ? "Validating..." : "Apply"}
               </button>
@@ -407,7 +353,7 @@ export default function BillingClient({
           {/* Pricing Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {plans.map((plan: any) => {
-              const isCurrent = plan.name === currentPlanName;
+              const isCurrent = activeSub ? activeSub.planId === plan.id : plan.name === currentPlanName;
               const hasCouponApplied = couponStatus?.success && selectedPlanForCoupon === plan.id;
               const finalPrice = hasCouponApplied ? couponStatus!.finalAmount : plan.amount;
               const isFree = plan.amount === 0;
@@ -416,11 +362,11 @@ export default function BillingClient({
                 <div 
                   key={plan.id}
                   className={`bg-white rounded-2xl border p-6 flex flex-col justify-between relative shadow-sm hover:shadow-md transition-shadow ${
-                    isCurrent ? "border-indigo-600 ring-1 ring-indigo-500/20" : "border-gray-200"
+                    isCurrent ? "border-primary-600 ring-1 ring-primary-500/20" : "border-gray-200"
                   }`}
                 >
                   {isCurrent && (
-                    <span className="absolute top-0 right-6 transform -translate-y-1/2 bg-indigo-600 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                    <span className="absolute top-0 right-6 transform -translate-y-1/2 bg-primary-600 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full">
                       Active Now
                     </span>
                   )}
@@ -443,29 +389,29 @@ export default function BillingClient({
 
                     <ul className="mt-6 space-y-3 pt-6 border-t border-gray-100">
                       <li className="flex items-center gap-2.5 text-sm text-gray-600">
-                        <Check className="w-4.5 h-4.5 text-indigo-500 flex-shrink-0" />
+                        <Check className="w-4.5 h-4.5 text-primary-500 flex-shrink-0" />
                         <span>
                           {plan.maxUsers === -1 ? "Unlimited" : plan.maxUsers} Staff Accounts
                         </span>
                       </li>
                       <li className="flex items-center gap-2.5 text-sm text-gray-600">
-                        <Check className="w-4.5 h-4.5 text-indigo-500 flex-shrink-0" />
+                        <Check className="w-4.5 h-4.5 text-primary-500 flex-shrink-0" />
                         <span>
                           {(plan.maxTables ?? -1) === -1 ? "Unlimited" : plan.maxTables} QR Tables
                         </span>
                       </li>
                       <li className="flex items-center gap-2.5 text-sm text-gray-600">
-                        <Check className="w-4.5 h-4.5 text-indigo-500 flex-shrink-0" />
+                        <Check className="w-4.5 h-4.5 text-primary-500 flex-shrink-0" />
                         <span>
                           {!plan.allowedThemes?.length ? "All" : plan.allowedThemes.length} Website Themes
                         </span>
                       </li>
                       <li className="flex items-center gap-2.5 text-sm text-gray-600">
-                        <Check className="w-4.5 h-4.5 text-indigo-500 flex-shrink-0" />
+                        <Check className="w-4.5 h-4.5 text-primary-500 flex-shrink-0" />
                         <span>Unlimited Menu Items &amp; Orders</span>
                       </li>
                       {plan.trialDays > 0 && (
-                        <li className="flex items-center gap-2.5 text-sm text-indigo-600 font-semibold bg-indigo-50 rounded-lg p-1.5">
+                        <li className="flex items-center gap-2.5 text-sm text-primary-600 font-semibold bg-primary-50 rounded-lg p-1.5">
                           <Clock className="w-4 h-4" />
                           <span>{plan.trialDays} Days Free Trial</span>
                         </li>
@@ -492,7 +438,7 @@ export default function BillingClient({
                           }
                         }}
                         disabled={checkoutLoading !== null}
-                        className="w-full py-2.5 bg-indigo-600 text-white hover:bg-indigo-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                        className="w-full py-2.5 bg-primary-600 text-white hover:bg-primary-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {checkoutLoading === plan.id ? "Initializing..." : isFree ? "Downgrade to Free" : "Subscribe / Upgrade"}
                       </button>
@@ -545,7 +491,7 @@ export default function BillingClient({
                     <td className="px-6 py-4 text-center">
                       <button
                         onClick={() => setSelectedInvoice(invoice)}
-                        className="inline-flex items-center gap-1 text-sm text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-800 font-semibold cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" /> View Invoice
                       </button>
@@ -580,7 +526,7 @@ export default function BillingClient({
                 disabled={cancelLoading}
                 className="w-full py-3 px-4 bg-white text-gray-800 border border-gray-200 hover:bg-gray-50 rounded-xl text-sm font-semibold transition-colors flex items-start gap-3 cursor-pointer"
               >
-                <div className="w-5 h-5 bg-indigo-50 rounded flex items-center justify-center text-indigo-600 text-xs font-bold mt-0.5 flex-shrink-0">
+                <div className="w-5 h-5 bg-primary-50 rounded flex items-center justify-center text-primary-600 text-xs font-bold mt-0.5 flex-shrink-0">
                   ✓
                 </div>
                 <div className="text-left">
@@ -625,10 +571,10 @@ export default function BillingClient({
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in">
           <div className="bg-white rounded-2xl max-w-lg w-full border border-gray-100 overflow-hidden shadow-2xl animate-scale-up">
             {/* Header */}
-            <div className="bg-indigo-600 text-white p-6 flex justify-between items-center">
+            <div className="bg-primary-600 text-white p-6 flex justify-between items-center">
               <div>
                 <h3 className="text-xl font-bold">Receipt / Invoice</h3>
-                <p className="text-xs text-indigo-200 mt-1">Invoice Number: {selectedInvoice.invoiceNumber}</p>
+                <p className="text-xs text-primary-200 mt-1">Invoice Number: {selectedInvoice.invoiceNumber}</p>
               </div>
               <button 
                 onClick={() => setSelectedInvoice(null)}
@@ -677,7 +623,7 @@ export default function BillingClient({
 
               {selectedInvoice.razorpayPaymentId && (
                 <div className="bg-gray-50 rounded-xl p-3.5 text-xs text-gray-500 border border-gray-100 flex items-center gap-1.5">
-                  <Info className="w-4 h-4 text-indigo-500" />
+                  <Info className="w-4 h-4 text-primary-500" />
                   <span>Razorpay Txn: {selectedInvoice.razorpayPaymentId}</span>
                 </div>
               )}
@@ -693,7 +639,7 @@ export default function BillingClient({
               </button>
               <button
                 onClick={() => setSelectedInvoice(null)}
-                className="px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 bg-primary-600 text-white hover:bg-primary-700 rounded-lg text-xs font-semibold cursor-pointer"
               >
                 Dismiss
               </button>
@@ -743,13 +689,50 @@ export default function BillingClient({
               <button
                 onClick={handleConfirmPlanChange}
                 disabled={planChangeLoading || checkoutLoading !== null}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-semibold hover:bg-primary-700 cursor-pointer disabled:opacity-50"
               >
                 {planChangeLoading ? "Switching..." : planChange.amount > 0 ? "Continue to payment" : "Switch plan"}
               </button>
             </div>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** One plan limit: "17 of 50" with a bar, or "Unlimited" with no bar when the plan has no cap (-1). */
+function UsageMeter({ icon, label, used, limit }: { icon: ReactNode; label: string; used: number; limit: number }) {
+  const unlimited = limit === -1 || limit == null;
+  const ratio = unlimited || limit <= 0 ? 0 : used / limit;
+  const tone = ratio >= 1 ? "bg-red-600" : ratio >= 0.8 ? "bg-amber-500" : "bg-primary-600";
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="flex items-center gap-1.5 font-medium text-gray-700">{icon} {label}</span>
+        <span className="tabular-nums text-gray-900">
+          <span className="font-semibold">{used.toLocaleString("en-IN")}</span>
+          <span className="text-gray-500"> {unlimited ? "· Unlimited" : `of ${limit.toLocaleString("en-IN")}`}</span>
+        </span>
+      </div>
+      {!unlimited && (
+        <>
+          <div
+            className="h-2 w-full overflow-hidden rounded-full bg-gray-100"
+            role="progressbar"
+            aria-label={label}
+            aria-valuemin={0}
+            aria-valuemax={limit}
+            aria-valuenow={Math.min(used, limit)}
+          >
+            <div className={`h-full rounded-full transition-all duration-500 ${tone}`} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
+          </div>
+          {ratio >= 1 ? (
+            <p className="text-xs font-medium text-red-700">Limit reached. Upgrade to add more.</p>
+          ) : ratio >= 0.8 ? (
+            <p className="text-xs text-amber-700">Almost at your plan limit.</p>
+          ) : null}
+        </>
       )}
     </div>
   );

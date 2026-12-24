@@ -82,7 +82,7 @@ export default function FeaturesPage() {
               key={mod.title}
               className="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm transition-all hover:border-gray-200 hover:shadow-lg"
             >
-              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 shadow-lg shadow-indigo-500/20">
+              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-500 shadow-lg shadow-primary-500/20">
                 <mod.icon className="h-6 w-6 text-white" />
               </div>
               <h3 className="text-xl font-bold text-gray-900">{mod.title}</h3>
@@ -90,7 +90,7 @@ export default function FeaturesPage() {
               <ul className="mt-4 space-y-2">
                 {mod.points.map((point) => (
                   <li key={point} className="flex items-start gap-2 text-sm text-gray-600">
-                    <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-indigo-500" />
+                    <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-primary-500" />
                     {point}
                   </li>
                 ))}

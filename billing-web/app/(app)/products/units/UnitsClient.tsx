@@ -82,12 +82,12 @@ export default function UnitsClient({ initialUnits }: { initialUnits: any[] }) {
           value={newName}
           onChange={e => setNewName(e.target.value)}
           placeholder="e.g. BAG, ROLL, BOTTLE"
-          className="flex-1 rounded-lg border border-gray-300 px-4 py-2 uppercase focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+          className="flex-1 rounded-lg border border-gray-300 px-4 py-2 uppercase focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
         />
         <button
           type="submit"
           disabled={addLoading || !newName.trim()}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-500 transition-colors disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
           {addLoading ? 'Adding...' : 'Add Unit'}
@@ -111,7 +111,7 @@ export default function UnitsClient({ initialUnits }: { initialUnits: any[] }) {
                   value={editingName}
                   onChange={e => setEditingName(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') saveEdit(unit.id); if (e.key === 'Escape') cancelEdit(); }}
-                  className="flex-1 rounded-md border border-gray-300 px-2 py-1 text-sm uppercase focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                  className="flex-1 rounded-md border border-gray-300 px-2 py-1 text-sm uppercase focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                 />
                 <button onClick={() => saveEdit(unit.id)} disabled={savingId === unit.id} className="text-emerald-600 hover:text-emerald-700">
                   <Check className="h-4 w-4" />
@@ -123,11 +123,11 @@ export default function UnitsClient({ initialUnits }: { initialUnits: any[] }) {
             ) : (
               <>
                 <div className="flex items-center gap-2">
-                  <Ruler className="h-4 w-4 text-indigo-500" />
+                  <Ruler className="h-4 w-4 text-primary-500" />
                   <span className="font-medium text-gray-900">{unit.name}</span>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => startEdit(unit)} className="text-gray-400 hover:text-indigo-600 transition-colors">
+                  <button onClick={() => startEdit(unit)} className="text-gray-400 hover:text-primary-600 transition-colors">
                     <Edit2 className="h-4 w-4" />
                   </button>
                   <button onClick={() => handleDelete(unit)} className="text-gray-400 hover:text-rose-600 transition-colors">

@@ -46,7 +46,7 @@ export default function InvoiceActions({ invoiceId, status }: { invoiceId: strin
         href={`/admin/invoices/${invoiceId}/print`} 
         target="_blank" 
         rel="noopener noreferrer" 
-        className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-1 rounded hover:bg-indigo-100 transition-colors text-xs font-semibold"
+        className="text-primary-600 hover:text-primary-900 bg-primary-50 px-3 py-1 rounded hover:bg-primary-100 transition-colors text-xs font-semibold"
       >
         View Receipt
       </a>

@@ -56,7 +56,12 @@ export async function proxy(request: NextRequest) {
     // per-tenant sitemaps live under /site/[tenantId] and are already covered by the /site prefix.
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml' ||
-    pathname.startsWith('/favicon.ico')
+    pathname.startsWith('/favicon.ico') ||
+    // Browser-tab icons (app/icon.svg, app/apple-icon.png) and the product screenshots used on the
+    // public website and sign-in pages (public/showcase/). Static files, no data.
+    pathname === '/icon.svg' ||
+    pathname === '/apple-icon.png' ||
+    pathname.startsWith('/showcase/')
   ) {
     return NextResponse.next();
   }

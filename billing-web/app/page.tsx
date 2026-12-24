@@ -1,42 +1,42 @@
 import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
 import Features from "@/components/landing/Features";
-import WhyChoose from "@/components/landing/WhyChoose";
-import FeatureFlow from "@/components/landing/FeatureFlow";
-import DashboardShowcase from "@/components/landing/DashboardShowcase";
-import Industries from "@/components/landing/Industries";
+import ProductTour from "@/components/landing/ProductTour";
+import ForCustomers from "@/components/landing/ForCustomers";
 import HowItWorks from "@/components/landing/HowItWorks";
-import Benefits from "@/components/landing/Benefits";
-import Testimonials from "@/components/landing/Testimonials";
 import PricingPreview from "@/components/landing/PricingPreview";
 import FAQ from "@/components/landing/FAQ";
 import CTA from "@/components/landing/CTA";
 import Footer from "@/components/landing/Footer";
 import { buildMetadata } from "@/lib/marketing/seo";
+import { getPricingTiersSafe } from "@/lib/marketing/plans";
+
+// Plan prices come from the database; refreshing them hourly keeps the page fast and static-like.
+export const revalidate = 3600;
 
 export const metadata = buildMetadata({
-  title: "CafeOS — The Complete Cafe Management Platform",
+  title: "CafeOS — Powering Cafes. Connecting People.",
   description:
-    "Website, QR table ordering, kitchen queue, and POS billing with GST built in — everything your cafe needs, in one place. 90-day free trial, no credit card required.",
+    "Manage your entire cafe from one platform: POS billing with GST, online and table QR orders, a kitchen queue, stock, staff, reports and your own website. 90-day free trial, no credit card required.",
 });
 
-export default function Home() {
+export default async function Home() {
+  const tiers = await getPricingTiersSafe();
+
   return (
-    <main className="min-h-screen">
+    <>
       <Navbar />
-      <Hero />
-      <Features />
-      <WhyChoose />
-      <FeatureFlow />
-      <DashboardShowcase />
-      <Industries />
-      <HowItWorks />
-      <Benefits />
-      <Testimonials />
-      <PricingPreview />
-      <FAQ />
-      <CTA />
+      <main className="min-h-screen">
+        <Hero />
+        <Features />
+        <ProductTour />
+        <ForCustomers />
+        <HowItWorks />
+        <PricingPreview tiers={tiers} />
+        <FAQ />
+        <CTA />
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

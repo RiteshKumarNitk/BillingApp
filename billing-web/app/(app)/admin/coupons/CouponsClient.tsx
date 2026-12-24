@@ -79,7 +79,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
       <div className="flex justify-end">
         <button
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2.5 rounded-lg hover:bg-indigo-700 font-semibold text-sm transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 bg-primary-600 text-white px-4 py-2.5 rounded-lg hover:bg-primary-700 font-semibold text-sm transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Create New Coupon
@@ -109,7 +109,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
                 return (
                   <tr key={coupon.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 text-sm font-bold text-gray-900 flex items-center gap-1.5">
-                      <Tag className="w-4 h-4 text-indigo-500" />
+                      <Tag className="w-4 h-4 text-primary-500" />
                       {coupon.code}
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-500">{coupon.discountType}</td>
@@ -172,7 +172,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
             className="bg-white rounded-2xl max-w-md w-full border border-gray-100 shadow-2xl overflow-hidden animate-scale-up"
           >
             {/* Header */}
-            <div className="bg-indigo-600 text-white px-6 py-4 flex justify-between items-center">
+            <div className="bg-primary-600 text-white px-6 py-4 flex justify-between items-center">
               <h3 className="text-lg font-bold">Configure Discount Coupon</h3>
               <button
                 type="button"
@@ -193,7 +193,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="SAVE50, WELCOME200..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none uppercase"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none uppercase"
                 />
               </div>
 
@@ -203,7 +203,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
                   <select
                     value={discountType}
                     onChange={(e) => setDiscountType(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   >
                     <option value="PERCENTAGE">Percentage (%)</option>
                     <option value="FIXED">Fixed Amount (₹)</option>
@@ -219,7 +219,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
                     value={discountValue}
                     onChange={(e) => setDiscountValue(e.target.value)}
                     placeholder="e.g. 50 or 500"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   />
                 </div>
 
@@ -229,7 +229,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
                     type="date"
                     value={expiryDate}
                     onChange={(e) => setExpiryDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   />
                 </div>
 
@@ -241,7 +241,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
                     value={maxRedemptions}
                     onChange={(e) => setMaxRedemptions(e.target.value)}
                     placeholder="e.g. 100"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                   />
                 </div>
               </div>
@@ -252,7 +252,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
                   id="isActive"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                  className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500"
                 />
                 <label htmlFor="isActive" className="text-sm font-semibold text-gray-800">
                   Coupon is Active
@@ -272,7 +272,7 @@ export default function CouponsClient({ coupons }: CouponsClientProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {loading ? "Saving..." : "Create Coupon"}
               </button>

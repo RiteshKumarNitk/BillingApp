@@ -56,12 +56,12 @@ export default function PricingClient({ tiers }: { tiers: PricingTier[] }) {
               viewport={{ once: true }}
               transition={{ delay: 0.1 * i }}
               className={`relative rounded-2xl border bg-white p-8 shadow-sm transition-all duration-300 ${
-                tier.popular ? "border-indigo-200 shadow-lg shadow-indigo-50 lg:scale-105" : "border-gray-200 hover:border-gray-300 hover:shadow-md"
+                tier.popular ? "border-primary-200 shadow-lg shadow-primary-50 lg:scale-105" : "border-gray-200 hover:border-gray-300 hover:shadow-md"
               }`}
             >
               {tier.popular && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-1 text-xs font-bold text-white shadow-lg">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-primary-600 to-primary-600 px-4 py-1 text-xs font-bold text-white shadow-lg">
                     <Zap className="h-3 w-3" fill="white" />
                     Most Popular
                   </span>
@@ -115,7 +115,7 @@ export default function PricingClient({ tiers }: { tiers: PricingTier[] }) {
                       <span className="text-sm text-gray-600">Unlimited Menu Items &amp; Orders</span>
                     </li>
                     {tier.monthly.trialDays > 0 && (
-                      <li className="flex items-center gap-2 rounded-lg bg-indigo-50 p-2 text-sm font-semibold text-indigo-600">
+                      <li className="flex items-center gap-2 rounded-lg bg-primary-50 p-2 text-sm font-semibold text-primary-600">
                         {tier.monthly.trialDays}-Day Free Trial
                       </li>
                     )}
@@ -127,7 +127,7 @@ export default function PricingClient({ tiers }: { tiers: PricingTier[] }) {
                 href={tier.name === "Enterprise" ? "/contact" : "/auth/register"}
                 className={`block w-full rounded-xl px-6 py-3 text-center text-sm font-semibold transition-all ${
                   tier.popular
-                    ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25 hover:shadow-xl"
+                    ? "bg-gradient-to-r from-primary-600 to-primary-600 text-white shadow-lg shadow-primary-500/25 hover:shadow-xl"
                     : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
                 }`}
               >

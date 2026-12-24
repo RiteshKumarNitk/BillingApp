@@ -17,6 +17,30 @@
 Everything that writes data ran against the local container only. Each script refuses to run when
 `DATABASE_URL` looks like Neon or production.
 
+## Re-run for the UI redesign (branch `ui/premium-redesign`, 2026-12-24)
+
+Local setup: the demo PostgreSQL 17 container with the demo cafes plus `scripts/loadtest/seed.cjs`
+at reduced scale; production build (`npm run build`, `next start` on `localhost:3217`) with local
+secrets. No schema change in this branch. Every suite below ran on the final code of the branch.
+
+| Suite | Checks | Result |
+|---|---|---|
+| TypeScript (app) | — | **Pass**, 0 errors |
+| Production build | — | **Pass**, 0 warnings |
+| ESLint, whole app | — | **399 errors / 68 warnings vs 415 / 76 on `main`**; no rule and no file got worse (each file compared with its `main` version). The rest are old `no-explicit-any` and React Compiler rules |
+| Unit tests | 41 (3 new: `permissions.test.ts`) | **41 / 41 pass** |
+| Regression (`scripts/qa/regression.cjs`) | 71 | **71 / 71 pass**, including footer links to every policy page after the footer redesign, and the sidebar permission checks |
+| Tier-1 features (`scripts/loadtest/features.cjs`) | 41 | **41 / 41 pass** |
+| Server actions (`scripts/loadtest/actions.cjs`) | 17 | **17 / 17 pass** |
+| Concurrency and isolation (`scripts/loadtest/concurrency.cjs`) | 13 | **13 / 13 pass**: one sale per idempotency key, last-unit race, invoice edit race, kitchen complete ×6, accept vs reject, tenant isolation, session revocation |
+| Role permission dialog (browser, real clicks) | 2 | **Pass**: ticking two permissions saved both to the database; unticking removed them (M20) |
+| Customer portal signed out | 1 | **Pass**: `/customer` sends the visitor to `/customer/auth/login` (U13) |
+| Responsive screenshots | 71 screenshots of 41 screens (main ones at 1440, 768 and 375 px) | **No horizontal overflow** on any screen; visual review of every screen; before and after pairs in `docs/ui/` |
+
+**Not tested in this round:** real devices (headless Chrome only), Safari and Firefox, an
+accessibility audit, the Flutter apps (not changed), Razorpay and email (no test credentials, and
+not touched by this branch).
+
 ## Re-run for the Google Play / policy-pages change (on `main`, 2026-12-23)
 
 Same local setup (fresh PostgreSQL 17 container, all migrations, seed, production build,

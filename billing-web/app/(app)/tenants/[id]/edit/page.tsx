@@ -135,7 +135,7 @@ export default function EditTenantPage() {
 
           {/* Business Details Section */}
           <div className="p-8">
-            <div className="flex items-center gap-2 mb-6 text-indigo-600">
+            <div className="flex items-center gap-2 mb-6 text-primary-600">
               <Building2 className="w-5 h-5" />
               <h2 className="text-lg font-semibold text-gray-900">Business Details</h2>
             </div>
@@ -162,7 +162,7 @@ export default function EditTenantPage() {
                   required
                   value={formData.name}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all text-gray-900"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-gray-900"
                 />
               </div>
 
@@ -173,7 +173,7 @@ export default function EditTenantPage() {
                   rows={2}
                   value={formData.address}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all text-gray-900"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-gray-900"
                 ></textarea>
               </div>
 
@@ -184,7 +184,7 @@ export default function EditTenantPage() {
                   name="gstin"
                   value={formData.gstin}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all uppercase text-gray-900"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all uppercase text-gray-900"
                 />
               </div>
 
@@ -200,7 +200,7 @@ export default function EditTenantPage() {
                     name="websiteSlug"
                     value={formData.websiteSlug}
                     onChange={handleChange}
-                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all text-gray-900 font-mono text-sm"
+                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-gray-900 font-mono text-sm"
                     placeholder="kunal-sons"
                   />
                 </div>
@@ -216,7 +216,7 @@ export default function EditTenantPage() {
                     name="website"
                     value={formData.website}
                     onChange={handleChange}
-                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all text-gray-900"
+                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-gray-900"
                     placeholder="https://example.com"
                   />
                 </div>
@@ -230,7 +230,7 @@ export default function EditTenantPage() {
                     name="currency"
                     value={formData.currency}
                     onChange={handleChange}
-                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all text-gray-900 bg-white"
+                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-gray-900 bg-white"
                   >
                     <option value="INR">INR (₹)</option>
                     <option value="USD">USD ($)</option>
@@ -248,7 +248,7 @@ export default function EditTenantPage() {
                     name="timezone"
                     value={formData.timezone}
                     onChange={handleChange}
-                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all text-gray-900 bg-white"
+                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all text-gray-900 bg-white"
                   >
                     <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
                     <option value="America/New_York">America/New_York (EST)</option>
@@ -263,7 +263,7 @@ export default function EditTenantPage() {
 
           {/* Contact Details Section */}
           <div className="p-8 bg-gray-50/50">
-            <div className="flex items-center gap-2 mb-6 text-indigo-600">
+            <div className="flex items-center gap-2 mb-6 text-primary-600">
               <User className="w-5 h-5" />
               <h2 className="text-lg font-semibold text-gray-900">Primary Contact</h2>
             </div>
@@ -288,7 +288,7 @@ export default function EditTenantPage() {
                   name="contactPerson"
                   value={formData.contactPerson}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all bg-white text-gray-900"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all bg-white text-gray-900"
                 />
               </div>
 
@@ -301,7 +301,7 @@ export default function EditTenantPage() {
                     name="jobTitle"
                     value={formData.jobTitle}
                     onChange={handleChange}
-                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all bg-white text-gray-900"
+                    className="w-full rounded-lg border border-gray-300 pl-9 pr-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all bg-white text-gray-900"
                     placeholder="e.g. Store Manager"
                   />
                 </div>
@@ -314,7 +314,7 @@ export default function EditTenantPage() {
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all bg-white text-gray-900"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all bg-white text-gray-900"
                 />
               </div>
 
@@ -326,7 +326,7 @@ export default function EditTenantPage() {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all bg-white text-gray-900"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all bg-white text-gray-900"
                 />
               </div>
 
@@ -337,7 +337,7 @@ export default function EditTenantPage() {
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all bg-white text-gray-900"
+                  className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all bg-white text-gray-900"
                   placeholder="Leave blank to keep current password"
                 />
                 <p className="mt-1 text-xs text-gray-500">Only fill this out if you need to reset the tenant administrator's password.</p>
@@ -347,7 +347,7 @@ export default function EditTenantPage() {
 
           {/* Subscription Section */}
           <div className="p-8">
-            <div className="flex items-center gap-2 mb-6 text-indigo-600">
+            <div className="flex items-center gap-2 mb-6 text-primary-600">
               <CreditCard className="w-5 h-5" />
               <h2 className="text-lg font-semibold text-gray-900">Subscription & Billing</h2>
             </div>
@@ -359,7 +359,7 @@ export default function EditTenantPage() {
                 required
                 value={formData.subscriptionPlan}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all bg-white text-gray-900"
+                className="w-full rounded-lg border border-gray-300 px-4 py-2.5 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all bg-white text-gray-900"
               >
                 <option value="Starter">Starter (₹299/mo)</option>
                 <option value="Professional">Professional (₹699/mo)</option>
@@ -386,7 +386,7 @@ export default function EditTenantPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2.5 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-colors disabled:opacity-50"
+                className="px-6 py-2.5 rounded-lg text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 transition-colors disabled:opacity-50"
               >
                 {loading ? 'Saving...' : 'Save Changes'}
               </button>

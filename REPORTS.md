@@ -7,6 +7,35 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-24 — Premium UI/UX redesign
+
+**Scope:** redesign the whole CafeOS web app into one premium, warm SaaS design system: marketing
+site, staff app, POS, orders, kitchen, products, customers, reports, roles, plan & billing,
+superadmin and the customer portal. UI only: no schema, API, calculation, auth or permission
+changes. Checked on a local demo database, never production.
+
+**Delivered:** design tokens and shared components (`billing-web/docs/UI_DESIGN_SYSTEM.md`), the
+redesigned screens (`billing-web/docs/UI_UX_AUDIT.md`), before and after screenshots
+(`billing-web/docs/ui/`), changelog entry.
+
+**Findings (all fixed, details in `billing-web/docs/BUG_REPORT.md`):** the role permission picker
+did nothing, so permissions couldn't be changed on the web (M20); server-rendered dates used UTC
+instead of the cafe's time zone (M21); the dashboard's low-stock link was ignored (L17); customer
+bill counts stopped at 50 (L18); Plan & billing showed the wrong plan name and full bars for
+unlimited limits (L19); product search hit the database on every keystroke (L20); platform
+invoices showed the cafe as issuer with a fake bank account (L21); untrue marketing claims (L22);
+a hardcoded "All systems operational" panel (L23); the customer portal said "Failed to load." to
+signed-out visitors (U13); product names cut off on phones (U14); chart labels (U15).
+
+**Tests (run on the final code):** type check and production build clean; unit 41/41; regression
+71/71; features 41/41; server actions 17/17; concurrency and isolation 13/13; role dialog tested
+with real clicks; no horizontal overflow on any screen. Lint 415 → 399 errors, nothing worse.
+
+**Still open:** dark mode; the light-touch pages listed in the audit; real-device and
+accessibility checks; the Flutter apps keep their own theme.
+
+---
+
 ## 2026-12-24 — Promo videos and the bugs they surfaced
 
 **Scope:** produce the CafeOS promo videos (customers and cafe owners) from real screens of the web

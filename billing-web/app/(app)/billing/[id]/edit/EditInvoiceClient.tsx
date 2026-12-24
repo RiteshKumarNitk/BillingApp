@@ -233,7 +233,7 @@ export default function EditInvoiceClient({ transaction }: { transaction: any })
         {!showSearch ? (
           <button
             onClick={() => setShowSearch(true)}
-            className="w-full py-2.5 rounded-xl border border-dashed border-gray-300 text-sm font-medium text-gray-500 hover:border-indigo-300 hover:text-indigo-600 transition-colors flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-xl border border-dashed border-gray-300 text-sm font-medium text-gray-500 hover:border-primary-300 hover:text-primary-600 transition-colors flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4" /> Add Item
           </button>
@@ -304,7 +304,7 @@ export default function EditInvoiceClient({ transaction }: { transaction: any })
         <button
           onClick={handleSubmit}
           disabled={submitting || lines.length === 0 || !reason.trim()}
-          className="mt-6 w-full py-3 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+          className="mt-6 w-full py-3 rounded-xl bg-primary-600 text-white font-bold hover:bg-primary-700 disabled:opacity-50 transition-colors"
         >
           {submitting ? 'Saving…' : 'Save Changes'}
         </button>

@@ -1,155 +1,44 @@
-"use client";
+import Link from "next/link";
+import { ArrowUpRight, BarChart3, ChefHat, Globe, Package, QrCode, Receipt, ShieldCheck, Users } from "lucide-react";
+import Section from "@/components/marketing/Section";
 
-import { motion } from "framer-motion";
-import {
-  Globe,
-  QrCode,
-  Receipt,
-  ChefHat,
-  BarChart3,
-  Palette,
-  Users,
-  Shield,
-} from "lucide-react";
-
-const features = [
-  {
-    icon: Globe,
-    title: "Professional Website",
-    description: "A branded, mobile-friendly website for your cafe — live in minutes, no coding required.",
-    gradient: "from-indigo-500 to-blue-500",
-    bg: "from-indigo-50 to-blue-50",
-  },
-  {
-    icon: QrCode,
-    title: "QR Table Ordering",
-    description: "Customers scan, browse your digital menu, and order straight from their table — no app install needed.",
-    gradient: "from-emerald-500 to-teal-500",
-    bg: "from-emerald-50 to-teal-50",
-  },
-  {
-    icon: ChefHat,
-    title: "Kitchen Queue",
-    description: "Every order — table or counter — lands on one live kitchen screen with Preparing/Ready status tracking.",
-    gradient: "from-orange-500 to-amber-500",
-    bg: "from-orange-50 to-amber-50",
-  },
-  {
-    icon: Receipt,
-    title: "POS Billing",
-    description: "A fast touch POS built for cafes — sizes, add-ons, and combos, with GST calculated automatically.",
-    gradient: "from-pink-500 to-rose-500",
-    bg: "from-pink-50 to-rose-50",
-  },
-  {
-    icon: BarChart3,
-    title: "Reports & Analytics",
-    description: "Peak hours, payment mix, and GST summaries so you know exactly how your cafe is performing.",
-    gradient: "from-violet-500 to-purple-500",
-    bg: "from-violet-50 to-purple-50",
-  },
-  {
-    icon: Palette,
-    title: "Multiple Website Themes",
-    description: "Pick from cafe-styled themes and customize colors, fonts, and sections to match your brand.",
-    gradient: "from-cyan-500 to-sky-500",
-    bg: "from-cyan-50 to-sky-50",
-  },
-  {
-    icon: Users,
-    title: "Customer Database",
-    description: "Every guest and order builds a searchable customer history — no separate CRM needed.",
-    gradient: "from-rose-500 to-pink-500",
-    bg: "from-rose-50 to-pink-50",
-  },
-  {
-    icon: Shield,
-    title: "Staff & Role Management",
-    description: "Give owners, managers, and cashiers exactly the access they need, nothing more.",
-    gradient: "from-slate-600 to-slate-800",
-    bg: "from-slate-50 to-gray-100",
-  },
+// The platform at a glance: one tile per module that exists in the app today.
+const MODULES = [
+  { icon: Receipt, title: "POS billing", text: "Fast bills with sizes, add-ons, combos, discounts and GST. Hold a bill and come back to it.", href: "/pos" },
+  { icon: QrCode, title: "Online & QR orders", text: "Guests order from your website or the QR code on their table. Accept, hold or reject in one tap.", href: "/qr-ordering" },
+  { icon: ChefHat, title: "Kitchen queue", text: "Every order, from the counter or a phone, on one screen: new, preparing, ready.", href: "/kitchen-display" },
+  { icon: Package, title: "Menu & stock", text: "Items, categories, units and stock levels, with low-stock alerts and bulk updates.", href: "/features" },
+  { icon: Users, title: "Customers & loyalty", text: "Customer history from every bill, loyalty points, and the app your regulars order from.", href: "/#customers" },
+  { icon: ShieldCheck, title: "Team & roles", text: "Add staff with the access they need: billing only, or menu, reports and profit too.", href: "/features" },
+  { icon: BarChart3, title: "Reports & expenses", text: "Sales, GST, expenses and profit, by day, month or year. Export to CSV.", href: "/features" },
+  { icon: Globe, title: "Website builder", text: "Pick a theme and publish your cafe's website with your live menu. No designer needed.", href: "/website-themes" },
 ];
-
-const container = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 30 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5 } },
-};
 
 export default function Features() {
   return (
-    <section id="features" className="relative bg-white py-24">
-      <div className="mx-auto max-w-7xl px-6">
-        {/* Section header */}
-        <div className="text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-1.5 text-sm font-medium text-indigo-700"
-          >
-            Features
-          </motion.div>
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl md:text-5xl"
-          >
-            Everything your cafe
-            <br />
-            <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">
-              needs, in one place
-            </span>
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className="mx-auto mt-5 max-w-2xl text-lg text-gray-500"
-          >
-            From your website to the kitchen to the till — one platform, so you never need to juggle multiple tools again.
-          </motion.p>
-        </div>
-
-        {/* Feature grid */}
-        <motion.div
-          variants={container}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-100px" }}
-          className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-        >
-          {features.map((feature) => (
-            <motion.div
-              key={feature.title}
-              variants={item}
-              className="group relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition-all duration-300 hover:border-gray-200 hover:shadow-lg hover:shadow-gray-100/50"
-            >
-              {/* Hover gradient overlay */}
-              <div className={`absolute inset-0 bg-gradient-to-br ${feature.bg} opacity-0 transition-opacity duration-300 group-hover:opacity-100`} />
-
-              <div className="relative">
-                <div className={`mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${feature.gradient} shadow-lg`}>
-                  <feature.icon className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="mb-2 text-lg font-bold text-gray-900">{feature.title}</h3>
-                <p className="text-sm leading-relaxed text-gray-500">{feature.description}</p>
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-    </section>
+    <Section
+      id="platform"
+      className="bg-white py-20 sm:py-24"
+      eyebrow="One platform"
+      title={<>Everything your cafe runs on, in one place</>}
+      subtitle="Billing, orders, the kitchen, stock, staff, customers and your website share the same data, so nothing is typed twice."
+    >
+      <ul className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-gray-200 bg-gray-200 sm:grid-cols-2 lg:grid-cols-4">
+        {MODULES.map((m) => (
+          <li key={m.title} className="bg-white">
+            <Link href={m.href} className="group flex h-full flex-col p-6 transition-colors hover:bg-[#fdfbf8]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                <m.icon className="h-5 w-5" aria-hidden />
+              </span>
+              <h3 className="mt-4 flex items-center gap-1 text-base font-semibold text-gray-900">
+                {m.title}
+                <ArrowUpRight className="h-4 w-4 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{m.text}</p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }

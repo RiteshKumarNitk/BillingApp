@@ -185,7 +185,7 @@ export default function WebsiteBuilderClient({
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 min-w-[64px] py-3 text-xs font-medium flex flex-col items-center gap-1 border-b-2 whitespace-nowrap ${activeTab === tab.id ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+              className={`flex-1 min-w-[64px] py-3 text-xs font-medium flex flex-col items-center gap-1 border-b-2 whitespace-nowrap ${activeTab === tab.id ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
             >
               <tab.icon className="w-4 h-4" />
               {tab.label}
@@ -207,7 +207,7 @@ export default function WebsiteBuilderClient({
                       className={`border rounded-xl p-4 transition-all ${
                         locked
                           ? 'cursor-pointer border-gray-200 bg-gray-50 opacity-60 hover:opacity-80'
-                          : `cursor-pointer ${config.theme === theme.id ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`
+                          : `cursor-pointer ${config.theme === theme.id ? 'border-primary-600 bg-primary-50 ring-1 ring-primary-600' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'}`
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -268,7 +268,7 @@ export default function WebsiteBuilderClient({
                 <button
                   type="button"
                   onClick={() => setActiveTab('sections')}
-                  className="text-xs font-semibold text-blue-600 hover:underline"
+                  className="text-xs font-semibold text-primary-600 hover:underline"
                 >
                   Manage Gallery Images →
                 </button>
@@ -276,7 +276,7 @@ export default function WebsiteBuilderClient({
                 <button
                   type="button"
                   onClick={() => setActiveTab('appearance')}
-                  className="text-xs font-semibold text-blue-600 hover:underline"
+                  className="text-xs font-semibold text-primary-600 hover:underline"
                 >
                   Manage Brand Colors →
                 </button>
@@ -303,7 +303,7 @@ export default function WebsiteBuilderClient({
                           type="text"
                           value={config.appearance?.colors?.[key] || '#000000'}
                           onChange={(e) => handleColorChange(key, e.target.value)}
-                          className="flex-1 text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                          className="flex-1 text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                         />
                       </div>
                     </div>
@@ -321,7 +321,7 @@ export default function WebsiteBuilderClient({
                       value={config.appearance?.typography?.headingFont || ''}
                       onChange={(e) => setConfig({ ...config, appearance: { ...config.appearance, typography: { ...config.appearance?.typography, headingFont: e.target.value } } })}
                       placeholder="Leave blank to use the theme default"
-                      className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -331,7 +331,7 @@ export default function WebsiteBuilderClient({
                       value={config.appearance?.typography?.bodyFont || ''}
                       onChange={(e) => setConfig({ ...config, appearance: { ...config.appearance, typography: { ...config.appearance?.typography, bodyFont: e.target.value } } })}
                       placeholder="Leave blank to use the theme default"
-                      className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                     />
                     <p className="text-[10px] text-gray-500 mt-1">Any valid CSS font-family value, e.g. &quot;Georgia, serif&quot; or a Google Font name already loaded by your theme.</p>
                   </div>
@@ -351,7 +351,7 @@ export default function WebsiteBuilderClient({
                     key={t.type}
                     type="button"
                     onClick={() => handleAddSection(t.type)}
-                    className="text-xs font-semibold text-blue-600 border border-dashed border-blue-300 rounded-lg px-2.5 py-1.5 hover:bg-blue-50"
+                    className="text-xs font-semibold text-primary-600 border border-dashed border-primary-300 rounded-lg px-2.5 py-1.5 hover:bg-primary-50"
                   >
                     + {t.label}
                   </button>
@@ -373,7 +373,7 @@ export default function WebsiteBuilderClient({
                         </div>
                         <button
                           onClick={(e) => { e.stopPropagation(); handleSectionVisibility(section.id, !section.isVisible); }}
-                          className={`p-1.5 rounded-md transition-colors ${section.isVisible ? 'text-blue-600 hover:bg-blue-100' : 'text-gray-400 hover:bg-gray-200'}`}
+                          className={`p-1.5 rounded-md transition-colors ${section.isVisible ? 'text-primary-600 hover:bg-primary-100' : 'text-gray-400 hover:bg-gray-200'}`}
                         >
                           {section.isVisible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                         </button>
@@ -407,7 +407,7 @@ export default function WebsiteBuilderClient({
                   value={aboutInfo.tagline || ''}
                   onChange={(e) => setAboutInfo({ ...aboutInfo, tagline: e.target.value })}
                   placeholder="A short line under your business name"
-                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                 />
               </div>
 
@@ -418,7 +418,7 @@ export default function WebsiteBuilderClient({
                   onChange={(e) => setAboutInfo({ ...aboutInfo, aboutText: e.target.value })}
                   rows={6}
                   placeholder="Tell customers about your business..."
-                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 resize-none"
+                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500 resize-none"
                 />
               </div>
             </div>
@@ -454,7 +454,7 @@ export default function WebsiteBuilderClient({
                           disabled={!!dayHours.closed}
                           value={dayHours.open || ''}
                           onChange={(e) => setDayHours({ open: e.target.value })}
-                          className="flex-1 text-xs border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-400"
+                          className="flex-1 text-xs border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-100 disabled:text-gray-400"
                         />
                         <span className="text-gray-400 text-xs">–</span>
                         <input
@@ -462,7 +462,7 @@ export default function WebsiteBuilderClient({
                           disabled={!!dayHours.closed}
                           value={dayHours.close || ''}
                           onChange={(e) => setDayHours({ close: e.target.value })}
-                          className="flex-1 text-xs border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-gray-400"
+                          className="flex-1 text-xs border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500 disabled:bg-gray-100 disabled:text-gray-400"
                         />
                       </div>
                     );
@@ -477,7 +477,7 @@ export default function WebsiteBuilderClient({
                   onChange={(e) => setAboutInfo({ ...aboutInfo, businessHours: e.target.value })}
                   rows={3}
                   placeholder={'Mon - Fri: 9:00 AM - 9:00 PM\nSat - Sun: 10:00 AM - 6:00 PM'}
-                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 resize-none"
+                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500 resize-none"
                 />
               </div>
 
@@ -492,7 +492,7 @@ export default function WebsiteBuilderClient({
                       value={config.businessInfo?.whatsapp || ''}
                       onChange={(e) => setConfig({ ...config, businessInfo: { ...config.businessInfo, whatsapp: e.target.value } })}
                       placeholder="+91XXXXXXXXXX"
-                      className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                     />
                   </div>
                   <div>
@@ -502,7 +502,7 @@ export default function WebsiteBuilderClient({
                       value={config.businessInfo?.mapsLink || ''}
                       onChange={(e) => setConfig({ ...config, businessInfo: { ...config.businessInfo, mapsLink: e.target.value } })}
                       placeholder="https://maps.google.com/..."
-                      className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                     />
                   </div>
                 </div>
@@ -525,7 +525,7 @@ export default function WebsiteBuilderClient({
                           }
                         })}
                         placeholder={`https://${key}.com/...`}
-                        className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                       />
                     </div>
                   ))}
@@ -547,7 +547,7 @@ export default function WebsiteBuilderClient({
                   onChange={(e) => setConfig({ ...config, seo: { ...config.seo, metaTitle: e.target.value } })}
                   placeholder="Defaults to your business name"
                   maxLength={70}
-                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                 />
               </div>
 
@@ -559,7 +559,7 @@ export default function WebsiteBuilderClient({
                   rows={3}
                   maxLength={160}
                   placeholder="A short summary shown under your listing in search results"
-                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 resize-none"
+                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500 resize-none"
                 />
               </div>
 
@@ -570,7 +570,7 @@ export default function WebsiteBuilderClient({
                   value={config.seo?.keywords || ''}
                   onChange={(e) => setConfig({ ...config, seo: { ...config.seo, keywords: e.target.value } })}
                   placeholder="comma, separated, keywords"
-                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                 />
               </div>
 
@@ -581,7 +581,7 @@ export default function WebsiteBuilderClient({
                   value={config.seo?.canonicalUrl || ''}
                   onChange={(e) => setConfig({ ...config, seo: { ...config.seo, canonicalUrl: e.target.value } })}
                   placeholder={`https://yourdomain.com`}
-                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                  className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500"
                 />
                 <p className="text-[10px] text-gray-500 mt-1">Only set this if your site is also reachable at a custom domain — it tells search engines which URL is the real one.</p>
               </div>
@@ -601,10 +601,10 @@ export default function WebsiteBuilderClient({
 
               <div className="mt-6 p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
                 <h4 className="text-sm font-medium text-gray-900 mb-1">Sitemap & Robots</h4>
-                <a href={`/site/${siteId}/sitemap.xml`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800">
+                <a href={`/site/${siteId}/sitemap.xml`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:text-primary-800">
                   <ExternalLink className="w-4 h-4" /> View sitemap.xml
                 </a>
-                <a href={`/site/${siteId}/robots.txt`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800">
+                <a href={`/site/${siteId}/robots.txt`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:text-primary-800">
                   <ExternalLink className="w-4 h-4" /> View robots.txt
                 </a>
               </div>
@@ -621,8 +621,8 @@ export default function WebsiteBuilderClient({
               <div className="space-y-3">
                 {([
                   { key: 'shop' as const, icon: ShoppingBag, iconBg: 'bg-green-100', iconColor: 'text-green-600', title: 'Shop Page', path: '/site/{tenantId}/shop' },
-                  { key: 'about' as const, icon: Info, iconBg: 'bg-blue-100', iconColor: 'text-blue-600', title: 'About Page', path: '/site/{tenantId}/about' },
-                  { key: 'contact' as const, icon: PhoneCall, iconBg: 'bg-purple-100', iconColor: 'text-purple-600', title: 'Contact Page', path: '/site/{tenantId}/contact' },
+                  { key: 'about' as const, icon: Info, iconBg: 'bg-primary-100', iconColor: 'text-primary-600', title: 'About Page', path: '/site/{tenantId}/about' },
+                  { key: 'contact' as const, icon: PhoneCall, iconBg: 'bg-primary-100', iconColor: 'text-primary-600', title: 'Contact Page', path: '/site/{tenantId}/contact' },
                 ]).map(({ key, icon: Icon, iconBg, iconColor, title, path }) => {
                   const enabled = config.pages?.[key] !== false;
                   return (
@@ -652,10 +652,10 @@ export default function WebsiteBuilderClient({
                 <div className="mt-6 p-4 bg-gray-50 rounded-xl border border-gray-200">
                   <h4 className="text-sm font-medium text-gray-900 mb-2">Quick Links</h4>
                   <div className="space-y-2">
-                    <a href={`/site/${siteId}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800">
+                    <a href={`/site/${siteId}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:text-primary-800">
                       <ExternalLink className="w-4 h-4" /> View Live Website
                     </a>
-                    <a href={`/site/${siteId}/shop`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800">
+                    <a href={`/site/${siteId}/shop`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-primary-600 hover:text-primary-800">
                       <ExternalLink className="w-4 h-4" /> View Menu / Shop
                     </a>
                   </div>
@@ -708,7 +708,7 @@ export default function WebsiteBuilderClient({
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors disabled:opacity-50"
           >
             {isSaving ? (
               <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

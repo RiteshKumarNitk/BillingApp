@@ -119,3 +119,36 @@ export function monthRangeInTz(monthKey: string | null | undefined, timeZone: st
     label: new Date(Date.UTC(year, month - 1, 15)).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }),
   };
 }
+
+// "YYYY-MM-DD" for the tenant's calendar day containing `date` (plus dayOffset days).
+export function dayKeyInTz(date: Date, timeZone: string, dayOffset = 0): string {
+  const w = wallClockInTz(date, timeZone);
+  const d = new Date(Date.UTC(w.year, w.month - 1, w.day + dayOffset));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+function parseDayKey(key: string | null | undefined): [number, number, number] | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || "");
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return [y, mo, d];
+}
+
+// A "from"/"to" pair of YYYY-MM-DD filter values (both inclusive, as the date inputs show them)
+// as a Prisma createdAt range in the tenant's timezone. Malformed values are ignored rather than
+// turned into an Invalid Date that Prisma would reject.
+export function dayRangeInTz(fromKey: string | null | undefined, toKey: string | null | undefined, timeZone: string): { gte?: Date; lt?: Date } {
+  const range: { gte?: Date; lt?: Date } = {};
+  const from = parseDayKey(fromKey);
+  const to = parseDayKey(toKey);
+  if (from) range.gte = zonedMidnightToUtc(from[0], from[1], from[2], timeZone);
+  if (to) range.lt = zonedMidnightToUtc(to[0], to[1], to[2] + 1, timeZone);
+  return range;
+}
+
+/** Formats instants as the tenant's wall clock, e.g. "24 Dec, 7:48 pm" (en-IN). */
+export function tzFormatter(timeZone: string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) {
+  const f = new Intl.DateTimeFormat("en-IN", { timeZone, ...options });
+  return (value: Date | string) => f.format(new Date(value));
+}
