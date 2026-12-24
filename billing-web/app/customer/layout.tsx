@@ -8,7 +8,7 @@ export default function CustomerLayout({ children }: { children: React.ReactNode
   const isAuthPage = pathname.startsWith("/customer/auth");
 
   return (
-    <div className="min-h-screen bg-[#FFFDF5]">
+    <div className="min-h-screen bg-[#faf8f5]">
       {!isAuthPage && <CustomerTopBar />}
       <main className={isAuthPage ? "" : "pb-20"}>{children}</main>
       {!isAuthPage && <CustomerBottomNav />}

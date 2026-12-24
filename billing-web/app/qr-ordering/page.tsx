@@ -37,8 +37,8 @@ export default function QrOrderingPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {journey.map((step, i) => (
             <div key={step.title} className="relative rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-              <span className="text-xs font-bold text-indigo-500">STEP {i + 1}</span>
-              <div className="mt-3 mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 shadow-sm">
+              <span className="text-xs font-bold text-primary-500">STEP {i + 1}</span>
+              <div className="mt-3 mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-500 shadow-sm">
                 <step.icon className="h-5 w-5 text-white" />
               </div>
               <h3 className="text-base font-bold text-gray-900">{step.title}</h3>

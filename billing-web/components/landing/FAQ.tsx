@@ -1,139 +1,76 @@
-"use client";
+import { ChevronDown } from "lucide-react";
+import Section from "@/components/marketing/Section";
+import { LEGAL_DETAILS } from "@/lib/legal/site";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, HelpCircle } from "lucide-react";
-
+// Answers describe what the product does today. Two earlier answers promised more than the code
+// does ("regular backups", a "Served" kitchen column) and were corrected in the redesign.
 const faqs = [
   {
-    question: "Is there a free trial available?",
+    question: "Is there a free trial?",
     answer:
-      "Yes — every plan includes a full 90-day free trial with no credit card required. Explore your website, QR ordering, kitchen queue, and POS before you pay anything.",
+      "Yes. Every new cafe gets a 90-day free trial once our team activates the account, with no credit card required. You can use billing, orders, the kitchen queue and your website before paying anything.",
   },
   {
-    question: "How does QR table ordering actually work?",
+    question: "How does QR table ordering work?",
     answer:
-      "Each table gets its own QR code linked to your live menu. A customer scans it, browses, and places their order from their phone — it lands straight on your Kitchen Queue, no app install or staff trip to the table required.",
+      "Each table gets its own QR code linked to your live menu. A customer scans it, browses and orders from their phone's browser, no app needed. The order appears on your Orders screen to accept, then goes to the kitchen queue.",
   },
   {
-    question: "Can I set up combos, sizes, and add-ons on my menu?",
+    question: "Can I set up combos, sizes and add-ons?",
     answer:
-      "Yes. A menu item can be a simple fixed-price item, sized (Small/Medium/Large), or a combo built from other items — and you can add extras like \"Extra Shot\" or \"Extra Cheese\" with their own price on top.",
+      "Yes. An item can have a fixed price, sizes (like Small, Medium and Large), or be a combo built from other items, and you can add extras like \"Extra shot\" with their own price.",
   },
   {
-    question: "Do dine-in, takeaway, and online orders all show up in one place?",
+    question: "Do counter, online and table orders all show up in one place?",
     answer:
-      "Yes — the Kitchen Queue unifies every order, whether it came from your POS or a customer's phone, into one live screen with Preparing/Ready/Served status.",
+      "Yes. The kitchen queue shows POS tickets and accepted online orders together, in New, Preparing and Ready columns, and plays a chime when a new ticket arrives.",
   },
   {
-    question: "Does CafeOS support GST invoicing?",
+    question: "Does CafeOS handle GST?",
     answer:
-      "Yes. GST is calculated automatically per menu item — inclusive or exclusive — and every bill and receipt is GST-compliant out of the box.",
+      "Yes. You set the GST rate on each item, inclusive or exclusive, and bills and invoices show the tax breakdown with your GSTIN. Reports include GST totals for the week, month and year.",
   },
   {
-    question: "Is my data secure?",
+    question: "Who can see my sales and profit?",
     answer:
-      "Yes. All data is encrypted in transit, access is role-based so staff only see what they need to, and your data is backed up regularly.",
+      "You decide. Access is role-based: a cashier can be allowed to bill and nothing else, while profit, reports and team settings stay with the people you choose. All traffic to CafeOS is encrypted (HTTPS).",
   },
   {
-    question: "Can I cancel my subscription anytime?",
+    question: "Do I need special hardware?",
     answer:
-      "Yes. There are no long-term contracts — cancel anytime from your account settings, and you'll keep access until the end of your current billing period.",
+      "No. CafeOS runs in a web browser on a laptop, tablet or phone. You can print bills on any printer your device can print to.",
   },
   {
-    question: "What kind of support do you provide?",
+    question: "Can I cancel anytime?",
     answer:
-      "Email support on every plan, with priority support on Professional and dedicated priority support on Enterprise.",
+      "Yes. There are no long-term contracts. If you cancel a paid plan, you keep access until the end of the period you've paid for.",
+  },
+  {
+    question: "How do I get help?",
+    answer: `Email ${LEGAL_DETAILS.supportEmail ?? "our support team"}${LEGAL_DETAILS.supportPhone ? ` or call ${LEGAL_DETAILS.supportPhone}` : ""}. Our team is based in Jaipur.`,
   },
 ];
 
-function FAQItem({ faq, index }: { faq: (typeof faqs)[0]; index: number }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: 0.05 * index }}
-      className="border-b border-gray-100 last:border-0"
-    >
-      <button
-        onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between py-5 text-left transition-colors hover:text-indigo-600"
-        aria-expanded={open}
-      >
-        <span className="pr-4 text-sm font-semibold text-gray-900 sm:text-base">{faq.question}</span>
-        <ChevronDown
-          className={`h-5 w-5 flex-shrink-0 text-gray-400 transition-transform duration-200 ${
-            open ? "rotate-180" : ""
-          }`}
-        />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-            role="region"
-          >
-            <p className="pb-5 text-sm leading-relaxed text-gray-500">{faq.answer}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
 export default function FAQ() {
   return (
-    <section id="faq" className="relative bg-gradient-to-b from-gray-50 to-white py-24">
-      <div className="mx-auto max-w-3xl px-6">
-        <div className="text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-4 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-1.5 text-sm font-medium text-indigo-700"
-          >
-            <HelpCircle className="h-4 w-4" />
-            FAQ
-          </motion.div>
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl"
-          >
-            Frequently asked questions
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.2 }}
-            className="mx-auto mt-5 max-w-xl text-lg text-gray-500"
-          >
-            Everything you need to know about CafeOS.
-          </motion.p>
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.3 }}
-          className="mt-12 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8"
-        >
-          {faqs.map((faq, i) => (
-            <FAQItem key={faq.question} faq={faq} index={i} />
-          ))}
-        </motion.div>
+    <Section
+      id="faq"
+      className="bg-white py-20 sm:py-24"
+      containerClassName="mx-auto max-w-3xl px-5 sm:px-6"
+      eyebrow="FAQ"
+      title="Questions cafe owners ask"
+    >
+      <div className="mt-12 divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-white">
+        {faqs.map((faq) => (
+          <details key={faq.question} className="group px-5 sm:px-6 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-base font-semibold text-gray-900">
+              {faq.question}
+              <ChevronDown className="h-5 w-5 shrink-0 text-gray-400 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <p className="-mt-1 pb-5 text-[15px] leading-relaxed text-gray-600">{faq.answer}</p>
+          </details>
+        ))}
       </div>
-    </section>
+    </Section>
   );
 }

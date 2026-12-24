@@ -66,7 +66,7 @@ export default function ExpensesClient({ monthKey, isCurrentMonth, expenses, byC
     }
   };
 
-  const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500';
+  const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500';
 
   return (
     <div className="space-y-6">
@@ -84,7 +84,7 @@ export default function ExpensesClient({ monthKey, isCurrentMonth, expenses, byC
           <input className={`${input} sm:col-span-2 lg:col-span-4`} placeholder="Notes (optional)" maxLength={500}
             value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           <button type="submit" disabled={saving}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50">
             <Plus className="h-4 w-4" /> {saving ? 'Saving…' : 'Add'}
           </button>
         </div>
@@ -104,7 +104,7 @@ export default function ExpensesClient({ monthKey, isCurrentMonth, expenses, byC
             ))}
           </ul>
           <div className="mt-5 flex flex-col gap-2 border-t border-gray-100 pt-4 text-sm">
-            <Link href={`/reports?pl=${monthKey}#profit-and-loss`} className="font-medium text-indigo-600 hover:text-indigo-800">View Profit &amp; Loss →</Link>
+            <Link href={`/reports?pl=${monthKey}#profit-and-loss`} className="font-medium text-primary-600 hover:text-primary-800">View Profit &amp; Loss →</Link>
             <a href={`/api/export/expenses?month=${monthKey}`} className="inline-flex items-center gap-1.5 font-medium text-gray-600 hover:text-gray-900">
               <Download className="h-4 w-4" /> Export CSV
             </a>

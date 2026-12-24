@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, ShoppingBag, Store, User, Bell, MapPin, LogOut } from "lucide-react";
+import { Home, ShoppingBag, Store, User, Bell, LogOut } from "lucide-react";
+import { LogoMark } from "@/components/ui/Logo";
 import { signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 
@@ -14,7 +15,7 @@ const navItems = [
   { href: "/customer/profile", label: "Profile", icon: User },
 ];
 
-// Bottom tab bar - Zepto style
+// Bottom tab bar (phone-app style navigation for the customer web portal).
 export function CustomerBottomNav() {
   const pathname = usePathname();
   const [unreadCount, setUnreadCount] = useState(0);
@@ -45,7 +46,7 @@ export function CustomerBottomNav() {
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center gap-0.5 px-2 py-1 min-w-[52px] transition-all ${
-                isActive ? "text-[#FFE11B]" : "text-gray-400"
+                isActive ? "text-primary-600" : "text-gray-500"
               }`}
             >
               <div className="relative">
@@ -59,11 +60,11 @@ export function CustomerBottomNav() {
                   </span>
                 )}
               </div>
-              <span className={`text-[10px] font-semibold ${isActive ? "text-[#2D2D2D] font-black" : ""}`}>
+              <span className={`text-[10px] font-semibold ${isActive ? "text-gray-900 font-black" : ""}`}>
                 {item.label}
               </span>
               {isActive && (
-                <div className="w-1 h-1 bg-[#FFE11B] rounded-full" />
+                <div className="w-1 h-1 bg-primary-600 rounded-full" />
               )}
             </Link>
           );
@@ -73,7 +74,7 @@ export function CustomerBottomNav() {
   );
 }
 
-// Top header bar - Zepto style with location
+// Top bar: the CafeOS mark, a greeting and sign out. (It used to show a fake "Your Location" line.)
 export function CustomerTopBar() {
   const [name, setName] = useState("Customer");
 
@@ -90,32 +91,24 @@ export function CustomerTopBar() {
   }, []);
 
   return (
-    <header className="bg-[#FFE11B] sticky top-0 z-40 shadow-sm">
-      <div className="max-w-lg mx-auto px-4 py-3">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-[#2D2D2D] rounded-xl flex items-center justify-center">
-              <span className="text-[#FFE11B] text-xs font-black">BA</span>
-            </div>
-            <div>
-              <h1 className="text-sm font-black text-[#2D2D2D] leading-tight">BillingApp</h1>
-              <div className="flex items-center gap-1">
-                <MapPin className="w-3 h-3 text-[#2D2D2D]/60" />
-                <span className="text-[10px] font-semibold text-[#2D2D2D]/60">Your Location</span>
-              </div>
-            </div>
+    <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/90 backdrop-blur-lg">
+      <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <LogoMark size={32} />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold leading-tight text-gray-900">Cafe<span className="text-primary-600">OS</span></p>
+            <p className="truncate text-xs text-gray-500">Hi, {name.split(" ")[0]}</p>
           </div>
-          <button
-            onClick={() => {
-              localStorage.removeItem("customer_session");
-              signOut({ callbackUrl: "/customer/auth/login" });
-            }}
-            className="p-2 text-[#2D2D2D]/40 hover:text-[#2D2D2D] hover:bg-white/30 rounded-xl transition-colors"
-            title="Sign Out"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
         </div>
+        <button
+          onClick={() => {
+            localStorage.removeItem("customer_session");
+            signOut({ callbackUrl: "/customer/auth/login" });
+          }}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
+        >
+          <LogOut className="h-4 w-4" aria-hidden /> Sign out
+        </button>
       </div>
     </header>
   );

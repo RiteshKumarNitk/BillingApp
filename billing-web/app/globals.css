@@ -1,18 +1,94 @@
 @import "tailwindcss";
 
-/* One type family for the whole admin app (U5). Tenant websites override it inside .site-shell. */
+/* ── CafeOS design tokens ─────────────────────────────────────────────────────────────────────
+   One warm palette for the whole product (see docs/UI_DESIGN_SYSTEM.md).
+   - primary: CafeOS coral. 500 is the brand coral of the app icon (#FF6B4A) — logo marks and
+     highlights only. 600 is the action colour: white text on it is 4.6:1 (WCAG AA). 700+ for text.
+   - gray: Tailwind's gray is replaced by warm "cream to espresso" neutrals, so every gray-*
+     utility in the app is warm. Contrast matches the stock greys (gray-500 on white 5.0:1).
+   - Status colours keep Tailwind's emerald / amber / red / sky, used through <Badge tone>.
+   Tenant websites (.site-shell) bring their own theme and are not affected by these. */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, "Times New Roman", serif;
+
+  --color-primary-50: #fff5f2;
+  --color-primary-100: #ffe6df;
+  --color-primary-200: #ffcabd;
+  --color-primary-300: #ffa690;
+  --color-primary-400: #ff8466;
+  --color-primary-500: #ff6b4a;
+  --color-primary-600: #cf4520;
+  --color-primary-700: #b03a1a;
+  --color-primary-800: #8e3018;
+  --color-primary-900: #73291a;
+  --color-primary-950: #3f120a;
+
+  --color-gray-50: #faf8f5;
+  --color-gray-100: #f4f0ea;
+  --color-gray-200: #e9e2d9;
+  --color-gray-300: #d7cdc1;
+  --color-gray-400: #a89c8f;
+  --color-gray-500: #7a6e63;
+  --color-gray-600: #5d534a;
+  --color-gray-700: #463d36;
+  --color-gray-800: #2f2824;
+  --color-gray-900: #211b18;
+  --color-gray-950: #140f0d;
+
+  /* Hospitality accents, for marketing and illustrations (not for status). */
+  --color-espresso: #2a1d18;
+  --color-cream: #f6f1e8;
+  --color-caramel: #c58b55;
+  --color-sage: #64816c;
+
+  --shadow-card: 0 1px 2px rgb(33 27 24 / 0.04), 0 1px 3px rgb(33 27 24 / 0.05);
+  --shadow-raised: 0 2px 4px rgb(33 27 24 / 0.04), 0 8px 24px -6px rgb(33 27 24 / 0.10);
+  --shadow-pop: 0 12px 32px -8px rgb(33 27 24 / 0.18), 0 4px 8px rgb(33 27 24 / 0.06);
+
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  @keyframes shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #111827;
+  --background: #faf8f5;
+  --foreground: #211b18;
+  color-scheme: light;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+::selection {
+  background: #ffcabd;
+  color: #3f120a;
+}
+
+/* One visible focus ring for keyboard users everywhere (mouse clicks don't show it). */
+:where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #cf4520;
+  outline-offset: 2px;
+}
+
+/* Skeleton loader surface (components/ui/Skeleton.tsx). */
+.skeleton {
+  background: linear-gradient(90deg, #f4f0ea 0px, #ebe5dc 120px, #f4f0ea 240px);
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Cafe POS cart panel: mobile drawer (fixed) becomes an in-flow sidebar at desktop widths.
@@ -27,7 +103,7 @@ body {
 input,
 textarea,
 select {
-  color: #111827;
+  color: #211b18;
 }
 
 /* Tenant website typography overrides (Website Builder → Style tab). Scoped to .site-shell so it
@@ -46,7 +122,7 @@ select {
 
 input::placeholder,
 textarea::placeholder {
-  color: #6b7280;
+  color: #a89c8f;
 }
 
 @keyframes slide-up {
@@ -145,9 +221,9 @@ textarea::placeholder {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d1d5db;
+  background: #d7cdc1;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: #a89c8f;
 }

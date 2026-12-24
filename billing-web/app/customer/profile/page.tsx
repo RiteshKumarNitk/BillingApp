@@ -1,7 +1,9 @@
+import { requireCustomerPage } from "@/lib/customer/requireCustomerPage";
 import CustomerProfileClient from "./CustomerProfileClient";
 
-export const metadata = { title: "My Profile — BillingApp" };
+export const metadata = { title: "My Profile — CafeOS" };
 
-export default function CustomerProfilePage() {
+export default async function CustomerProfilePage() {
+  await requireCustomerPage();
   return <CustomerProfileClient />;
 }

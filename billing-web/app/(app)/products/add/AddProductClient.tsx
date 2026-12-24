@@ -230,7 +230,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
 
         {/* Section 1: Basic Information */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100 text-indigo-600">
+          <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100 text-primary-600">
             <Package className="w-4 h-4" />
             <h2 className="text-sm font-semibold text-gray-800">Basic Information</h2>
           </div>
@@ -244,7 +244,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                   name="productType"
                   value={formData.productType}
                   onChange={handleChange}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 bg-indigo-50/30 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all font-medium"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 bg-primary-50/30 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all font-medium"
                 >
                   {productTypeOptions.map(opt => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -263,7 +263,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                   value={formData.name}
                   onChange={handleChange}
                   placeholder={businessType === 'CAFE' ? 'e.g. Cappuccino, Veg Sandwich' : 'e.g. Potato, Dove Soap, iPhone 15'}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
                 />
               </div>
             </div>
@@ -274,7 +274,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                 <button
                   type="button"
                   onClick={() => setShowAddUnit(v => !v)}
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                  className="text-xs font-medium text-primary-600 hover:text-primary-700"
                 >
                   {showAddUnit ? 'Cancel' : '+ New unit'}
                 </button>
@@ -288,13 +288,13 @@ export default function AddProductClient({ businessType }: { businessType: strin
                     onChange={(e) => setNewUnitName(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddUnit(); } }}
                     placeholder="e.g. BAG, ROLL, BOTTLE"
-                    className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all uppercase"
+                    className="flex-1 rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all uppercase"
                   />
                   <button
                     type="button"
                     onClick={handleAddUnit}
                     disabled={addUnitLoading || !newUnitName.trim()}
-                    className="rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50 transition-colors"
+                    className="rounded-xl bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-500 disabled:opacity-50 transition-colors"
                   >
                     {addUnitLoading ? 'Adding...' : 'Add'}
                   </button>
@@ -304,7 +304,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                   name="unit"
                   value={formData.unit}
                   onChange={handleChange}
-                  className="w-full max-w-xs rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                  className="w-full max-w-xs rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
                 >
                   {formData.unit && !units.some(u => u.name === formData.unit) && (
                     <option value={formData.unit}>{formData.unit}</option>
@@ -324,7 +324,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
         {/* Section 2: Pricing */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100">
-            <IndianRupee className="w-4 h-4 text-indigo-600" />
+            <IndianRupee className="w-4 h-4 text-primary-600" />
             <h2 className="text-sm font-semibold text-gray-800">Pricing</h2>
           </div>
           <div className="p-6">
@@ -346,7 +346,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                     <button
                       type="button"
                       onClick={() => setFormData(prev => ({ ...prev, salePrice: suggestedComboPrice.toFixed(2) }))}
-                      className="font-medium text-indigo-600 hover:text-indigo-700"
+                      className="font-medium text-primary-600 hover:text-primary-700"
                     >
                       Use this
                     </button>
@@ -363,7 +363,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                 </div>
                 <div className="flex items-center pt-6">
                   <label className="flex items-center gap-3 cursor-pointer">
-                    <input type="checkbox" name="gstInclusive" checked={formData.gstInclusive} onChange={handleChange} className="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+                    <input type="checkbox" name="gstInclusive" checked={formData.gstInclusive} onChange={handleChange} className="w-5 h-5 rounded text-primary-600 focus:ring-primary-500" />
                     <span className="text-sm font-medium text-gray-900">Sale Price already includes GST</span>
                   </label>
                 </div>
@@ -412,7 +412,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
         {/* Section 3: Business Specific Information */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100">
-            <Tag className="w-4 h-4 text-indigo-600" />
+            <Tag className="w-4 h-4 text-primary-600" />
             <h2 className="text-sm font-semibold text-gray-800">Business Specific Information</h2>
           </div>
           <div className="p-6 space-y-5">
@@ -423,7 +423,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                   name="category"
                   value={formData.category}
                   onChange={handleChange}
-                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                  className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 bg-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
                 >
                   <option value="">Select {categoryLabel.toLowerCase()}…</option>
                   {presetCategories.map(cat => (
@@ -441,7 +441,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                     name="customCategory"
                     value={formData.customCategory}
                     onChange={handleChange}
-                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
                   />
                 </div>
               )}
@@ -455,7 +455,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                     value={formData.garmentType}
                     onChange={handleChange}
                     placeholder="e.g. Shirt, Trouser, Saree, Bedsheet"
-                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
                   />
                 </div>
               )}
@@ -470,7 +470,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                     onChange={handleChange}
                     min="0"
                     placeholder="e.g. 30"
-                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
                   />
                 </div>
               )}
@@ -485,7 +485,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                     onChange={handleChange}
                     min="0"
                     placeholder="e.g. 10"
-                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
                   />
                 </div>
               )}
@@ -497,7 +497,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                     name="foodType"
                     value={formData.foodType}
                     onChange={handleChange}
-                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 bg-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
                   >
                     <option value="">Not specified</option>
                     {FOOD_TYPE_OPTIONS.map(opt => (
@@ -515,7 +515,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                       name="allowDecimal"
                       checked={formData.allowDecimal}
                       onChange={handleChange}
-                      className="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500"
+                      className="w-5 h-5 rounded text-primary-600 focus:ring-primary-500"
                     />
                     <span className="text-sm font-medium text-gray-900">Allow Decimal Quantity (e.g. 1.25 KG)</span>
                   </label>
@@ -530,7 +530,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                     name="barcode"
                     value={formData.barcode}
                     onChange={handleChange}
-                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
+                    className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all"
                   />
                 </div>
               )}
@@ -539,13 +539,13 @@ export default function AddProductClient({ businessType }: { businessType: strin
                 <div className="flex items-center gap-6">
                   {showAvailabilityToggle(businessType) && (
                     <label className="flex items-center gap-3 cursor-pointer">
-                      <input type="checkbox" name="isAvailable" checked={formData.isAvailable} onChange={handleChange} className="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+                      <input type="checkbox" name="isAvailable" checked={formData.isAvailable} onChange={handleChange} className="w-5 h-5 rounded text-primary-600 focus:ring-primary-500" />
                       <span className="text-sm font-medium text-gray-900">Available</span>
                     </label>
                   )}
                   {showFeaturedToggle(businessType) && (
                     <label className="flex items-center gap-3 cursor-pointer">
-                      <input type="checkbox" name="isFeatured" checked={formData.isFeatured} onChange={handleChange} className="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500" />
+                      <input type="checkbox" name="isFeatured" checked={formData.isFeatured} onChange={handleChange} className="w-5 h-5 rounded text-primary-600 focus:ring-primary-500" />
                       <span className="text-sm font-medium text-gray-900">Featured</span>
                     </label>
                   )}
@@ -684,7 +684,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
         {/* Section 4: Website Information */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-100">
-            <Globe className="w-4 h-4 text-indigo-600" />
+            <Globe className="w-4 h-4 text-primary-600" />
             <h2 className="text-sm font-semibold text-gray-800">Website Information</h2>
           </div>
           <div className="p-6 space-y-5">
@@ -706,7 +706,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
                 onChange={handleChange}
                 rows={3}
                 placeholder="Shown to customers on your public menu/shop page"
-                className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all resize-none"
+                className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-gray-900 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none transition-all resize-none"
               />
             </div>
           </div>
@@ -812,7 +812,7 @@ export default function AddProductClient({ businessType }: { businessType: strin
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-8 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-8 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? 'Saving...' : `Add ${productNoun}`}
           </button>

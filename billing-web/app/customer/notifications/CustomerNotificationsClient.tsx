@@ -20,7 +20,7 @@ const typeConfig: Record<string, { icon: any; color: string; bg: string }> = {
   ORDER_APPROVED: { icon: CheckCircle, color: "text-emerald-600", bg: "bg-emerald-50" },
   ORDER_REJECTED: { icon: XCircle, color: "text-rose-600", bg: "bg-rose-50" },
   ORDER_PENDING: { icon: Clock, color: "text-amber-600", bg: "bg-amber-50" },
-  ORDER_STATUS: { icon: ShoppingBag, color: "text-indigo-600", bg: "bg-indigo-50" },
+  ORDER_STATUS: { icon: ShoppingBag, color: "text-primary-600", bg: "bg-primary-50" },
   GENERAL: { icon: Bell, color: "text-gray-600", bg: "bg-gray-50" },
 };
 
@@ -112,7 +112,7 @@ export default function CustomerNotificationsClient() {
           <button
             onClick={markAllAsRead}
             disabled={markingAll}
-            className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-500 px-3 py-2 rounded-xl hover:bg-indigo-50 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 text-xs font-semibold text-primary-600 hover:text-primary-500 px-3 py-2 rounded-xl hover:bg-primary-50 transition-colors disabled:opacity-50"
           >
             <CheckCheck className="w-4 h-4" />
             Mark all read
@@ -138,7 +138,7 @@ export default function CustomerNotificationsClient() {
         >
           Unread
           {unreadCount > 0 && (
-            <span className="ml-1.5 inline-flex items-center justify-center w-5 h-5 text-[10px] font-bold bg-indigo-600 text-white rounded-full">
+            <span className="ml-1.5 inline-flex items-center justify-center w-5 h-5 text-[10px] font-bold bg-primary-600 text-white rounded-full">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
@@ -148,7 +148,7 @@ export default function CustomerNotificationsClient() {
       {/* Notifications List */}
       {loading ? (
         <div className="flex items-center justify-center py-16">
-          <Loader2 className="w-6 h-6 text-indigo-500 animate-spin" />
+          <Loader2 className="w-6 h-6 text-primary-500 animate-spin" />
         </div>
       ) : notifications.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 shadow-sm">
@@ -173,7 +173,7 @@ export default function CustomerNotificationsClient() {
                 key={notif.id}
                 onClick={() => !notif.isRead && markAsRead(notif.id)}
                 className={`bg-white rounded-2xl border shadow-sm p-4 transition-all cursor-pointer hover:shadow-md ${
-                  notif.isRead ? "border-gray-100" : "border-indigo-200 bg-indigo-50/30"
+                  notif.isRead ? "border-gray-100" : "border-primary-200 bg-primary-50/30"
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -186,7 +186,7 @@ export default function CustomerNotificationsClient() {
                         {notif.title}
                       </h3>
                       {!notif.isRead && (
-                        <span className="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-primary-500 flex-shrink-0" />
                       )}
                     </div>
                     <p className={`text-xs leading-relaxed ${notif.isRead ? "text-gray-400" : "text-gray-600"}`}>
@@ -204,7 +204,7 @@ export default function CustomerNotificationsClient() {
                   {!notif.isRead && (
                     <button
                       onClick={(e) => { e.stopPropagation(); markAsRead(notif.id); }}
-                      className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors flex-shrink-0"
+                      className="p-1.5 text-gray-400 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors flex-shrink-0"
                       title="Mark as read"
                     >
                       <Check className="w-3.5 h-3.5" />

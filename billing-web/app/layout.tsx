@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
 import NextTopLoader from 'nextjs-toploader';
 import { SITE_URL } from "@/lib/marketing/seo";
 import "./globals.css";
@@ -9,6 +9,14 @@ import "./globals.css";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  display: "swap",
+});
+
+// Display face for marketing headlines and the sign-in pages only (font-display); the product UI
+// stays on Inter for legibility at small sizes.
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
   display: "swap",
 });
 
@@ -24,9 +32,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
       <body className="font-sans antialiased">
-        <NextTopLoader color="#4f46e5" showSpinner={true} />
+        <NextTopLoader color="#cf4520" showSpinner={true} />
         {children}
       </body>
     </html>

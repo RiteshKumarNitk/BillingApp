@@ -80,12 +80,17 @@ export async function getCustomerDetail(tenantId: string, customerId: string) {
   const customer = await prisma.customer.findFirst({ where: { id: customerId, tenantId } });
   if (!customer) return null;
 
-  const transactions = await prisma.transaction.findMany({
-    where: { customerId, tenantId, status: "COMPLETED" },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    select: { id: true, netAmount: true, createdAt: true, paymentMethod: true, items: { select: { name: true, quantity: true } } },
-  });
+  // The list shows the latest 50 bills; orderCount is the real total (the page used to show the
+  // length of the capped list, so a regular with 80 bills appeared to have 50).
+  const [transactions, orderCount] = await Promise.all([
+    prisma.transaction.findMany({
+      where: { customerId, tenantId, status: "COMPLETED" },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: { id: true, netAmount: true, createdAt: true, paymentMethod: true, items: { select: { name: true, quantity: true } } },
+    }),
+    prisma.transaction.count({ where: { customerId, tenantId, status: "COMPLETED" } }),
+  ]);
 
-  return { customer, transactions };
+  return { customer, transactions, orderCount };
 }

@@ -32,16 +32,16 @@ export default function ContactDetails({
       <dl className="space-y-3 text-sm">
         {rows.map(({ icon: Icon, label, value }) => (
           <div key={label} className="flex gap-3">
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" aria-hidden />
+            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary-600" aria-hidden />
             <div>
               <dt className="font-semibold text-gray-900">{label}</dt>
-              <dd className="text-gray-600 [&_a]:font-medium [&_a]:text-indigo-600">{value}</dd>
+              <dd className="text-gray-600 [&_a]:font-medium [&_a]:text-primary-600">{value}</dd>
             </div>
           </div>
         ))}
       </dl>
       <p className="mt-4 text-sm text-gray-600">
-        You can also write to us through the <a href="/contact" className="font-medium text-indigo-600">contact form</a>.
+        You can also write to us through the <a href="/contact" className="font-medium text-primary-600">contact form</a>.
       </p>
     </div>
   );

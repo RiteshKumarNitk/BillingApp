@@ -14,9 +14,7 @@ export default function FaqPage() {
   return (
     <main className="min-h-screen">
       <Navbar />
-      <div className="pt-40">
-        <FAQ />
-      </div>
+      <FAQ />
       <CTA />
       <Footer />
     </main>

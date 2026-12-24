@@ -1,102 +1,96 @@
 "use client";
 
+import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { User, LogOut, Menu } from "lucide-react";
-import { useState, useEffect } from "react";
-import { useSidebar } from "./SidebarContext";
+import { ChevronDown, ChevronRight, LogOut, Menu, Plus, Settings } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useSidebar } from "./SidebarContext";
+import { buildNav, locate, roleLabel } from "@/lib/ui/navigation";
 
-const pageTitles: Record<string, string> = {
-  '/dashboard': 'Dashboard',
-  '/billing': 'Billing',
-  '/transactions': 'Transactions',
-  '/products': 'Products',
-  '/products/units': 'Base Units',
-  '/inventory': 'Bulk Inventory',
-  '/orders': 'Order Requests',
-  '/barcodes': 'Barcode Labels',
-  '/users': 'Users',
-  '/roles': 'Roles',
-  '/tenants': 'Tenants',
-  '/settings': 'Settings',
-  '/settings/menu': 'Digital Menu QR',
-};
+type TopNavUser = { name?: string | null; email?: string | null; role?: string; permissions?: string[] } | null | undefined;
 
-export default function TopNav({ user }: { user: any }) {
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+function initials(name?: string | null) {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "U";
+}
+
+export default function TopNav({ user, tenant }: { user: TopNavUser; tenant?: { businessType?: string | null } | null }) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const { toggleMobile } = useSidebar();
   const pathname = usePathname();
+  const where = locate(buildNav(user, tenant), pathname);
+  const canBill = !!user?.permissions?.includes("CREATE_BILL") && user?.role !== "SUPERADMIN";
 
-  // Close dropdown on route change
+  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    setDropdownOpen(false);
-  }, [pathname]);
-
-  // Determine page title from pathname
-  const pageTitle = pageTitles[pathname] ||
-    (pathname.startsWith('/tenants/') ? 'Tenant Details' :
-     pathname.startsWith('/products/') ? 'Product Details' :
-     pathname.startsWith('/billing/') ? 'Invoice' : '');
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onClick = (e: MouseEvent) => menuRef.current && !menuRef.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("mousedown", onClick); };
+  }, [open]);
 
   return (
-    <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10">
-      <div className="flex items-center gap-3">
-        {/* Mobile hamburger */}
-        <button
-          onClick={toggleMobile}
-          className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
-          aria-label="Toggle sidebar"
-        >
-          <Menu className="w-5 h-5" />
+    <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-gray-200/80 bg-white/90 px-4 backdrop-blur sm:px-6">
+      <div className="flex min-w-0 items-center gap-2">
+        <button onClick={toggleMobile} className="-ml-1 rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 lg:hidden" aria-label="Open menu">
+          <Menu className="h-5 w-5" />
         </button>
-
-        {/* Page title */}
-        {pageTitle && (
-          <h1 className="text-lg font-semibold text-gray-900 hidden sm:block">{pageTitle}</h1>
+        {where.title && (
+          <nav aria-label="You are here" className="flex min-w-0 items-center gap-1.5 text-sm">
+            {where.section && <span className="hidden text-gray-400 sm:inline">{where.section}</span>}
+            {where.section && <ChevronRight className="hidden h-3.5 w-3.5 text-gray-300 sm:inline" aria-hidden />}
+            <span className={where.isChild ? "truncate text-gray-500" : "truncate font-semibold text-gray-900"}>{where.title}</span>
+          </nav>
         )}
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="relative">
+      <div className="flex items-center gap-2">
+        {canBill && !pathname.startsWith("/billing") && (
+          <Link href="/billing" className="hidden h-9 items-center gap-1.5 rounded-lg bg-primary-600 px-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 sm:inline-flex">
+            <Plus className="h-4 w-4" aria-hidden /> New bill
+          </Link>
+        )}
+        <div className="relative" ref={menuRef}>
           <button
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-2 hover:bg-gray-50 px-3 py-1.5 rounded-md transition-colors"
-            aria-expanded={dropdownOpen}
-            aria-haspopup="true"
-            aria-label="User menu"
+            onClick={() => setOpen((v) => !v)}
+            className="flex items-center gap-2 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-gray-100"
+            aria-expanded={open}
+            aria-haspopup="menu"
+            aria-label="Account menu"
           >
-            <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center border border-gray-200">
-              <User className="w-4 h-4 text-gray-600" />
-            </div>
-            <div className="text-sm text-left hidden sm:block">
-              <p className="font-medium text-gray-900">{user?.name}</p>
-              <p className="text-xs text-gray-500">{user?.role}</p>
-            </div>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-800">{initials(user?.name)}</span>
+            <span className="hidden text-left leading-tight md:block">
+              <span className="block max-w-[10rem] truncate text-sm font-medium text-gray-900">{user?.name}</span>
+              <span className="block text-xs text-gray-500">{roleLabel(user?.role)}</span>
+            </span>
+            <ChevronDown className="hidden h-4 w-4 text-gray-400 md:block" aria-hidden />
           </button>
 
-          {dropdownOpen && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setDropdownOpen(false)} />
-              <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-xl shadow-xl py-1 z-50 animate-slide-up" role="menu">
-                <div className="px-4 py-3 border-b border-gray-100">
-                  <p className="text-sm font-semibold text-gray-900 truncate">{user?.name}</p>
-                  <p className="text-xs text-gray-500 truncate mt-0.5">{user?.email}</p>
-                  <span className="inline-block mt-1.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">{user?.role}</span>
-                </div>
-                <button
-                  onClick={() => {
-                    localStorage.removeItem("user_session");
-                    localStorage.removeItem("tenant_info");
-                    signOut({ callbackUrl: '/auth/login' });
-                  }}
-                  className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
-                  role="menuitem"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Sign Out
-                </button>
+          {open && (
+            <div className="absolute right-0 z-50 mt-2 w-60 animate-slide-up overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-pop" role="menu">
+              <div className="border-b border-gray-100 px-4 py-3">
+                <p className="truncate text-sm font-semibold text-gray-900">{user?.name}</p>
+                <p className="mt-0.5 truncate text-xs text-gray-500">{user?.email}</p>
               </div>
-            </>
+              <Link href="/settings" role="menuitem" className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 transition-colors hover:bg-gray-50">
+                <Settings className="h-4 w-4 text-gray-400" /> Settings
+              </Link>
+              <button
+                onClick={() => {
+                  localStorage.removeItem("user_session");
+                  localStorage.removeItem("tenant_info");
+                  signOut({ callbackUrl: "/auth/login" });
+                }}
+                className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-red-600 transition-colors hover:bg-red-50"
+                role="menuitem"
+              >
+                <LogOut className="h-4 w-4" /> Sign out
+              </button>
+            </div>
           )}
         </div>
       </div>

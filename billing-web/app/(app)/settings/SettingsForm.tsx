@@ -113,7 +113,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
             value={formData.name}
             onChange={handleChange}
             required
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
           />
         </div>
 
@@ -126,7 +126,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
             value={formData.gstin}
             onChange={handleChange}
             placeholder="e.g. 22AAAAA0000A1Z5"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
           />
         </div>
 
@@ -137,7 +137,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
             name="businessType"
             value={formData.businessType}
             onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 bg-white"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900 bg-white"
           >
             <option value="">Not set / general</option>
             <option value="CAFE">Cafe</option>
@@ -155,7 +155,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
             name="contactPerson"
             value={formData.contactPerson}
             onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
           />
         </div>
 
@@ -167,7 +167,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
             name="email"
             value={formData.email}
             onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
           />
         </div>
 
@@ -179,7 +179,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
             name="phone"
             value={formData.phone}
             onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
           />
         </div>
 
@@ -191,7 +191,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
                   value={formData.address}
                   onChange={handleChange}
                   rows={3}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
                 ></textarea>
               </div>
 
@@ -205,39 +205,39 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="landmark" className="block text-xs font-medium text-gray-700 mb-1">Landmark (optional)</label>
-                    <input type="text" id="landmark" name="landmark" value={formData.landmark} onChange={handleChange} placeholder="Near Central Park" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900" />
+                    <input type="text" id="landmark" name="landmark" value={formData.landmark} onChange={handleChange} placeholder="Near Central Park" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900" />
                   </div>
                   <div>
                     <label htmlFor="city" className="block text-xs font-medium text-gray-700 mb-1">City</label>
-                    <input type="text" id="city" name="city" value={formData.city} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900" />
+                    <input type="text" id="city" name="city" value={formData.city} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900" />
                   </div>
                   <div>
                     <label htmlFor="state" className="block text-xs font-medium text-gray-700 mb-1">State</label>
-                    <input type="text" id="state" name="state" value={formData.state} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900" />
+                    <input type="text" id="state" name="state" value={formData.state} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900" />
                   </div>
                   <div>
                     <label htmlFor="postalCode" className="block text-xs font-medium text-gray-700 mb-1">Postal Code</label>
-                    <input type="text" id="postalCode" name="postalCode" value={formData.postalCode} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900" />
+                    <input type="text" id="postalCode" name="postalCode" value={formData.postalCode} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900" />
                   </div>
                   <div className="md:col-span-2">
                     <label htmlFor="country" className="block text-xs font-medium text-gray-700 mb-1">Country</label>
-                    <input type="text" id="country" name="country" value={formData.country} onChange={handleChange} placeholder="India" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900" />
+                    <input type="text" id="country" name="country" value={formData.country} onChange={handleChange} placeholder="India" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900" />
                   </div>
 
                   <div>
                     <label htmlFor="latitude" className="block text-xs font-medium text-gray-700 mb-1">Latitude</label>
-                    <input type="number" step="any" id="latitude" name="latitude" value={formData.latitude} onChange={handleChange} placeholder="26.912434" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900" />
+                    <input type="number" step="any" id="latitude" name="latitude" value={formData.latitude} onChange={handleChange} placeholder="26.912434" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900" />
                   </div>
                   <div>
                     <label htmlFor="longitude" className="block text-xs font-medium text-gray-700 mb-1">Longitude</label>
-                    <input type="number" step="any" id="longitude" name="longitude" value={formData.longitude} onChange={handleChange} placeholder="75.787270" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900" />
+                    <input type="number" step="any" id="longitude" name="longitude" value={formData.longitude} onChange={handleChange} placeholder="75.787270" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900" />
                   </div>
                   <div className="md:col-span-2">
                     <button
                       type="button"
                       onClick={handleUseCurrentLocation}
                       disabled={locating}
-                      className="inline-flex items-center gap-2 text-sm font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-2 text-sm font-medium text-primary-600 hover:text-primary-700 disabled:opacity-50"
                     >
                       <LocateFixed className="w-4 h-4" />
                       {locating ? 'Getting your location...' : 'Use My Current Location'}
@@ -258,7 +258,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
                     value={formData.website}
                     onChange={handleChange}
                     placeholder="https://example.com"
-                    className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900"
+                    className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
                   />
                 </div>
               </div>
@@ -272,7 +272,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
                     name="currency"
                     value={formData.currency}
                     onChange={handleChange}
-                    className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 bg-white"
+                    className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900 bg-white"
                   >
                     <option value="INR">INR (₹)</option>
                     <option value="USD">USD ($)</option>
@@ -291,7 +291,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
                     name="timezone"
                     value={formData.timezone}
                     onChange={handleChange}
-                    className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-gray-900 bg-white"
+                    className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900 bg-white"
                   >
                     <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
                     <option value="America/New_York">America/New_York (EST)</option>
@@ -307,7 +307,7 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
           type="submit"
           disabled={loading || !canEdit}
           title={canEdit ? undefined : "Requires the Manage Users permission"}
-          className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+          className="bg-primary-600 text-white px-6 py-2 rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
         >
           {loading ? "Saving..." : "Save Changes"}
         </button>

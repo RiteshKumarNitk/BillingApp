@@ -2,9 +2,11 @@ import { notFound, redirect } from 'next/navigation';
 import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth/nextauth';
-import { History } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowLeft, History } from 'lucide-react';
+import { StatusBadge } from '@/components/ui/Badge';
 import PrintInvoiceButton from './PrintInvoiceButton';
-import { getTenantTimeZone, isSameDayInTz } from '@/lib/tenantTime';
+import { getTenantTimeZone, isSameDayInTz, tzFormatter } from '@/lib/tenantTime';
 
 export default async function BillPreviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: transactionId } = await params;
@@ -55,24 +57,16 @@ export default async function BillPreviewPage({ params }: { params: Promise<{ id
   const userPermissions = session.user.permissions || [];
   const isSuperAdmin = session.user.role === 'SUPERADMIN';
   const hasEditPermission = isSuperAdmin || userPermissions.includes('EDIT_TRANSACTION');
-  const isSameDay = isSameDayInTz(new Date(transaction.createdAt), new Date(), await getTenantTimeZone(session.user.tenantId));
+  const timeZone = await getTenantTimeZone(session.user.tenantId);
+  const isSameDay = isSameDayInTz(new Date(transaction.createdAt), new Date(), timeZone);
   const hasReopenPermission = isSuperAdmin || userPermissions.includes('REOPEN_OLD_TRANSACTION');
   const canEditInvoice = transaction.status === 'COMPLETED' && hasEditPermission && (isSameDay || hasReopenPermission);
 
-  const formatDate = (date: Date) => {
-    return new Date(date).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  };
-
-  const formatTime = (date: Date) => {
-    return new Date(date).toLocaleTimeString(undefined, {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+  // In the cafe's timezone: the server may run in UTC, and a receipt must show local time.
+  const formatDate = tzFormatter(timeZone, { year: 'numeric', month: 'short', day: 'numeric' });
+  const formatTime = tzFormatter(timeZone, { hour: '2-digit', minute: '2-digit' });
+  const formatDateTime = tzFormatter(timeZone, { dateStyle: 'medium', timeStyle: 'short' });
+  const billNo = transaction.id.substring(0, 8).toUpperCase();
 
   // netAmount is the stored, authoritative total (computed server-side by
   // lib/services/transactions.ts, which applies the full item -> coupon ->
@@ -88,7 +82,7 @@ export default async function BillPreviewPage({ params }: { params: Promise<{ id
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 print:p-0 print:min-h-0">
+    <div className="print:p-0">
       <style dangerouslySetInnerHTML={{__html: `
         @media print {
           @page { margin: 0; size: 80mm auto; }
@@ -112,16 +106,27 @@ export default async function BillPreviewPage({ params }: { params: Promise<{ id
       `}} />
 
       <div className="max-w-md mx-auto space-y-4">
+        <div className="print:hidden">
+          <Link href="/transactions" className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-gray-800">
+            <ArrowLeft className="h-4 w-4" aria-hidden /> Transactions
+          </Link>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Bill #{billNo}</h1>
+            <StatusBadge status={transaction.status} />
+          </div>
+          <p className="mt-1 text-sm text-gray-500">{formatDateTime(transaction.createdAt)} · {transaction.user.name}</p>
+        </div>
+
         {/* Screen View */}
-        <div id="printable-receipt" className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-6">
+        <div id="printable-receipt" className="bg-white rounded-2xl shadow-card border border-gray-200/80 p-5 sm:p-6">
           {/* Header */}
           <div className="text-center border-b-2 border-dashed border-gray-300 pb-4 mb-4">
             {transaction.tenant.logoUrl && (
               <img src={transaction.tenant.logoUrl} alt="Logo" className="w-14 h-14 object-contain mx-auto mb-2" />
             )}
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight">
+            <h2 className="text-xl font-bold text-gray-900 tracking-tight">
               {transaction.tenant.name}
-            </h1>
+            </h2>
             <p className="text-[10px] text-gray-500 mt-0.5 uppercase tracking-widest font-medium">Tax Invoice</p>
             {transaction.tenant.address && (
               <p className="text-[10px] text-gray-500 mt-1 max-w-[250px] mx-auto">{transaction.tenant.address}</p>
@@ -138,7 +143,7 @@ export default async function BillPreviewPage({ params }: { params: Promise<{ id
           <div className="text-xs text-gray-600 space-y-1 mb-4">
             <div className="flex justify-between">
               <span>Bill No:</span>
-              <span className="font-semibold text-gray-900 font-mono">#{transaction.id.substring(0, 8).toUpperCase()}</span>
+              <span className="font-semibold text-gray-900 font-mono">#{billNo}</span>
             </div>
             <div className="flex justify-between">
               <span>Date:</span>
@@ -177,7 +182,7 @@ export default async function BillPreviewPage({ params }: { params: Promise<{ id
               {transaction.items.map((item: any) => (
                 <div key={item.id} className="flex text-xs">
                   <div className="flex-1 min-w-0">
-                    <div className="font-medium text-gray-900 truncate">{item.name}</div>
+                    <div className="font-medium text-gray-900 break-words">{item.name}</div>
                     <div className="text-[10px] text-gray-400">@ ₹{item.salePrice.toFixed(2)}</div>
                     {Array.isArray(item.comboComponents) && item.comboComponents.length > 0 && (
                       <div className="text-[10px] text-gray-400 pl-2 mt-0.5">
@@ -285,16 +290,16 @@ export default async function BillPreviewPage({ params }: { params: Promise<{ id
             Transaction row is always "the edited invoice," each row below is a frozen snapshot of
             what it looked like before that edit. */}
         {transaction.editHistory.length > 0 && (
-          <div className="print:hidden bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-6">
+          <div className="print:hidden bg-white rounded-2xl shadow-card border border-gray-200/80 p-5 sm:p-6">
             <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2 mb-4">
               <History className="w-4 h-4 text-gray-400" />
-              Edit History
+              Edit history
             </h2>
             <div className="space-y-3">
               {transaction.editedAt && transaction.editedByUser && (
                 <p className="text-xs text-gray-500">
                   Last edited by <span className="font-medium text-gray-700">{transaction.editedByUser.name}</span> on{' '}
-                  {new Date(transaction.editedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+                  {formatDateTime(transaction.editedAt)}
                   {' '}({transaction.editCount} edit{transaction.editCount === 1 ? '' : 's'} total)
                 </p>
               )}
@@ -302,7 +307,7 @@ export default async function BillPreviewPage({ params }: { params: Promise<{ id
                 <div key={h.id} className="border border-gray-100 rounded-xl p-3 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-gray-900">{h.editedByUser.name}</span>
-                    <span className="text-gray-400">{new Date(h.editedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                    <span className="text-gray-400">{formatDateTime(h.editedAt)}</span>
                   </div>
                   <p className="text-gray-500 mt-1">Reason: {h.reason}</p>
                 </div>

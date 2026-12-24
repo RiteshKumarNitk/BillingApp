@@ -83,7 +83,7 @@ export default function ImageUpload({ label, onUploadSuccess, defaultImage, clas
           </div>
           {isUploading && (
             <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-              <Loader2 className="w-6 h-6 text-indigo-600 animate-spin" />
+              <Loader2 className="w-6 h-6 text-primary-600 animate-spin" />
             </div>
           )}
         </div>
@@ -91,7 +91,7 @@ export default function ImageUpload({ label, onUploadSuccess, defaultImage, clas
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="w-32 h-32 rounded-xl border-2 border-dashed border-gray-300 hover:border-indigo-500 hover:bg-indigo-50/50 transition-colors flex flex-col items-center justify-center gap-2 text-gray-500 hover:text-indigo-600"
+          className="w-32 h-32 rounded-xl border-2 border-dashed border-gray-300 hover:border-primary-500 hover:bg-primary-50/50 transition-colors flex flex-col items-center justify-center gap-2 text-gray-500 hover:text-primary-600"
         >
           <UploadCloud className="w-6 h-6" />
           <span className="text-xs font-medium px-2 text-center">Click to upload</span>

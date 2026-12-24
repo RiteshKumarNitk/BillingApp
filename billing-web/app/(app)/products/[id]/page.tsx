@@ -59,7 +59,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         </div>
         <Link
           href={`/products/${product.id}/edit`}
-          className="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium shadow-sm"
+          className="inline-flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium shadow-sm"
         >
           <Pencil className="w-4 h-4" />
           Edit {productNoun}
@@ -70,7 +70,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-indigo-600" />
+              <DollarSign className="w-5 h-5 text-primary-600" />
               Pricing
             </h2>
             <div className="grid grid-cols-3 gap-4">
@@ -99,7 +99,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <Box className="w-5 h-5 text-indigo-600" />
+              <Box className="w-5 h-5 text-primary-600" />
               Inventory
             </h2>
             <div className="grid grid-cols-2 gap-4">
@@ -232,7 +232,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           )}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <Tag className="w-5 h-5 text-indigo-600" />
+              <Tag className="w-5 h-5 text-primary-600" />
               Details
             </h2>
             <dl className="space-y-3">
@@ -240,7 +240,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 <dt className="text-xs text-gray-500">Category</dt>
                 <dd className="text-sm font-medium text-gray-900 mt-0.5">
                   {product.category ? (
-                    <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
+                    <span className="inline-flex items-center rounded-full bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-700">
                       {product.category}
                     </span>
                   ) : 'Uncategorized'}
@@ -270,7 +270,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-indigo-600" />
+              <Calendar className="w-5 h-5 text-primary-600" />
               Dates
             </h2>
             <dl className="space-y-3">

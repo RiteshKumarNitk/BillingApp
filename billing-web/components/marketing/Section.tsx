@@ -1,13 +1,10 @@
-"use client";
+import type { ReactNode } from "react";
+import { DISPLAY_HEADING, EYEBROW_CLASS } from "./tokens";
+import { cn } from "@/lib/ui/cn";
 
-import { motion } from "framer-motion";
-import { ReactNode } from "react";
-import { EYEBROW_CLASS } from "./tokens";
-
-// Shared section wrapper — extracted from the eyebrow-badge/heading/subtitle pattern that used to
-// be hand-repeated (with tiny drift) in every components/landing/*.tsx file. `title`/`subtitle`
-// accept ReactNode so callers can still compose a gradient-highlighted span or a <br/>, exactly
-// like the original inline markup did.
+// Shared section wrapper: eyebrow, heading, subtitle, then the section's content. `title` and
+// `subtitle` accept ReactNode so callers can still compose a highlighted span or a <br/>.
+// A server component (it used framer-motion before, which every marketing page then shipped).
 export default function Section({
   id,
   eyebrow,
@@ -30,42 +27,13 @@ export default function Section({
   const hasHeader = eyebrow || title || subtitle;
 
   return (
-    <section id={id} className={`relative ${className}`}>
+    <section id={id} className={cn("relative scroll-mt-20", className)}>
       <div className={containerClassName}>
         {hasHeader && (
           <div className={headerClassName}>
-            {eyebrow && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                className={EYEBROW_CLASS}
-              >
-                {eyebrow}
-              </motion.div>
-            )}
-            {title && (
-              <motion.h2
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.1 }}
-                className="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl md:text-5xl"
-              >
-                {title}
-              </motion.h2>
-            )}
-            {subtitle && (
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.2 }}
-                className="mx-auto mt-5 max-w-2xl text-lg text-gray-500"
-              >
-                {subtitle}
-              </motion.p>
-            )}
+            {eyebrow && <div className={EYEBROW_CLASS}>{eyebrow}</div>}
+            {title && <h2 className={cn(DISPLAY_HEADING, "text-3xl leading-tight sm:text-4xl md:text-[2.75rem]")}>{title}</h2>}
+            {subtitle && <p className={cn("mt-4 max-w-2xl text-lg leading-relaxed text-gray-600", headerClassName.includes("text-center") && "mx-auto")}>{subtitle}</p>}
           </div>
         )}
         {children}

@@ -41,11 +41,11 @@ export default async function AppLayout({
   return (
     <SidebarProvider>
       <SessionSync />
-      <div className="flex h-screen bg-gray-50 overflow-hidden">
+      <div className="flex h-screen overflow-hidden bg-gray-50">
         <Sidebar user={session.user} tenant={tenant} />
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-          <TopNav user={session.user} />
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <TopNav user={session.user} tenant={tenant} />
+          <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
             <ToastProvider>
               <ConfirmProvider>{children}</ConfirmProvider>
             </ToastProvider>

@@ -32,8 +32,8 @@ export default function LegalPage({
   return (
     <main className="min-h-screen bg-white">
       <Navbar />
-      <div className="mx-auto max-w-3xl px-6 pb-24 pt-36 sm:pt-40">
-        <p className="text-sm font-semibold uppercase tracking-wider text-indigo-600">Legal</p>
+      <div className="mx-auto max-w-3xl px-6 pb-24 pt-12 sm:pt-16">
+        <p className="text-sm font-semibold uppercase tracking-wider text-primary-600">Legal</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">{title}</h1>
         <p className="mt-2 text-sm text-gray-500">Last updated: {LEGAL_LAST_UPDATED}</p>
 
@@ -45,7 +45,7 @@ export default function LegalPage({
             <ol className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
               {sections.map((section, i) => (
                 <li key={section.id}>
-                  <a href={`#${section.id}`} className="text-gray-600 hover:text-indigo-600">
+                  <a href={`#${section.id}`} className="text-gray-600 hover:text-primary-600">
                     {i + 1}. {section.title}
                   </a>
                 </li>
@@ -60,7 +60,7 @@ export default function LegalPage({
               <h2 className="text-xl font-bold text-gray-900">
                 {i + 1}. {section.title}
               </h2>
-              <div className="mt-3 space-y-3 leading-relaxed text-gray-600 [&_a]:font-medium [&_a]:text-indigo-600 [&_a:hover]:text-indigo-700 [&_li]:pl-1 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
+              <div className="mt-3 space-y-3 leading-relaxed text-gray-600 [&_a]:font-medium [&_a]:text-primary-600 [&_a:hover]:text-primary-700 [&_li]:pl-1 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
                 {section.body}
               </div>
             </section>
@@ -74,7 +74,7 @@ export default function LegalPage({
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="inline-flex rounded-full border border-gray-200 px-3 py-1.5 text-sm text-gray-600 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                  className="inline-flex rounded-full border border-gray-200 px-3 py-1.5 text-sm text-gray-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
                 >
                   {link.label}
                 </Link>

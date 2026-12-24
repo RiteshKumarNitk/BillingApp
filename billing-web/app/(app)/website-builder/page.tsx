@@ -9,7 +9,7 @@ import { getActiveSubscription, DEFAULT_STARTER_THEMES } from '@/lib/subscriptio
 import WebsiteBuilderClient from './WebsiteBuilderClient';
 
 export const metadata = {
-  title: 'Website Builder | BillingApp',
+  title: 'Website builder | CafeOS',
 };
 
 export default async function WebsiteBuilderPage() {
@@ -51,7 +51,7 @@ export default async function WebsiteBuilderPage() {
   }
 
   return (
-    <div className="h-[calc(100dvh-4rem)] -mx-4 sm:-mx-6 -my-4 sm:-my-6 flex flex-col bg-gray-50">
+    <div className="h-[calc(100dvh-4rem)] -mx-4 sm:-mx-6 lg:-mx-8 -my-4 sm:-my-6 lg:-my-8 flex flex-col bg-gray-50">
       <div className="border-b border-gray-200 bg-white px-4 py-3 sm:px-6 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Website Builder</h1>

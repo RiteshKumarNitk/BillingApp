@@ -22,12 +22,12 @@ export async function generateMetadata({ params }: SitePageProps): Promise<Metad
   }
 
   if (!tenant.websiteSettings) {
-    return { title: tenant.name, description: tenant.aboutText || `${tenant.name} - Built with BillingApp` };
+    return { title: tenant.name, description: tenant.aboutText || `${tenant.name} - Built with CafeOS` };
   }
 
   const config = getWebsiteConfig(tenant);
   const title = config.seo?.metaTitle || tenant.name;
-  const description = config.seo?.metaDescription || tenant.aboutText || `${tenant.name} - Built with BillingApp`;
+  const description = config.seo?.metaDescription || tenant.aboutText || `${tenant.name} - Built with CafeOS`;
 
   return {
     title,

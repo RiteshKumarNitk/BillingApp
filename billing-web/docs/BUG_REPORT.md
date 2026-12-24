@@ -144,6 +144,26 @@ build crashes; going back to a picture that was shown before can render it black
 quirk). Neither affects the Android app, which is what ships; noted for when a web version is
 planned.
 
+### Found during the UI redesign (2026-12-24, all fixed)
+
+Going through every screen for the redesign (`UI_UX_AUDIT.md`, screenshots in `docs/ui/`) on the
+local demo database turned up these.
+
+| ID | Severity | Where | Problem → fix | Verified |
+|---|---|---|---|---|
+| M20 | Medium | `app/(app)/roles/RolesClient.tsx` | **Role permissions couldn't be changed on the web.** The checkboxes in the role dialog were styled `<div>`s with no click handler (`togglePermission` was never called), so ticking a permission did nothing and saving kept the old list. → real checkboxes, grouped by area with plain-language names and descriptions (`PERMISSION_GROUPS` in `lib/permissions.client.ts`), "Select all" per group | browser test on the demo DB: ticking two permissions saved both to the database, unticking removed them; unit test that every permission is listed exactly once |
+| M21 | Medium | dashboard, Transactions, bill page, Customers, customer page | Server-rendered dates used the server's time zone, and Vercel runs in UTC. The dashboard greeting and "today" (bills, visits) started at 05:30 IST, the Transactions date filter cut days at the wrong hour, and bill and customer times were 5½ hours off. → all of these use the cafe's time zone (`lib/tenantTime.ts`: `dayRangeInTz`, `tzFormatter`, `startOfDayInTz`) | screenshots with the demo cafe set to America/Chicago |
+| L17 | Low | `app/(app)/products/page.tsx` | The dashboard's "Low stock" card links to `/products?lowStock=true`, but the list ignored the parameter and showed everything. → the page passes it to the list | screenshot |
+| L18 | Low | `lib/customers.ts`, customer page | A customer's bill count was the length of the 50 most recent bills, so it stopped at 50. → a separate count | screenshot (38 bills) |
+| L19 | Low | `app/(app)/settings/billing/BillingClient.tsx` | Plan & billing showed the plan name from a hand-editable copy on the tenant ("FREE" next to "₹999 / MONTHLY"), and unlimited limits drew a full bar that read as "at your limit". → the name comes from the active subscription; unlimited shows "Unlimited" with no bar; 80% turns amber, 100% red with a message | screenshot |
+| L20 | Low | `app/(app)/products/ProductsListClient.tsx` | Product search queried the database on every keystroke. → waits for a 300 ms pause | manual |
+| L21 | Low | `app/(app)/admin/invoices/[id]/print/page.tsx`, `lib/mail.ts` | The printed platform subscription invoice named the **cafe itself** as the issuer, with an invented address, email and phone and a fake bank account ("BillingApp Inc", account 123456789, IFSC SBIN0001234). Emails fell back to a "BillingApp" sender. → CafeOS is the issuer with the real contact details from `lib/legal/site.ts`; payment instructions point to Plan & billing or support | screenshot |
+| L22 | Low | homepage, customer portal | Marketing content that wasn't true: invented testimonials, unverified statistics, a "Launch offer, limited time" banner, FAQ answers promising features that don't exist (e.g. backups), and "Delivery in 10 minutes" / "Your location" in the customer portal. → removed; every claim now matches the product (`UI_DESIGN_SYSTEM.md`, "Content rules") | review of every section |
+| L23 | Low | `components/dashboard/SuperAdminDashboard.tsx` | The superadmin overview showed a hardcoded "All systems operational" panel and ran 13 queries one after another. → a "Needs attention" panel built from live data (cafes waiting for approval, past-due subscriptions, overdue invoices); queries run together | screenshot |
+| U13 | UI | `app/customer/**` | Signed-out visitors (and staff) who opened the customer portal saw the shell with "Failed to load." → the customer pages check the session on the server and send them to the customer sign-in (`lib/customer/requireCustomerPage.ts`); a real load failure shows "Try again" | `curl` (redirect to `/customer/auth/login`) and screenshot |
+| U14 | UI | product list | On phones the price column left about 140 px for the name ("Cappucci…"). → price under the name on phones, names wrap to two lines | screenshot at 375 px |
+| U15 | UI | Reports, superadmin | The payment-method chart labelled slices with raw codes (CARD, CASH, UPI) in an order that didn't match the table; the "New cafes" chart stretched a single bar across the card. → donut sorted like the table with matching colour dots; bar width capped | screenshots |
+
 **Still open:** see `PRODUCTION_READINESS.md` (operational gates) and the "Outstanding" list in
 `QA_TEST_REPORT.md`.
 

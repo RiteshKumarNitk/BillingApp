@@ -87,7 +87,7 @@ function ConfirmModal({ options, onSettle }: { options: ConfirmOptions; onSettle
         <div className="p-6 flex gap-4">
           <div
             className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
-              danger ? "bg-red-100 text-red-600" : "bg-blue-100 text-blue-600"
+              danger ? "bg-red-100 text-red-600" : "bg-primary-100 text-primary-600"
             }`}
           >
             <Icon className="w-5 h-5" />
@@ -108,7 +108,7 @@ function ConfirmModal({ options, onSettle }: { options: ConfirmOptions; onSettle
             ref={cancelRef}
             type="button"
             onClick={() => onSettle(false)}
-            className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
             {options.cancelLabel ?? "Cancel"}
           </button>
@@ -117,7 +117,7 @@ function ConfirmModal({ options, onSettle }: { options: ConfirmOptions; onSettle
             type="button"
             onClick={() => onSettle(true)}
             className={`px-4 py-2.5 text-sm font-semibold text-white rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
-              danger ? "bg-red-600 hover:bg-red-700 focus-visible:ring-red-500" : "bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-500"
+              danger ? "bg-red-600 hover:bg-red-700 focus-visible:ring-red-500" : "bg-primary-600 hover:bg-primary-700 focus-visible:ring-primary-500"
             }`}
           >
             {options.confirmLabel ?? "Confirm"}

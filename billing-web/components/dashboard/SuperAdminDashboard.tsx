@@ -1,375 +1,280 @@
 import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { format, subDays } from "date-fns";
-import {
-  Building,
-  Users,
-  Activity,
-  ArrowRight,
-  ShieldAlert,
-  UserPlus,
-  DollarSign,
-  Calendar,
-  TrendingUp,
-  ActivitySquare
-} from "lucide-react";
+import { ArrowRight, Building, CheckCircle2, Clock, CreditCard, IndianRupee, Receipt, TrendingDown, TrendingUp, Users } from "lucide-react";
 import SuperAdminChart from "./SuperAdminChart";
 import RevenueChart from "./RevenueChart";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Card, CardBody, CardHeader } from "@/components/ui/Card";
+import { StatCard } from "@/components/ui/StatCard";
+import { StatusBadge } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ButtonLink } from "@/components/ui/Button";
+import { count, rupees } from "@/lib/ui/format";
+import { cn } from "@/lib/ui/cn";
 
-type TenantRow = {
-  id: string;
-  name: string;
-  createdAt: string | Date;
-  status: string;
-  subscriptionPlan: string;
-};
+const PLATFORM_TENANT = "System Administration";
 
 export default async function SuperAdminDashboard() {
-  // 1. Fetch Tenant Stats
-  const totalTenants = await prisma.tenant.count({
-    where: { name: { not: "System Administration" } }
-  });
+  const now = new Date();
+  const thirtyDaysAgo = subDays(now, 30);
+  const notPlatform = { name: { not: PLATFORM_TENANT } };
 
-  const activeTenants = await prisma.tenant.count({
-    where: {
-      name: { not: "System Administration" },
-      status: "ACTIVE"
-    }
-  });
+  // Every figure here is independent, so they load together (they used to run one after another,
+  // 13 round trips to the database before the page could render).
+  const [
+    totalTenants,
+    activeTenants,
+    totalUsers,
+    activeSubscriptionsCount,
+    trialSubscriptionsCount,
+    totalRevenueResult,
+    activeMonthlySubs,
+    activeYearlySubs,
+    recentTenants,
+    rawGrowthData,
+    plansStatsRaw,
+    rawRevenueData,
+    cancelledLast30Days,
+    pendingSignups,
+    pendingTenants,
+    pastDueSubs,
+    overdueInvoices,
+  ] = await Promise.all([
+    prisma.tenant.count({ where: notPlatform }),
+    prisma.tenant.count({ where: { ...notPlatform, status: "ACTIVE" } }),
+    prisma.user.count({ where: { role: { not: "SUPERADMIN" } } }),
+    prisma.tenantSubscription.count({ where: { status: "ACTIVE" } }),
+    prisma.tenantSubscription.count({ where: { status: "TRIAL" } }),
+    prisma.invoice.aggregate({ where: { status: "PAID" }, _sum: { netAmount: true } }),
+    prisma.tenantSubscription.findMany({ where: { status: "ACTIVE", plan: { interval: "MONTHLY" } }, include: { plan: true } }),
+    prisma.tenantSubscription.findMany({ where: { status: "ACTIVE", plan: { interval: "YEARLY" } }, include: { plan: true } }),
+    prisma.tenant.findMany({ take: 6, where: notPlatform, orderBy: { createdAt: "desc" } }),
+    prisma.$queryRaw<any[]>`
+      SELECT DATE("createdAt") as date, COUNT(*) as count
+      FROM "Tenant"
+      WHERE "createdAt" >= ${thirtyDaysAgo} AND "name" != ${PLATFORM_TENANT}
+      GROUP BY DATE("createdAt")
+      ORDER BY DATE("createdAt")
+    `,
+    prisma.subscriptionPlan.findMany({ include: { _count: { select: { subscriptions: { where: { status: "ACTIVE" } } } } } }),
+    prisma.$queryRaw<any[]>`
+      SELECT DATE("billingDate") as date, SUM("netAmount") as revenue
+      FROM "Invoice"
+      WHERE "billingDate" >= ${thirtyDaysAgo} AND "status" = 'PAID'
+      GROUP BY DATE("billingDate")
+      ORDER BY DATE("billingDate")
+    `,
+    prisma.tenantSubscription.count({ where: { status: "CANCELLED", canceledAt: { gte: thirtyDaysAgo } } }),
+    prisma.tenant.count({ where: { ...notPlatform, status: "PENDING" } }),
+    prisma.tenant.findMany({ where: { ...notPlatform, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 5, select: { id: true, name: true, createdAt: true, businessType: true } }),
+    prisma.tenantSubscription.count({ where: { status: { in: ["PAST_DUE", "UNPAID"] } } }),
+    prisma.invoice.count({ where: { status: "PENDING", dueDate: { lt: now } } }),
+  ]);
 
-  const totalUsers = await prisma.user.count({
-    where: { role: { not: "SUPERADMIN" } }
-  });
-
-  // 2. Fetch Subscription stats
-  const activeSubscriptionsCount = await prisma.tenantSubscription.count({
-    where: { status: "ACTIVE" }
-  });
-
-  const trialSubscriptionsCount = await prisma.tenantSubscription.count({
-    where: { status: "TRIAL" }
-  });
-
-  // 3. Compute Subscription Revenue (sum of all PAID invoices)
-  const totalRevenueResult = await prisma.invoice.aggregate({
-    where: { status: "PAID" },
-    _sum: { netAmount: true }
-  });
   const totalRevenue = totalRevenueResult._sum.netAmount || 0;
-
-  // 4. Calculate MRR & ARR
-  // MRR = Active Monthly Subscription pricing amounts
-  const activeMonthlySubs = await prisma.tenantSubscription.findMany({
-    where: { status: "ACTIVE", plan: { interval: "MONTHLY" } },
-    include: { plan: true }
-  });
+  // MRR = active monthly plan prices; ARR = MRR × 12 + active yearly plan prices.
   const mrr = activeMonthlySubs.reduce((sum, s) => sum + s.plan.amount, 0);
+  const arr = mrr * 12 + activeYearlySubs.reduce((sum, s) => sum + s.plan.amount, 0);
 
-  // ARR = (MRR * 12) + Active Yearly Subscription pricing amounts
-  const activeYearlySubs = await prisma.tenantSubscription.findMany({
-    where: { status: "ACTIVE", plan: { interval: "YEARLY" } },
-    include: { plan: true }
-  });
-  const arr = (mrr * 12) + activeYearlySubs.reduce((sum, s) => sum + s.plan.amount, 0);
-
-  // 5. Fetch Recent Tenants
-  const recentTenants = await prisma.tenant.findMany({
-    take: 5,
-    where: { name: { not: "System Administration" } },
-    orderBy: { createdAt: "desc" }
-  });
-
-  // 6. Tenant Growth Data (last 30 days)
-  const thirtyDaysAgo = subDays(new Date(), 30);
-  const rawGrowthData = await prisma.$queryRaw<any[]>`
-    SELECT
-      DATE("createdAt") as date,
-      COUNT(*) as count
-    FROM "Tenant"
-    WHERE "createdAt" >= ${thirtyDaysAgo} AND "name" != 'System Administration'
-    GROUP BY DATE("createdAt")
-    ORDER BY DATE("createdAt")
-  `;
   const growthData = rawGrowthData.map((item: { date: string | Date; count: string | number }) => ({
     date: format(new Date(item.date), "MMM dd"),
-    count: Number(item.count)
+    count: Number(item.count),
   }));
-
-  // 7. Plan performance: subscriber count per plan
-  const plansStatsRaw = await prisma.subscriptionPlan.findMany({
-    include: {
-      _count: {
-        select: {
-          subscriptions: {
-            where: { status: "ACTIVE" }
-          }
-        }
-      }
-    }
-  });
-
-  // 8. Revenue over time (last 30 days)
-  const rawRevenueData = await prisma.$queryRaw<any[]>`
-    SELECT
-      DATE("billingDate") as date,
-      SUM("netAmount") as revenue
-    FROM "Invoice"
-    WHERE "billingDate" >= ${thirtyDaysAgo} AND "status" = 'PAID'
-    GROUP BY DATE("billingDate")
-    ORDER BY DATE("billingDate")
-  `;
   const revenueData = rawRevenueData.map((item: { date: string | Date; revenue: string | number }) => ({
     date: format(new Date(item.date), "MMM dd"),
-    revenue: Number(item.revenue || 0)
+    revenue: Number(item.revenue || 0),
   }));
 
-  // 9. Churn Rate (approximated: cancelled last 30 days / active 30 days ago)
-  const cancelledLast30Days = await prisma.tenantSubscription.count({
-    where: {
-      status: "CANCELLED",
-      canceledAt: { gte: thirtyDaysAgo }
-    }
-  });
-  // Rough active 30 days ago estimate: current active + cancelled in last 30 days
-  const churnRate = activeSubscriptionsCount + cancelledLast30Days > 0 
-    ? (cancelledLast30Days / (activeSubscriptionsCount + cancelledLast30Days)) * 100 
-    : 0;
+  // Churn (approximate): cancelled in the last 30 days / (active now + those cancellations).
+  const churnRate =
+    activeSubscriptionsCount + cancelledLast30Days > 0 ? (cancelledLast30Days / (activeSubscriptionsCount + cancelledLast30Days)) * 100 : 0;
 
-  // Deduplicate by plan name to prevent UI duplication if multiple same-named plans exist
-  const plansMap = new Map();
+  // Same-named plans (monthly and yearly rows, or duplicates) are combined into one bar.
+  const plansMap = new Map<string, (typeof plansStatsRaw)[number]>();
   for (const plan of plansStatsRaw) {
-    if (!plansMap.has(plan.name)) {
-      plansMap.set(plan.name, { ...plan });
-    } else {
-      const existing = plansMap.get(plan.name);
-      existing._count.subscriptions += plan._count.subscriptions;
-    }
+    const existing = plansMap.get(plan.name);
+    if (!existing) plansMap.set(plan.name, { ...plan, _count: { ...plan._count } });
+    else existing._count.subscriptions += plan._count.subscriptions;
   }
-  const plansStats = Array.from(plansMap.values());
+  const plansStats = Array.from(plansMap.values()).sort((a, b) => b._count.subscriptions - a._count.subscriptions);
+
+  // Real items that need a person, worked out from the data above. (This panel used to be a
+  // hardcoded "All systems operational" message that never changed.)
+  const attention = [
+    { n: pendingSignups, icon: Clock, label: pendingSignups === 1 ? "cafe is waiting for approval" : "cafes are waiting for approval", href: "/tenants?status=PENDING", tone: "warning" },
+    { n: pastDueSubs, icon: CreditCard, label: pastDueSubs === 1 ? "subscription is past due or unpaid" : "subscriptions are past due or unpaid", href: "/tenants", tone: "danger" },
+    { n: overdueInvoices, icon: Receipt, label: overdueInvoices === 1 ? "invoice is overdue" : "invoices are overdue", href: "/tenants", tone: "danger" },
+  ].filter((a) => a.n > 0);
 
   return (
-    <div className="font-sans px-4 sm:px-6 lg:px-8 max-w-[1600px] mx-auto py-8">
-      <div className="w-full">
-        {/* Header */}
-        <header className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-gray-900">Platform Dashboard</h1>
-            <p className="mt-1 text-sm text-gray-500">Overview of subscription revenue, active subscribers, and SaaS growth</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/tenants"
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 transition-colors"
-            >
-              <Building className="h-4 w-4" />
-              Manage Tenants
-            </Link>
-          </div>
-        </header>
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PageHeader
+        title="Platform overview"
+        description="Subscription revenue, subscribers and new cafes across CafeOS."
+        actions={<ButtonLink href="/tenants" icon={<Building className="h-4 w-4" aria-hidden />}>Manage cafes</ButtonLink>}
+      />
 
-        {/* Stats Grid */}
-        <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            title="Total SaaS Revenue"
-            value={`₹${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
-            subtitle="Subscription Payments Received"
-            icon={<DollarSign className="h-5 w-5 text-indigo-600" />}
-            gradient="from-indigo-500/20 to-indigo-500/5"
-          />
-          <StatCard 
-            title="Monthly Recurring (MRR)" 
-            value={`₹${mrr.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`}
-            subtitle={`ARR equivalent: ₹${arr.toLocaleString()}`}
-            icon={<TrendingUp className="h-5 w-5 text-emerald-600" />}
-            gradient="from-emerald-500/20 to-emerald-500/5"
-          />
-          <StatCard 
-            title="SaaS Churn Rate" 
-            value={`${churnRate.toFixed(1)}%`}
-            subtitle={`${cancelledLast30Days} cancellations (30d)`}
-            icon={<ActivitySquare className="h-5 w-5 text-rose-600" />}
-            gradient="from-rose-500/20 to-rose-500/5"
-          />
-          <StatCard 
-            title="Active Subscribers" 
-            value={activeSubscriptionsCount.toString()}
-            subtitle={`${trialSubscriptionsCount} tenants in free trials`}
-            icon={<Users className="h-5 w-5 text-blue-600" />}
-            gradient="from-blue-500/20 to-blue-500/5"
-          />
-          <StatCard 
-            title="Total Tenant Accounts"
-            value={totalTenants.toString()}
-            subtitle={`${activeTenants} active businesses`}
-            icon={<Building className="h-5 w-5 text-violet-600" />}
-            gradient="from-violet-500/20 to-violet-500/5"
-          />
-        </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+        <StatCard label="Revenue received" value={rupees(totalRevenue)} hint="All paid subscription invoices" icon={<IndianRupee className="h-4 w-4" />} />
+        <StatCard label="MRR" value={rupees(mrr)} hint={`ARR ${rupees(arr)}`} icon={<TrendingUp className="h-4 w-4" />} />
+        <StatCard label="Active subscribers" value={count(activeSubscriptionsCount)} hint={`${count(trialSubscriptionsCount)} on a free trial`} icon={<Users className="h-4 w-4" />} />
+        <StatCard label="Churn · 30 days" value={`${churnRate.toFixed(1)}%`} hint={`${count(cancelledLast30Days)} cancellations`} icon={<TrendingDown className="h-4 w-4" />} />
+        <StatCard
+          label="Cafes"
+          value={count(totalTenants)}
+          hint={`${count(activeTenants)} active · ${count(totalUsers)} staff logins`}
+          icon={<Building className="h-4 w-4" />}
+          href="/tenants"
+          className="col-span-2 xl:col-span-1"
+        />
+      </div>
 
-        {/* Advanced Charts Section */}
-        <section className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Revenue Over Time */}
-          <div className="rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-            <h2 className="mb-6 text-xl font-bold text-gray-800">MRR Revenue Growth (Last 30 Days)</h2>
-            <div className="h-64 w-full">
-              {revenueData.length > 0 ? (
-                <RevenueChart data={revenueData} />
-              ) : (
-                <div className="h-full flex items-center justify-center text-sm text-gray-400">
-                  No revenue data recorded yet.
-                </div>
-              )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-1">
+          <CardHeader title="Needs attention" description="From live data" />
+          <CardBody className="pt-3">
+            {attention.length === 0 ? (
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
+                <p>No cafes waiting for approval, no past-due subscriptions and no overdue invoices.</p>
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {attention.map((a) => (
+                  <li key={a.label}>
+                    <Link
+                      href={a.href}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl border p-3 text-sm transition-colors",
+                        a.tone === "warning" ? "border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100/70" : "border-red-200 bg-red-50 text-red-950 hover:bg-red-100/70"
+                      )}
+                    >
+                      <a.icon className={cn("h-5 w-5 shrink-0", a.tone === "warning" ? "text-amber-600" : "text-red-600")} aria-hidden />
+                      <span className="flex-1">
+                        <span className="font-semibold tabular-nums">{count(a.n)}</span> {a.label}
+                      </span>
+                      <ArrowRight className="h-4 w-4 opacity-60" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {pendingTenants.length > 0 && (
+              <div className="mt-5">
+                <p className="mb-2 text-xs font-medium text-gray-500">Oldest requests first</p>
+                <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200/80">
+                  {pendingTenants.map((t) => (
+                    <li key={t.id}>
+                      <Link href={`/tenants/${t.id}`} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm hover:bg-gray-50">
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium text-gray-900">{t.name}</span>
+                          <span className="text-xs text-gray-500">
+                            {t.businessType ? `${t.businessType.charAt(0)}${t.businessType.slice(1).toLowerCase()} · ` : ""}
+                            {format(new Date(t.createdAt), "d MMM yyyy")}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-xs font-semibold text-primary-700">Review</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </CardBody>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader title="Subscription revenue" description="Paid invoices, last 30 days" />
+          <CardBody className="pt-3">
+            <div className="h-64">
+              {revenueData.length > 0 ? <RevenueChart data={revenueData} /> : <EmptyState compact title="No paid invoices in the last 30 days" className="h-full" />}
             </div>
-          </div>
+          </CardBody>
+        </Card>
+      </div>
 
-          {/* Tenant Growth */}
-          <div className="rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-            <h2 className="mb-6 text-xl font-bold text-gray-800">New Signups (Last 30 Days)</h2>
-            <div className="h-64 w-full">
-              {growthData.length > 0 ? (
-                <SuperAdminChart growthData={growthData} />
-              ) : (
-                <div className="h-full flex items-center justify-center text-sm text-gray-400">
-                  No tenant signups recorded in the last 30 days.
-                </div>
-              )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader title="New cafes" description="Sign-ups, last 30 days" />
+          <CardBody className="pt-3">
+            <div className="h-64">
+              {growthData.length > 0 ? <SuperAdminChart growthData={growthData} /> : <EmptyState compact title="No sign-ups in the last 30 days" className="h-full" />}
             </div>
-          </div>
-        </section>
+          </CardBody>
+        </Card>
 
-        {/* Plan Breakdown / Distribution */}
-        <section className="mb-8 rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-            <div>
-              <h2 className="mb-4 text-xl font-bold text-gray-800">Subscribers per Plan</h2>
-              <div className="space-y-4 pt-2">
+        <Card>
+          <CardHeader
+            title="Subscribers per plan"
+            description="Active paid subscriptions"
+            action={<Link href="/admin/plans" className="text-sm font-medium text-primary-700 hover:text-primary-800">Manage plans</Link>}
+          />
+          <CardBody className="pt-4">
+            {plansStats.length === 0 ? (
+              <EmptyState compact title="No plans set up yet" />
+            ) : (
+              <ul className="space-y-4">
                 {plansStats.map((plan) => (
-                  <div key={plan.id} className="space-y-1">
-                    <div className="flex justify-between text-sm">
-                      <span className="font-semibold text-gray-700">{plan.name} ({plan.interval})</span>
-                      <span className="text-gray-500 font-bold">{plan._count.subscriptions} subscribers</span>
+                  <li key={plan.id}>
+                    <div className="mb-1.5 flex justify-between text-sm">
+                      <span className="font-medium text-gray-800">{plan.name}</span>
+                      <span className="tabular-nums text-gray-600">{count(plan._count.subscriptions)}</span>
                     </div>
-                    <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                    <div className="h-2 overflow-hidden rounded-full bg-gray-100">
                       <div
-                        className="h-full bg-indigo-600 rounded-full"
-                        style={{
-                          width: `${activeSubscriptionsCount > 0
-                            ? (plan._count.subscriptions / activeSubscriptionsCount) * 100
-                            : 0}%`
-                        }}
+                        className="h-full rounded-full bg-primary-500"
+                        style={{ width: `${activeSubscriptionsCount > 0 ? (plan._count.subscriptions / activeSubscriptionsCount) * 100 : 0}%` }}
                       />
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
-            </div>
-            <div className="border-t border-gray-100 pt-4 mt-6 flex justify-between text-xs text-gray-400">
-              <span>* Active paid subscribers count</span>
-              <Link href="/admin/plans" className="text-indigo-600 font-semibold hover:underline">
-                Manage Plans
-              </Link>
-            </div>
-        </section>
+              </ul>
+            )}
+          </CardBody>
+        </Card>
+      </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Recent Tenants List */}
-          <section className="rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-            <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-800">Recent Tenant Signups</h2>
-              <Link href="/tenants" className="flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-500">
-                View all <ArrowRight className="ml-1 h-4 w-4" />
-              </Link>
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Business Name</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Joined</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Plan</th>
-                    <th scope="col" className="px-6 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+      <Card className="overflow-hidden">
+        <CardHeader
+          title="Recent sign-ups"
+          action={
+            <Link href="/tenants" className="inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:text-primary-800">
+              View all <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          }
+          className="pb-4"
+        />
+        {recentTenants.length === 0 ? (
+          <EmptyState compact title="No cafes yet" />
+        ) : (
+          <div className="overflow-x-auto border-t border-gray-100">
+            <table className="min-w-full text-sm">
+              <thead className="bg-gray-50/70 text-left text-xs font-medium text-gray-500">
+                <tr>
+                  <th scope="col" className="px-5 py-3">Cafe</th>
+                  <th scope="col" className="px-5 py-3">Joined</th>
+                  <th scope="col" className="px-5 py-3">Plan</th>
+                  <th scope="col" className="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {recentTenants.map((tenant) => (
+                  <tr key={tenant.id} className="hover:bg-gray-50/70">
+                    <td className="whitespace-nowrap px-5 py-3">
+                      <Link href={`/tenants/${tenant.id}`} className="font-medium text-gray-900 hover:text-primary-700">{tenant.name}</Link>
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3 text-gray-600">{format(new Date(tenant.createdAt), "d MMM yyyy")}</td>
+                    <td className="whitespace-nowrap px-5 py-3 text-gray-700">{tenant.subscriptionPlan || "—"}</td>
+                    <td className="whitespace-nowrap px-5 py-3"><StatusBadge status={tenant.status} /></td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 bg-white">
-                  {recentTenants.map((tenant: TenantRow) => (
-                    <tr key={tenant.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-gray-900">
-                        {tenant.name}
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
-                        {format(new Date(tenant.createdAt), "MMM dd, yyyy")}
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-sm font-semibold text-indigo-600">
-                        {tenant.subscriptionPlan}
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-center">
-                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium
-                          ${tenant.status === "ACTIVE" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}
-                        `}>
-                          {tenant.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                  {recentTenants.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="px-6 py-8 text-center text-sm text-gray-500">
-                        No tenants found.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {/* System Health / Alerts */}
-          <section className="rounded-2xl border border-gray-100 bg-white/50 p-6 shadow-xl shadow-gray-200/40 backdrop-blur-xl">
-            <h2 className="mb-6 text-xl font-bold text-gray-800">Platform Health</h2>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
-              <ShieldAlert className="mx-auto h-12 w-12 text-emerald-500 mb-4" />
-              <h3 className="text-lg font-semibold text-emerald-900">All Systems Operational</h3>
-              <p className="mt-2 text-emerald-700 text-sm">
-                The database, API endpoints, and Razorpay webhook integrations are performing optimally. No alerts to display.
-              </p>
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function StatCard({
-  title,
-  value,
-  subtitle,
-  icon,
-  gradient
-}: {
-  title: string;
-  value: string;
-  subtitle?: string;
-  icon: React.ReactNode;
-  gradient: string;
-}) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-xl shadow-gray-200/40 transition-all hover:-translate-y-1 hover:shadow-2xl hover:shadow-gray-200/50">
-      <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-50`} />
-      <div className="relative">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-gray-500">{title}</p>
-          <div className="rounded-xl bg-white p-2 shadow-sm ring-1 ring-gray-100/50">
-            {icon}
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
-        <div className="mt-4 flex items-baseline gap-2">
-          <h3 className="text-3xl font-bold tracking-tight text-gray-900">{value}</h3>
-        </div>
-        {subtitle && (
-          <p className="mt-1 text-xs text-gray-400">{subtitle}</p>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

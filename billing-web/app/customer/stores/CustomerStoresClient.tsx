@@ -17,12 +17,12 @@ interface StoreData {
 }
 
 const gradients = [
-  "from-blue-500 to-indigo-600",
+  "from-primary-500 to-primary-600",
   "from-emerald-500 to-teal-600",
-  "from-violet-500 to-purple-600",
+  "from-primary-500 to-primary-600",
   "from-amber-500 to-orange-600",
   "from-rose-500 to-pink-600",
-  "from-cyan-500 to-blue-600",
+  "from-cyan-500 to-primary-600",
 ];
 
 export default function CustomerStoresClient() {
@@ -40,12 +40,12 @@ export default function CustomerStoresClient() {
   const filtered = stores.filter((s) => !search || s.name.toLowerCase().includes(search.toLowerCase()));
 
   if (loading) {
-    return <div className="flex items-center justify-center py-32"><Loader2 className="w-6 h-6 text-[#FFE11B] animate-spin" /></div>;
+    return <div className="flex items-center justify-center py-32"><Loader2 className="w-6 h-6 text-primary-600 animate-spin" /></div>;
   }
 
   return (
     <div className="max-w-lg mx-auto px-4 py-4">
-      <h1 className="text-xl font-black text-[#2D2D2D] mb-1">My Stores</h1>
+      <h1 className="text-xl font-black text-gray-900 mb-1">My Stores</h1>
       <p className="text-xs text-gray-500 mb-4">Tap a store to browse & order</p>
 
       {/* Search */}
@@ -56,14 +56,14 @@ export default function CustomerStoresClient() {
           placeholder="Search stores..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm text-[#2D2D2D] placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#FFE11B]/50 focus:border-[#FFE11B] shadow-sm"
+          className="w-full pl-10 pr-4 py-3 bg-white border border-gray-200 rounded-2xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 shadow-sm"
         />
       </div>
 
       {filtered.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-gray-100 shadow-sm">
           <Store className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-          <p className="text-sm font-bold text-[#2D2D2D]">No stores yet</p>
+          <p className="text-sm font-bold text-gray-900">No stores yet</p>
           <p className="text-xs text-gray-400 mt-1">Scan a store QR to start</p>
         </div>
       ) : (
@@ -108,7 +108,7 @@ export default function CustomerStoresClient() {
               </div>
               {/* Actions */}
               <div className="flex">
-                <Link href={`/site/${store.id}/shop`} className="flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-black text-[#2D2D2D] hover:bg-gray-50 transition-colors">
+                <Link href={`/site/${store.id}/shop`} className="flex-1 flex items-center justify-center gap-1.5 py-3 text-xs font-black text-gray-900 hover:bg-gray-50 transition-colors">
                   Browse Menu <ArrowRight className="w-3 h-3" />
                 </Link>
                 {store.phone && (

@@ -124,7 +124,7 @@ export default function BulkInventoryPage() {
           <button
             onClick={handleSaveAll}
             disabled={pendingChangesCount === 0 || saving}
-            className="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
@@ -145,7 +145,7 @@ export default function BulkInventoryPage() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search products..."
-              className="w-full pl-9 pr-4 py-2 rounded-md border border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none text-sm text-gray-900"
+              className="w-full pl-9 pr-4 py-2 rounded-md border border-gray-300 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none text-sm text-gray-900"
             />
           </div>
           {pendingChangesCount > 0 && (
@@ -206,7 +206,7 @@ export default function BulkInventoryPage() {
                         </div>
                         {item.barcode && <div className="text-[10px] text-gray-400 font-mono mt-0.5 ml-3">{item.barcode}</div>}
                         {!isVariant && (
-                          <div className="text-[10px] text-indigo-500 font-semibold mt-1">
+                          <div className="text-[10px] text-primary-500 font-semibold mt-1">
                             {product.productType || 'SIMPLE'}
                           </div>
                         )}
@@ -217,7 +217,7 @@ export default function BulkInventoryPage() {
                           step="0.01"
                           value={getDisplayValue(item, 'purchasePrice')}
                           onChange={(e) => handleEdit(item.id, 'purchasePrice', e.target.value)}
-                          className={`w-24 px-2 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                          className={`w-24 px-2 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-primary-500 ${
                             editedProducts[item.id]?.purchasePrice !== undefined ? 'border-amber-400 bg-amber-50' : 'border-gray-300'
                           }`}
                         />
@@ -228,7 +228,7 @@ export default function BulkInventoryPage() {
                           step="0.01"
                           value={getDisplayValue(item, 'mrp')}
                           onChange={(e) => handleEdit(item.id, 'mrp', e.target.value)}
-                          className={`w-24 px-2 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                          className={`w-24 px-2 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-primary-500 ${
                             editedProducts[item.id]?.mrp !== undefined ? 'border-amber-400 bg-amber-50' : 'border-gray-300'
                           }`}
                         />
@@ -239,7 +239,7 @@ export default function BulkInventoryPage() {
                           step="0.01"
                           value={getDisplayValue(item, 'salePrice')}
                           onChange={(e) => handleEdit(item.id, 'salePrice', e.target.value)}
-                          className={`w-24 px-2 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                          className={`w-24 px-2 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-primary-500 ${
                             editedProducts[item.id]?.salePrice !== undefined ? 'border-amber-400 bg-amber-50' : 'border-gray-300'
                           }`}
                         />
@@ -250,7 +250,7 @@ export default function BulkInventoryPage() {
                           value={getDisplayValue(item, 'stock')}
                           onChange={(e) => handleEdit(item.id, 'stock', e.target.value)}
                           disabled={!isVariant && product.productType === 'SERVICE'}
-                          className={`w-20 px-2 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+                          className={`w-20 px-2 py-1.5 text-sm border rounded-md focus:outline-none focus:ring-1 focus:ring-primary-500 ${
                             (!isVariant && product.productType === 'SERVICE') ? 'bg-gray-100 cursor-not-allowed opacity-50' :
                             editedProducts[item.id]?.stock !== undefined ? 'border-amber-400 bg-amber-50' : 'border-gray-300'
                           }`}
@@ -265,10 +265,10 @@ export default function BulkInventoryPage() {
                       <tr key={product.id} className="hover:bg-gray-50">
                         <td className="px-6 py-3 text-sm text-gray-900 font-medium">
                           <div className="truncate max-w-[200px] sm:max-w-[300px]">{product.name}</div>
-                          <div className="text-[10px] text-indigo-500 font-semibold mt-1">{product.productType}</div>
+                          <div className="text-[10px] text-primary-500 font-semibold mt-1">{product.productType}</div>
                         </td>
                         <td colSpan={4} className="px-6 py-3 text-center text-sm text-gray-500 bg-gray-50/50">
-                          Complex product. Please <a href={`/products/${product.id}/edit`} className="text-indigo-600 font-medium hover:underline">edit individually</a> to manage batches or serials.
+                          Complex product. Please <a href={`/products/${product.id}/edit`} className="text-primary-600 font-medium hover:underline">edit individually</a> to manage batches or serials.
                         </td>
                       </tr>
                     );

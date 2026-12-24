@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { unwrapAction } from '@/lib/unwrapAction';
-import { PERMISSIONS, hasClientPermission, Permission } from "@/lib/permissions.client";
+import { PERMISSION_GROUPS, permissionLabel } from "@/lib/permissions.client";
 import { createRole, updateRole, deleteRole } from '@/lib/actions/roles';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
-import { Plus, Edit2, Trash2, Shield, X, Check } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { cn } from '@/lib/ui/cn';
+import { Plus, Pencil, Trash2, Shield, X, Lock } from 'lucide-react';
+
+const TOTAL_PERMISSIONS = PERMISSION_GROUPS.reduce((n, g) => n + g.items.length, 0);
 
 export default function RolesClient({ initialRoles }: { initialRoles: any[] }) {
   const { addToast } = useToast();
@@ -37,10 +42,25 @@ export default function RolesClient({ initialRoles }: { initialRoles: any[] }) {
     setIsModalOpen(true);
   };
 
+  // Escape closes the dialog (unless a save is in flight).
+  useEffect(() => {
+    if (!isModalOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !loading) setIsModalOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isModalOpen, loading]);
+
   const togglePermission = (perm: string) => {
-    setSelectedPermissions(prev => 
+    setSelectedPermissions(prev =>
       prev.includes(perm) ? prev.filter(p => p !== perm) : [...prev, perm]
     );
+  };
+
+  const toggleGroup = (keys: string[]) => {
+    setSelectedPermissions(prev => {
+      const allOn = keys.every(k => prev.includes(k));
+      return allOn ? prev.filter(p => !keys.includes(p)) : [...new Set([...prev, ...keys])];
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -52,9 +72,11 @@ export default function RolesClient({ initialRoles }: { initialRoles: any[] }) {
       if (editingRole) {
         const updated = unwrapAction(await updateRole(editingRole.id, name, selectedPermissions));
         setRoles(roles.map(r => r.id === updated.id ? { ...updated, _count: r._count } : r));
+        addToast('success', `${updated.name} updated`);
       } else {
         const created = unwrapAction(await createRole(name, selectedPermissions));
         setRoles([...roles, { ...created, _count: { users: 0 } }]);
+        addToast('success', `${created.name} created`);
       }
       setIsModalOpen(false);
     } catch (err: any) {
@@ -78,132 +100,168 @@ export default function RolesClient({ initialRoles }: { initialRoles: any[] }) {
 
   return (
     <div>
-      <div className="mb-6 flex justify-end">
-        <button
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Create Role
-        </button>
+      <div className="mb-5 flex justify-end">
+        <Button onClick={openCreateModal}>
+          <Plus className="h-4 w-4" aria-hidden />
+          New role
+        </Button>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {roles.map(role => (
-          <div key={role.id} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-lg shadow-gray-200/40 relative group">
-            <div className="flex justify-between items-start mb-4">
-              <div className="flex items-center gap-2">
-                <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
-                  <Shield className="h-5 w-5" />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {roles.map(role => {
+          const isOwner = role.name === 'Owner';
+          const users = role._count?.users ?? 0;
+          return (
+            <section key={role.id} className="flex flex-col rounded-2xl border border-gray-200/80 bg-white p-5 shadow-card">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                    {isOwner ? <Lock className="h-5 w-5" aria-hidden /> : <Shield className="h-5 w-5" aria-hidden />}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-base font-semibold text-gray-900">{role.name}</h3>
+                    <p className="text-sm text-gray-500">
+                      {users} team member{users === 1 ? '' : 's'}
+                    </p>
+                  </div>
                 </div>
-                <h3 className="text-lg font-bold text-gray-900">{role.name}</h3>
-              </div>
-              <div className="flex gap-2">
-                {role.name !== 'Owner' && (
-                  <>
-                    <button onClick={() => openEditModal(role)} className="text-gray-400 hover:text-indigo-600 transition-colors">
-                      <Edit2 className="h-4 w-4" />
+                {!isOwner && (
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(role)}
+                      aria-label={`Edit ${role.name}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden />
                     </button>
-                    {role._count.users === 0 && (
-                      <button onClick={() => handleDelete(role.id)} className="text-gray-400 hover:text-rose-600 transition-colors">
-                        <Trash2 className="h-4 w-4" />
+                    {users === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(role.id)}
+                        aria-label={`Delete ${role.name}`}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden />
                       </button>
                     )}
-                  </>
+                  </div>
                 )}
               </div>
-            </div>
-            
-            <p className="text-sm text-gray-500 mb-4">
-              Assigned to {role._count.users} user{role._count.users !== 1 && 's'}
-            </p>
 
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Permissions</p>
-              <div className="flex flex-wrap gap-2">
-                {role.permissions.map((perm: string) => (
-                  <span key={perm} className="inline-flex items-center rounded-md bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600 ring-1 ring-inset ring-gray-500/10">
-                    {perm.replace('_', ' ')}
-                  </span>
-                ))}
-                {role.permissions.length === 0 && (
-                  <span className="text-sm text-gray-400 italic">No permissions</span>
+              <div className="mt-4 border-t border-gray-100 pt-4">
+                <p className="mb-2 flex items-center justify-between text-xs font-medium text-gray-500">
+                  <span>Can do</span>
+                  <span className="tabular-nums">{role.permissions.length} of {TOTAL_PERMISSIONS}</span>
+                </p>
+                {role.permissions.length === 0 ? (
+                  <p className="text-sm text-gray-500">Nothing yet. Edit the role to give it access.</p>
+                ) : (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {role.permissions.map((perm: string) => (
+                      <li key={perm}><Badge tone="neutral">{permissionLabel(perm)}</Badge></li>
+                    ))}
+                  </ul>
                 )}
+                {isOwner && <p className="mt-3 text-xs text-gray-500">The owner role always has full access and can&apos;t be changed.</p>}
               </div>
-            </div>
-          </div>
-        ))}
+            </section>
+          );
+        })}
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-              <h2 className="text-xl font-bold text-gray-800">
-                {editingRole ? 'Edit Role' : 'Create New Role'}
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-gray-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          onMouseDown={(e) => { if (e.target === e.currentTarget && !loading) setIsModalOpen(false); }}
+        >
+          <div role="dialog" aria-modal="true" aria-labelledby="role-dialog-title" className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-pop sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 sm:px-6">
+              <h2 id="role-dialog-title" className="text-lg font-semibold text-gray-900">
+                {editingRole ? `Edit ${editingRole.name}` : 'New role'}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-600">
-                <X className="h-5 w-5" />
+              <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+                <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6">
-              {error && (
-                <div className="mb-6 rounded-lg bg-rose-50 p-4 text-sm text-rose-600 border border-rose-200">
-                  {error}
-                </div>
-              )}
+            <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
+                {error && (
+                  <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {error}
+                  </div>
+                )}
 
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Role Name</label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="e.g. Inventory Manager"
-                  className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                />
+                <div>
+                  <label htmlFor="role-name" className="mb-1.5 block text-sm font-medium text-gray-700">Role name</label>
+                  <input
+                    id="role-name"
+                    type="text"
+                    required
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    placeholder="e.g. Shift manager"
+                    className="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                  />
+                </div>
+
+                <fieldset>
+                  <legend className="mb-1 text-sm font-medium text-gray-700">What can this role do?</legend>
+                  <p className="mb-4 text-xs text-gray-500">{selectedPermissions.length} of {TOTAL_PERMISSIONS} selected</p>
+                  <div className="space-y-5">
+                    {PERMISSION_GROUPS.map(group => {
+                      const keys = group.items.map(i => i.key as string);
+                      const onCount = keys.filter(k => selectedPermissions.includes(k)).length;
+                      return (
+                        <div key={group.title}>
+                          <div className="mb-2 flex items-center justify-between">
+                            <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{group.title}</h3>
+                            {keys.length > 1 && (
+                              <button type="button" onClick={() => toggleGroup(keys)} className="rounded-md px-2 py-1 text-xs font-semibold text-primary-700 hover:bg-primary-50">
+                                {onCount === keys.length ? 'Clear all' : 'Select all'}
+                              </button>
+                            )}
+                          </div>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {group.items.map(item => {
+                              const checked = selectedPermissions.includes(item.key);
+                              return (
+                                <label
+                                  key={item.key}
+                                  className={cn(
+                                    'flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-primary-500/30',
+                                    checked ? 'border-primary-300 bg-primary-50/60' : 'border-gray-200 hover:bg-gray-50',
+                                  )}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => togglePermission(item.key)}
+                                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 accent-primary-600"
+                                  />
+                                  <span className="min-w-0">
+                                    <span className="block text-sm font-medium text-gray-900">{item.label}</span>
+                                    <span className="mt-0.5 block text-xs text-gray-500">{item.description}</span>
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </fieldset>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">Permissions</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto p-1">
-                  {Object.keys(PERMISSIONS).map((perm) => (
-                    <label 
-                      key={perm} 
-                      className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                        selectedPermissions.includes(perm) 
-                          ? 'border-indigo-600 bg-indigo-50/50' 
-                          : 'border-gray-200 hover:bg-gray-50'
-                      }`}
-                    >
-                      <div className={`flex h-5 w-5 items-center justify-center rounded border ${
-                        selectedPermissions.includes(perm) ? 'bg-indigo-600 border-indigo-600' : 'border-gray-300 bg-white'
-                      }`}>
-                        {selectedPermissions.includes(perm) && <Check className="h-3 w-3 text-white" />}
-                      </div>
-                      <span className="text-sm font-medium text-gray-700">{perm.replace('_', ' ')}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-8 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="rounded-lg px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
-                >
+              <div className="flex justify-end gap-2 border-t border-gray-100 bg-gray-50/60 px-5 py-4 sm:px-6">
+                <Button type="button" variant="ghost" onClick={() => setIsModalOpen(false)} disabled={loading}>
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 transition-colors disabled:opacity-50"
-                >
-                  {loading ? 'Saving...' : 'Save Role'}
-                </button>
+                </Button>
+                <Button type="submit" disabled={loading}>
+                  {loading ? 'Saving…' : editingRole ? 'Save changes' : 'Create role'}
+                </Button>
               </div>
             </form>
           </div>

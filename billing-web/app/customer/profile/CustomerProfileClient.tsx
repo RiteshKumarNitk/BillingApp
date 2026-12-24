@@ -106,7 +106,7 @@ export default function CustomerProfileClient() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-32">
-        <Loader2 className="w-6 h-6 text-indigo-500 animate-spin" />
+        <Loader2 className="w-6 h-6 text-primary-500 animate-spin" />
       </div>
     );
   }
@@ -128,7 +128,7 @@ export default function CustomerProfileClient() {
       </div>
 
       {/* Profile Summary Card */}
-      <div className="bg-gradient-to-br from-indigo-500 to-violet-600 rounded-2xl p-5 text-white shadow-lg shadow-indigo-500/25">
+      <div className="bg-gradient-to-br from-primary-500 to-primary-600 rounded-2xl p-5 text-white shadow-lg shadow-primary-500/25">
         <div className="flex items-center gap-4 mb-4">
           <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
             <User className="w-7 h-7 text-white" />
@@ -182,7 +182,7 @@ export default function CustomerProfileClient() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-gray-900"
+              className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-gray-900"
             />
           </div>
         </div>
@@ -212,7 +212,7 @@ export default function CustomerProfileClient() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Phone number"
-              className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-gray-900"
+              className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-gray-900"
             />
           </div>
         </div>
@@ -236,7 +236,7 @@ export default function CustomerProfileClient() {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Enter current password"
-                  className="w-full pl-9 pr-10 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-gray-900"
+                  className="w-full pl-9 pr-10 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-gray-900"
                 />
                 <button
                   type="button"
@@ -258,7 +258,7 @@ export default function CustomerProfileClient() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="At least 6 characters"
                   minLength={6}
-                  className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-gray-900"
+                  className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-gray-900"
                 />
               </div>
             </div>
@@ -269,7 +269,7 @@ export default function CustomerProfileClient() {
         <button
           type="submit"
           disabled={saving}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-semibold hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50 transition-all shadow-lg shadow-indigo-500/25 active:scale-[0.98]"
+          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-primary-600 to-primary-600 text-white text-sm font-semibold hover:from-primary-500 hover:to-primary-500 disabled:opacity-50 transition-all shadow-lg shadow-primary-500/25 active:scale-[0.98]"
         >
           {saving ? (
             <Loader2 className="w-4 h-4 animate-spin" />

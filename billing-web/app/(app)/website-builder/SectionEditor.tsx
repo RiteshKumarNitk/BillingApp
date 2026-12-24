@@ -13,7 +13,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-const inputClass = "w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500";
+const inputClass = "w-full text-sm border-gray-300 rounded-md shadow-sm focus:border-primary-500 focus:ring-primary-500";
 
 function TextInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return <input type="text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={inputClass} />;
@@ -72,7 +72,7 @@ function ListEditor<T extends Record<string, any>>({
           <div className="space-y-2">{renderFields(item, (patch) => update(index, patch))}</div>
         </div>
       ))}
-      <button type="button" onClick={add} className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-blue-600 border border-dashed border-blue-300 rounded-lg hover:bg-blue-50">
+      <button type="button" onClick={add} className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-primary-600 border border-dashed border-primary-300 rounded-lg hover:bg-primary-50">
         <Plus className="w-3.5 h-3.5" /> Add {itemLabel}
       </button>
     </div>

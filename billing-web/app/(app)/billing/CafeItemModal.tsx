@@ -68,7 +68,7 @@ export default function CafeItemModal({ product, onClose, onConfirm }: CafeItemM
                     type="button"
                     onClick={() => setVariantId(v.id)}
                     className={`px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-colors ${
-                      variantId === v.id ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      variantId === v.id ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'
                     }`}
                   >
                     {v.name}<br /><span className="font-normal text-xs">₹{v.salePrice.toFixed(2)}</span>
@@ -104,7 +104,7 @@ export default function CafeItemModal({ product, onClose, onConfirm }: CafeItemM
                         type="checkbox"
                         checked={selectedAddOnIds.has(a.id)}
                         onChange={() => toggleAddOn(a.id)}
-                        className="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500"
+                        className="w-5 h-5 rounded text-primary-600 focus:ring-primary-500"
                       />
                       <span className="text-sm font-medium text-gray-800">{a.name}</span>
                     </span>
@@ -133,7 +133,7 @@ export default function CafeItemModal({ product, onClose, onConfirm }: CafeItemM
           <button
             type="button"
             onClick={handleConfirm}
-            className="w-full py-3.5 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition-colors"
+            className="w-full py-3.5 rounded-xl bg-primary-600 text-white font-bold hover:bg-primary-700 transition-colors"
           >
             Add {quantity} to Order — ₹{(unitPrice * quantity).toFixed(2)}
           </button>

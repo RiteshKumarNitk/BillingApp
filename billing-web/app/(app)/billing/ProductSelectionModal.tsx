@@ -87,7 +87,7 @@ export default function ProductSelectionModal({
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-slide-up">
         <div className="flex items-center justify-between p-5 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-sm">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-500 flex items-center justify-center text-white shadow-sm">
               {typeIcon()}
             </div>
             <div>
@@ -114,15 +114,15 @@ export default function ProductSelectionModal({
                   onClick={() => setSelectedVariant(v)}
                   className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition-all ${
                     selectedVariant?.id === v.id
-                      ? 'border-indigo-500 ring-2 ring-indigo-100 bg-indigo-50'
+                      ? 'border-primary-500 ring-2 ring-primary-100 bg-primary-50'
                       : 'border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                      selectedVariant?.id === v.id ? 'border-indigo-500' : 'border-gray-300'
+                      selectedVariant?.id === v.id ? 'border-primary-500' : 'border-gray-300'
                     }`}>
-                      {selectedVariant?.id === v.id && <div className="w-2.5 h-2.5 rounded-full bg-indigo-500" />}
+                      {selectedVariant?.id === v.id && <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />}
                     </div>
                     <div>
                       <p className="font-medium text-gray-900 text-sm">{v.name}</p>
@@ -130,7 +130,7 @@ export default function ProductSelectionModal({
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-indigo-600">₹{v.salePrice.toFixed(2)}</p>
+                    <p className="font-semibold text-primary-600">₹{v.salePrice.toFixed(2)}</p>
                     {v.mrp > v.salePrice && (
                       <p className="text-[10px] text-gray-400 line-through">₹{v.mrp.toFixed(2)}</p>
                     )}
@@ -158,7 +158,7 @@ export default function ProductSelectionModal({
                     step={product.allowDecimal ? '0.001' : '1'}
                     value={weight}
                     onChange={(e) => setWeight(e.target.value)}
-                    className="w-full text-lg p-3.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-gray-900 bg-white tabular-nums"
+                    className="w-full text-lg p-3.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none text-gray-900 bg-white tabular-nums"
                     autoFocus
                   />
                   <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-400 font-medium">
@@ -166,12 +166,12 @@ export default function ProductSelectionModal({
                   </span>
                 </div>
               </div>
-              <div className="bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded-xl flex justify-between items-center border border-indigo-100/50">
+              <div className="bg-gradient-to-r from-primary-50 to-primary-50 p-4 rounded-xl flex justify-between items-center border border-primary-100/50">
                 <div>
                   <span className="text-sm text-gray-600 font-medium">Total Price</span>
                   <p className="text-xs text-gray-400">{weight || '0'} × ₹{product.salePrice.toFixed(2)}</p>
                 </div>
-                <span className="text-2xl font-bold text-indigo-600 tabular-nums">
+                <span className="text-2xl font-bold text-primary-600 tabular-nums">
                   ₹{((parseFloat(weight) || 0) * product.salePrice).toFixed(2)}
                 </span>
               </div>
@@ -186,15 +186,15 @@ export default function ProductSelectionModal({
                   onClick={() => setSelectedBatch(b)}
                   className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition-all ${
                     selectedBatch?.id === b.id
-                      ? 'border-indigo-500 ring-2 ring-indigo-100 bg-indigo-50'
+                      ? 'border-primary-500 ring-2 ring-primary-100 bg-primary-50'
                       : 'border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                      selectedBatch?.id === b.id ? 'border-indigo-500' : 'border-gray-300'
+                      selectedBatch?.id === b.id ? 'border-primary-500' : 'border-gray-300'
                     }`}>
-                      {selectedBatch?.id === b.id && <div className="w-2.5 h-2.5 rounded-full bg-indigo-500" />}
+                      {selectedBatch?.id === b.id && <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />}
                     </div>
                     <div>
                       <p className="font-medium text-gray-900 text-sm">Batch: {b.batchNumber}</p>
@@ -225,19 +225,19 @@ export default function ProductSelectionModal({
                   onClick={() => setSelectedSerial(s)}
                   className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition-all ${
                     selectedSerial?.id === s.id
-                      ? 'border-indigo-500 ring-2 ring-indigo-100 bg-indigo-50'
+                      ? 'border-primary-500 ring-2 ring-primary-100 bg-primary-50'
                       : 'border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                      selectedSerial?.id === s.id ? 'border-indigo-500' : 'border-gray-300'
+                      selectedSerial?.id === s.id ? 'border-primary-500' : 'border-gray-300'
                     }`}>
-                      {selectedSerial?.id === s.id && <div className="w-2.5 h-2.5 rounded-full bg-indigo-500" />}
+                      {selectedSerial?.id === s.id && <div className="w-2.5 h-2.5 rounded-full bg-primary-500" />}
                     </div>
                     <span className="font-mono text-sm text-gray-900">{s.serialNumber}</span>
                   </div>
-                  {selectedSerial?.id === s.id && <Check className="w-4 h-4 text-indigo-600" />}
+                  {selectedSerial?.id === s.id && <Check className="w-4 h-4 text-primary-600" />}
                 </button>
               ))}
               {(!product.serials || product.serials.filter((s:any) => s.status === 'AVAILABLE').length === 0) && (
@@ -265,7 +265,7 @@ export default function ProductSelectionModal({
               (product.productType === 'SERIAL' && !selectedSerial) ||
               (product.productType === 'WEIGHT' && (isNaN(parseFloat(weight)) || parseFloat(weight) <= 0))
             }
-            className="px-6 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-sm font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+            className="px-6 py-2.5 bg-gradient-to-r from-primary-500 to-primary-500 text-white text-sm font-semibold rounded-xl hover:from-primary-600 hover:to-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
           >
             Add to Bill
           </button>

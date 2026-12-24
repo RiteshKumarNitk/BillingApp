@@ -3,6 +3,52 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
+## 2026-12-24 — Premium UI redesign and design system (on `main`)
+
+Details: `UI_UX_AUDIT.md` (what changed per screen), `UI_DESIGN_SYSTEM.md` (the rules),
+`docs/ui/` (before and after screenshots). No database schema change; no change to POS
+calculations, transactions, authentication, permissions or subscription logic.
+
+### Added
+- Design tokens in `app/globals.css`: CafeOS coral (`primary-*`, AA-contrast action colour), warm
+  neutrals replacing Tailwind's gray, Inter + Fraunces, shadow levels, focus ring, reduced motion.
+- Shared components in `components/ui`: Button, Card, PageHeader, StatCard, Badge/StatusBadge,
+  EmptyState, Skeleton, Pagination, Logo. Helpers in `lib/ui` (format, status, chart theme,
+  navigation, cn).
+- Plain-language permission names and groups (`PERMISSION_GROUPS`, `permissionLabel` in
+  `lib/permissions.client.ts`) with a unit test.
+- `lib/customer/requireCustomerPage.ts`: server-side sign-in check for the customer portal pages.
+- `lib/tenantTime.ts`: `dayKeyInTz`, `dayRangeInTz`, `tzFormatter`.
+- `lib/marketing/plans.ts`: website prices read from the live plan table (home page and pricing).
+- CafeOS app icon (`app/icon.svg`, `app/apple-icon.png`) and product screenshots in `public/showcase/`.
+
+### Changed
+- App shell: grouped, permission-aware sidebar with a remembered icon-rail mode; top bar with
+  breadcrumbs, "New bill" and the user menu.
+- Redesigned: marketing site (home, features, pricing, about, contact, FAQ), sign-in and sign-up,
+  owner dashboard, POS (display only), orders, kitchen, products, transactions, customers and the
+  customer page, reports, roles & access, plan & billing usage, superadmin overview and tenants,
+  bill page, customer portal theme and header.
+- Platform subscription invoices name CafeOS as the issuer with the real contact details; emails
+  default to a "CafeOS Support" sender.
+
+### Removed
+- Invented testimonials, unverified statistics, the "Launch offer, limited time" strip, wrong FAQ
+  claims, and "Delivery in 10 minutes" / "Your location" in the customer portal (L22).
+- Unused landing components (WhyChoose, FeatureFlow, DashboardShowcase, Industries, Benefits,
+  Testimonials) and the old `favicon.ico`.
+
+### Fixed
+- Role permissions couldn't be changed on the web: the picker's checkboxes did nothing (M20).
+- Dates on the dashboard, transactions, bill page and customer pages used the server's UTC time
+  instead of the cafe's time zone (M21).
+- Dashboard "Low stock" link ignored by the product list (L17); customer bill count capped at 50
+  (L18); plan name and unlimited limits on Plan & billing (L19); a database query per keystroke in
+  product search (L20); fake issuer and bank details on platform invoices (L21); hardcoded
+  "All systems operational" on the superadmin overview (L23).
+- Customer portal showed "Failed to load." to signed-out visitors (U13); product names cut off on
+  phones (U14); raw payment codes and a stretched bar in charts (U15).
+
 ## 2026-12-24 — Promo videos; fixes found while recording them (on `main`)
 
 ### Added

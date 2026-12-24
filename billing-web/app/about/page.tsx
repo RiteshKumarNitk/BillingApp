@@ -44,7 +44,7 @@ export default function AboutPage() {
         <div className="grid gap-8 sm:grid-cols-3">
           {values.map((value) => (
             <div key={value.title} className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 shadow-sm">
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-500 shadow-sm">
                 <value.icon className="h-5 w-5 text-white" />
               </div>
               <h3 className="text-lg font-bold text-gray-900">{value.title}</h3>
