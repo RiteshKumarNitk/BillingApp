@@ -21,7 +21,7 @@ Re-run on the final code of the branch, same local setup as below: production bu
 | Discover API (`scripts/qa/discover.cjs`) | **23 / 23 pass** |
 | Dashboard, by eye | "7 days" shows 7 bars (12/18–12/24) where it showed 8 with a near-empty first one |
 
-## 2026-12-25 — Discover in the customer app (branch `feature/discover`, not deployed)
+## 2026-12-25 — Discover in the customer app (branch `feature/discover`, deployed the same day)
 
 Run on a disposable local PostgreSQL 17 database (Docker) with all 13 migrations applied, against
 billing-web on `localhost:3217` and the app's web build (`flutter build web --release`). Uploads went

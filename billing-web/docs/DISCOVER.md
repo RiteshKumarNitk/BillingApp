@@ -195,7 +195,7 @@ Results of the last run: [QA_TEST_REPORT.md](QA_TEST_REPORT.md).
 
 ## Before release
 
-- Run migration `20261225100000_discover` on production before deploying the code.
+- ~~Run migration `20261225100000_discover` on production.~~ Done 2026-12-25.
 - Add Discover to the website's privacy policy and account-deletion page (reviews, likes, saves,
   owner photos and videos), and to the Play Store Data safety form (`cafeos-app/docs/RELEASE.md`).
 - Decide who handles reports, and how quickly (no moderation screen yet).

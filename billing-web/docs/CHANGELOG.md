@@ -3,10 +3,11 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
-## 2026-12-25 — Discover: cafe reels in the customer app (branch `feature/discover`, not deployed)
+## 2026-12-25 — Discover: cafe reels in the customer app (deployed 2026-12-25)
 
-Details: `DISCOVER.md`. One additive migration (`20261225100000_discover`), **not applied to
-production**. No change to billing, POS, orders, menu management, Website Studio, permissions or
+Details: `DISCOVER.md`. One additive migration (`20261225100000_discover`), applied to
+production on 2026-12-25 after the code was merged (the live Discover feed answered before and
+after as expected; nothing else uses the new tables). No change to billing, POS, orders, menu management, Website Studio, permissions or
 existing APIs: Discover has its own routes under `/api/mobile/discover` and its own tables. The one
 exception is a separate bug fix found while recording the videos (L29, daily charts), in its own
 commit.

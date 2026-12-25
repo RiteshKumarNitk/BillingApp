@@ -60,7 +60,7 @@ comments: `.env.example`.
 | Drift | `.env` database: none except `SubscriptionPlan.allowedThemes` being `NOT NULL` there (stricter than the baseline; harmless) |
 | Index bloat | `.env` database: ~250 MB of empty index pages from the October load test. `REINDEX TABLE CONCURRENTLY` on 8 tables would reclaim it (a write; not done) |
 | `pg_stat_statements` | not installed on the `.env` database; recommended on production for query monitoring |
-| Discover migration `20261225100000_discover` (branch `feature/discover`) | **not applied to production.** Additive (5 new tables). Run `prisma migrate deploy` on production **before** merging the branch, or the Discover routes fail (nothing else uses the tables). See `DATABASE_CHANGELOG.md` and `DISCOVER.md` |
+| Discover migration `20261225100000_discover` | **Applied to production 2026-12-25.** Additive (5 new tables). After it, `GET /api/mobile/discover/feed` on production answers 200 and the music files are served. See `DATABASE_CHANGELOG.md` and `DISCOVER.md` |
 | Website Studio migration `20261224100000_website_studio_drafts` | **applied to production 2026-12-24**, then the code was merged and deployed. Additive (3 nullable columns, 2 new tables). The owner asked to skip the Neon backup branch; Neon's built-in restore window still applies. See `DATABASE_CHANGELOG.md` |
 
 **Reaching Neon from this machine:** on 2026-12-24 the PC's DNS resolved Neon and the migrations ran

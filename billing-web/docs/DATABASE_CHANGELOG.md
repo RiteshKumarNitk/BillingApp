@@ -11,8 +11,9 @@ Applied migrations are never edited. A change always ships as a new migration.
 
 ## 20261225100000_discover — Discover reels in the customer app
 
-**Status:** **not applied to production.** Applied to a throwaway local PostgreSQL 17 database and
-tested there (see below). Branch `feature/discover`.
+**Status:** **applied to production on 2026-12-25** (`prisma migrate deploy`; `migrate status`
+then reported the schema up to date). Tested first on a throwaway local PostgreSQL 17 database
+(see below).
 
 **Why:** cafes post photos and videos to the customer app's Discover tab; customers like, save,
 review and report them. Details: [DISCOVER.md](DISCOVER.md).

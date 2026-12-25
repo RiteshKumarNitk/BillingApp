@@ -86,9 +86,8 @@ Completing an online order records the sale, deducts stock and credits loyalty p
 - **Online payment in the app:** there is none; customers pay at the cafe.
 - **Map view:** it exists, but its map tiles don't draw in the headless capture, so it isn't shown.
 - **Delivery:** the POS has a Delivery order type, but the customer app has no delivery flow.
-- **Discover is not live yet.** It is built and tested, but it reaches customers only after it is
-  merged, its database migration runs on production, and the new app version is on Google Play (see
-  "Before publishing").
+- **Discover is live on the server (2026-12-25), not in a released app yet.** Customers get it
+  with the first app version on Google Play (see "Before publishing").
 - **Store links and store QR codes:** the app isn't on Google Play yet. The videos say "Coming soon to
   Android". `videos/brand.cjs` has a switch for when it is live.
 
@@ -189,9 +188,9 @@ Run on the final renders of 2026-12-25 (re-recorded with Discover and Website St
 ## Before publishing
 
 1. Watch each video in full.
-2. **Don't post the videos before Discover is live.** All five show it: it must be merged, its
-   migration run on production, and the app with Discover released. Until then, cut the Discover
-   scenes or wait.
+2. **Don't post the videos before the app with Discover is released.** All five show it. The
+   server side is live (merged and migrated on 2026-12-25); the app still has to reach Google Play.
+   Until then, cut the Discover scenes or wait.
 3. Confirm the trial wording with the current plans (`videos/brand.cjs`, `trial`).
 4. When the app is on Google Play:
    - Set `appStatus: "live"` and `appStoreUrl` in `videos/brand.cjs`.
