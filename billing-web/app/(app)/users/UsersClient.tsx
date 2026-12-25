@@ -3,9 +3,13 @@
 import { useState } from 'react';
 import { unwrapAction } from '@/lib/unwrapAction';
 import { createTenantUser, deleteTenantUser } from '@/lib/actions/users';
+import { createPasswordLinkForUser } from '@/lib/actions/onboarding';
+import { ShareLinkPanel } from '@/components/onboarding/ShareLinkPanel';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
-import { Plus, Trash2, User, Mail, Shield, X } from 'lucide-react';
+import { Plus, Trash2, User, Mail, Shield, X, KeyRound } from 'lucide-react';
+
+type SharedLink = { title: string; url: string; expiresAt: string; emailSent: boolean; emailConfigured: boolean; name: string | null; email: string; phone: string | null; message: string };
 
 export default function UsersClient({ initialUsers, roles, currentUserId, isSuperAdmin = false }: { initialUsers: any[], roles: any[], currentUserId: string, isSuperAdmin?: boolean }) {
   const { addToast } = useToast();
@@ -21,6 +25,10 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [roleId, setRoleId] = useState('');
+  // Cafe staff get a link to choose their own password by default (docs/ONBOARDING.md).
+  const [passwordMode, setPasswordMode] = useState<'link' | 'manual'>(isSuperAdmin ? 'manual' : 'link');
+  const [shared, setShared] = useState<SharedLink | null>(null);
+  const [linkBusy, setLinkBusy] = useState<string | null>(null);
 
   const openCreateModal = () => {
     setName('');
@@ -28,6 +36,7 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
     setPhone('');
     setPassword('');
     setRoleId('');
+    setPasswordMode(isSuperAdmin ? 'manual' : 'link');
     setError(null);
     setIsModalOpen(true);
   };
@@ -38,20 +47,36 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
     setError(null);
 
     try {
-      unwrapAction(await createTenantUser({ 
-        name, 
-        email, 
-        phone, 
-        password, 
+      const created = unwrapAction(await createTenantUser({
+        name,
+        email,
+        phone,
+        password: passwordMode === 'manual' ? password : '',
         tenantRoleId: isSuperAdmin ? undefined : roleId,
-        isSuperAdminUser: isSuperAdmin 
+        isSuperAdminUser: isSuperAdmin,
+        passwordMode,
       }));
+      if (created.link) {
+        setIsModalOpen(false);
+        setLoading(false);
+        setShared({ title: `Send ${created.name || 'them'} their invite link`, ...created.link, name: created.name, email: created.email, phone: phone || null, message: `Hi ${created.name || ''}, you're added to our cafe on CafeOS. Choose your password here (works once): ` });
+        return;
+      }
       // Reload the page to get fresh data instead of complex client state sync
       window.location.reload();
     } catch (err: any) {
       setError(err.message || 'Failed to create user');
       setLoading(false);
     }
+  };
+
+  const handlePasswordLink = async (user: { id: string; name?: string | null; email: string }) => {
+    if (!(await confirm({ title: `Make a password link for ${user.name || user.email}?`, message: 'They can choose a new password with it for 24 hours. Their current password keeps working until they use it.', confirmLabel: 'Make link' }))) return;
+    setLinkBusy(user.id);
+    const res = await createPasswordLinkForUser(user.id);
+    setLinkBusy(null);
+    if (!res.ok) return addToast('error', res.error);
+    setShared({ title: `Password link for ${res.data.name || res.data.email}`, ...res.data, message: `Hi ${res.data.name || ''}, choose a new CafeOS password here (works once, for 24 hours): ` });
   };
 
   const handleDelete = async (userId: string) => {
@@ -133,6 +158,17 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                     {new Date(user.createdAt).toLocaleDateString()}
                   </td>
                   <td className="px-4 sm:px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                    {!isSuperAdmin && user.id !== currentUserId && user.role !== 'ADMIN' && (
+                      <button
+                        onClick={() => handlePasswordLink(user)}
+                        disabled={linkBusy === user.id}
+                        className="text-gray-400 hover:text-primary-700 transition-colors p-1 disabled:opacity-50"
+                        title="Password link"
+                        aria-label={`Make a password link for ${user.name || user.email}`}
+                      >
+                        <KeyRound className="h-5 w-5" />
+                      </button>
+                    )}
                     {user.id !== currentUserId && (
                       <button
                         onClick={() => handleDelete(user.id)}
@@ -198,16 +234,35 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                     placeholder="+91..."
                   />
                 </div>
+                {!isSuperAdmin && (
+                  <fieldset>
+                    <legend className="block text-sm font-medium text-gray-700 mb-1">Password</legend>
+                    <div className="space-y-2">
+                      <label className="flex items-start gap-2 text-sm text-gray-800">
+                        <input type="radio" name="passwordMode" checked={passwordMode === 'link'} onChange={() => setPasswordMode('link')} className="mt-0.5" />
+                        <span>Send them a link to choose it <span className="text-gray-500">(recommended)</span></span>
+                      </label>
+                      <label className="flex items-start gap-2 text-sm text-gray-800">
+                        <input type="radio" name="passwordMode" checked={passwordMode === 'manual'} onChange={() => setPasswordMode('manual')} className="mt-0.5" />
+                        <span>Set a temporary password now</span>
+                      </label>
+                    </div>
+                  </fieldset>
+                )}
+                {passwordMode === 'manual' && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Temporary Password</label>
                   <input
                     type="password"
                     required
+                    minLength={6}
+                    autoComplete="new-password"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     className="w-full rounded-lg border-gray-300 border px-4 py-2 focus:border-primary-500 focus:ring-primary-500 sm:text-sm text-gray-900"
                   />
                 </div>
+                )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Assign Role</label>
                   {isSuperAdmin ? (
@@ -243,10 +298,21 @@ export default function UsersClient({ initialUsers, roles, currentUserId, isSupe
                   disabled={loading}
                   className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-500 transition-colors disabled:opacity-50"
                 >
-                  {loading ? 'Creating...' : 'Create User'}
+                  {loading ? 'Creating...' : passwordMode === 'link' ? 'Add and get link' : 'Create User'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {shared && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={shared.title}>
+          <div className="w-full max-w-lg space-y-3">
+            <ShareLinkPanel title={shared.title} url={shared.url} expiresAt={shared.expiresAt} emailSent={shared.emailSent} emailConfigured={shared.emailConfigured} recipientName={shared.name} recipientEmail={shared.email} recipientPhone={shared.phone} message={shared.message} />
+            <div className="flex justify-end">
+              <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-gray-800 shadow hover:bg-gray-50">Done</button>
+            </div>
           </div>
         </div>
       )}

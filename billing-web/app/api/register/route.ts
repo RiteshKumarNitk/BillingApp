@@ -5,6 +5,7 @@ import { createDefaultRoles, seedTenantWorkspaceDefaults } from '@/lib/tenantOnb
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 import { sendEmail, EmailTemplates } from '@/lib/mail';
 import { SITE_URL } from '@/lib/marketing/seo';
+import { checkGstin, normalizeIndianMobile, ONBOARDING_BUSINESS_TYPE, phoneVariants } from '@/lib/onboarding/rules';
 
 // S1: public, unauthenticated tenant signup — each call creates a tenant + roles + shop + website,
 // so throttle it harder than customer signup. 5 registrations / hour per IP.
@@ -21,18 +22,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { name, email: rawEmail, password, tenantName, phone, address, gstin, businessType } = await request.json();
+    const { name, email: rawEmail, password, tenantName, phone: rawPhone, address, gstin: rawGstin } = await request.json();
     const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : rawEmail;
 
-    const VALID_BUSINESS_TYPES = ['CAFE', 'LAUNDRY', 'SALON'];
-    const normalizedBusinessType = VALID_BUSINESS_TYPES.includes(businessType) ? businessType : null;
-
     // Validate input
-    if (!name || !email || !password || !tenantName) {
+    if (!name || !email || !password || !tenantName || !rawPhone) {
       return NextResponse.json(
-        { error: 'All fields are required' },
+        { error: 'Please fill in your name, email, password, cafe name and mobile number' },
         { status: 400 }
       );
+    }
+
+    // Onboarding: the mobile number is how CafeOS reaches a new cafe (approval call, WhatsApp).
+    const phone = normalizeIndianMobile(String(rawPhone));
+    if (!phone) {
+      return NextResponse.json({ error: 'Enter a 10-digit Indian mobile number' }, { status: 400 });
+    }
+    // An optional GSTIN is printed on every bill, so a typo is caught here (format + check digit).
+    const gstin = typeof rawGstin === 'string' ? rawGstin.trim().toUpperCase() : '';
+    const gstinCheck = checkGstin(gstin);
+    if (gstinCheck.status === 'invalid') {
+      return NextResponse.json({ error: `GSTIN: ${gstinCheck.message}` }, { status: 400 });
     }
 
     if (password.length < 6) {
@@ -61,6 +71,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Tenant.phone is unique: a second cafe with the same mobile used to fail with a 500.
+    const phoneTaken = await prisma.tenant.findFirst({ where: { phone: { in: phoneVariants(phone) } }, select: { id: true } });
+    if (phoneTaken) {
+      return NextResponse.json(
+        { error: 'This mobile number is already registered with a cafe on CafeOS. Sign in to that account, or use another number.' },
+        { status: 400 }
+      );
+    }
+
     // Generate a unique domain to avoid conflicts
     const baseDomain = tenantName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'tenant';
     const uniqueSuffix = Math.random().toString(36).substring(2, 8);
@@ -75,11 +94,12 @@ export async function POST(request: NextRequest) {
           status: 'PENDING',
           contactPerson: name,
           email,
-          phone: phone || null,
-          address: address || null,
+          phone,
+          address: typeof address === 'string' && address.trim() ? address.trim() : null,
           gstin: gstin || null,
           subscriptionPlan: 'Starter',
-          businessType: normalizedBusinessType,
+          // CafeOS is for cafes only (docs/ONBOARDING.md).
+          businessType: ONBOARDING_BUSINESS_TYPE,
         }
       });
 
@@ -93,6 +113,7 @@ export async function POST(request: NextRequest) {
           email,
           password: hashedPassword,
           tenantId: tenant.id,
+          phone,
           tenantRoleId: ownerRoleId,
           role: 'ADMIN',
         }
@@ -129,6 +150,14 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error: any) {
+    // Two sign-ups racing for the same email or phone: say which, instead of a 500.
+    if (error?.code === 'P2002') {
+      const field = String(error?.meta?.target ?? '');
+      return NextResponse.json(
+        { error: field.includes('phone') ? 'This mobile number is already registered with a cafe on CafeOS.' : 'An account with this email already exists.' },
+        { status: 400 }
+      );
+    }
     console.error('Registration error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },

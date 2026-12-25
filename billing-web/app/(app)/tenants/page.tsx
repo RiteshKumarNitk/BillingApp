@@ -155,7 +155,7 @@ export default async function TenantsPage({
                   <div className="flex flex-col items-end gap-3 flex-shrink-0">
                     <StatusBadge status={tenant.status} />
                     <div className="flex items-center gap-2">
-                      <Link href={`/tenants/${tenant.id}`} className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-500 font-medium">View</Link>
+                      <Link href={`/tenants/${tenant.id}`} className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-500 font-medium">{tenant.status === 'PENDING' ? 'Review application' : 'View'}</Link>
                       <span className="text-gray-300">|</span>
                       <Link href={`/tenants/${tenant.id}/edit`} className="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900 font-medium">Edit</Link>
                       <span className="text-gray-300">|</span>

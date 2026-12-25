@@ -12,6 +12,7 @@ export default function StatusSelect({ defaultValue }: { defaultValue: string })
       <option value="ACTIVE">Active</option>
       <option value="INACTIVE">Inactive</option>
       <option value="PENDING">Pending approval</option>
+      <option value="REJECTED">Rejected</option>
     </select>
   );
 }

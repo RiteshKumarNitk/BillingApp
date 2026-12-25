@@ -13,8 +13,10 @@ import { SITE_URL } from "@/lib/marketing/seo";
 import { addDays, ensureStarterSubscription, newInvoiceNumber } from "@/lib/billing/subscriptionLifecycle";
 import { runAction, UserError, type ActionResult } from "@/lib/actionResult";
 import { hasPermission } from "@/lib/permissions";
+import { isEmailConfigured } from "@/lib/mail";
+import { issuePasswordLink, unusablePassword } from "@/lib/auth/passwordLink";
+import { checkGstin, LINK_PASSWORD_MIN, normalizeIndianMobile, ONBOARDING_BUSINESS_TYPE, phoneVariants } from "@/lib/onboarding/rules";
 
-const VALID_BUSINESS_TYPES = ['CAFE', 'LAUNDRY', 'SALON'];
 
 // Branding is shop-wide, so it takes the same right as the rest of Settings (MANAGE_USERS, see
 // app/api/settings/route.ts): previously any signed-in staff member could restyle the storefront.
@@ -54,25 +56,61 @@ async function requireSuperAdmin() {
   return session;
 }
 
-export async function createTenant(data: any) {
-  await requireSuperAdmin();
+export type CreatedTenant = {
+  tenantId: string;
+  name: string;
+  ownerEmail: string;
+  ownerName: string;
+  ownerPhone: string | null;
+  /** Set when the owner chooses their own password through a link (the default). */
+  link: { url: string; expiresAt: string; emailSent: boolean } | null;
+  emailConfigured: boolean;
+  welcomeEmailSent: boolean;
+};
+
+// Returns ActionResult (M12) so the superadmin sees "a tenant with this email already exists"
+// instead of a masked error, and gets the owner's set-password link to share (docs/ONBOARDING.md).
+export async function createTenant(data: any): Promise<ActionResult<CreatedTenant>> {
+  return runAction("createTenant", () => createTenantImpl(data));
+}
+
+async function createTenantImpl(data: Parameters<typeof createTenant>[0]): Promise<CreatedTenant> {
+  const session = await getServerSession(authOptions);
+  if (!session || session.user.role !== 'SUPERADMIN') throw new UserError("Only the CafeOS superadmin can add a cafe.");
+
+  // The owner either gets a link to choose their own password (default: the superadmin never
+  // knows it and it is never emailed) or the superadmin types one now.
+  const useLink = data.passwordMode !== 'manual';
+  data.email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : data.email;
+  data.name = typeof data.name === 'string' ? data.name.trim() : data.name;
 
   // Validate basic data
-  if (!data.name || !data.email || !data.password) {
-    throw new Error("Missing required fields (name, email, password)");
+  if (!data.name || !data.email) {
+    throw new UserError("Fill in the cafe name and the owner's email.");
+  }
+  if (!useLink && (typeof data.password !== 'string' || data.password.length < LINK_PASSWORD_MIN)) {
+    throw new UserError(`The owner's password needs at least ${LINK_PASSWORD_MIN} characters, or send them a link instead.`);
+  }
+  const gstinCheck = checkGstin(data.gstin);
+  if (gstinCheck.status === 'invalid') throw new UserError(`GSTIN: ${gstinCheck.message}`);
+  if (gstinCheck.status === 'valid') data.gstin = String(data.gstin).trim().toUpperCase();
+  if (await prisma.user.findFirst({ where: { email: { equals: data.email, mode: 'insensitive' } }, select: { id: true } })) {
+    throw new UserError("Someone already signs in with this email. Use a different email for the owner.");
   }
 
   // Check if email or phone already exists
   if (data.email) {
     const existingEmail = await prisma.tenant.findFirst({ where: { email: data.email } });
     if (existingEmail) {
-      throw new Error("A tenant with this email already exists.");
+      throw new UserError("A tenant with this email already exists.");
     }
   }
   if (data.phone) {
-    const existingPhone = await prisma.tenant.findFirst({ where: { phone: data.phone } });
+    // Stored like sign-ups (+91XXXXXXXXXX) when it is an Indian mobile; checked in every format.
+    data.phone = normalizeIndianMobile(data.phone) ?? String(data.phone).trim();
+    const existingPhone = await prisma.tenant.findFirst({ where: { phone: { in: phoneVariants(data.phone) } } });
     if (existingPhone) {
-      throw new Error("A tenant with this phone number already exists.");
+      throw new UserError("A tenant with this phone number already exists.");
     }
   }
 
@@ -83,7 +121,7 @@ export async function createTenant(data: any) {
   });
   
   if (!selectedPlan) {
-    throw new Error(`Invalid subscription plan selected: ${planName}`);
+    throw new UserError(`Invalid subscription plan selected: ${planName}`);
   }
 
   // Generate unique domain
@@ -124,7 +162,8 @@ export async function createTenant(data: any) {
     currency: data.currency || 'INR',
     timezone: data.timezone || 'Asia/Kolkata',
     aadharCardUrl: data.aadharCardUrl || null,
-    businessType: VALID_BUSINESS_TYPES.includes(data.businessType) ? data.businessType : null,
+    // CafeOS is for cafes only (docs/ONBOARDING.md).
+    businessType: ONBOARDING_BUSINESS_TYPE,
   };
 
   // Process Discount Code if provided (validated up front — a bad coupon must fail BEFORE any
@@ -158,13 +197,13 @@ export async function createTenant(data: any) {
     });
 
     if (!coupon || !coupon.isActive) {
-      throw new Error("Invalid or inactive discount code.");
+      throw new UserError("Invalid or inactive discount code.");
     }
     if (coupon.expiryDate && coupon.expiryDate < new Date()) {
-      throw new Error("Discount code has expired.");
+      throw new UserError("Discount code has expired.");
     }
     if (coupon.maxRedemptions && coupon.redemptions >= coupon.maxRedemptions) {
-      throw new Error("Discount code redemption limit reached.");
+      throw new UserError("Discount code redemption limit reached.");
     }
 
     if (coupon.discountType === "PERCENTAGE") {
@@ -184,9 +223,9 @@ export async function createTenant(data: any) {
   // any step rolls the whole creation back instead of orphaning a tenant with no login (the
   // previous behavior). bcrypt hashing is CPU-bound, so it's done up front outside the
   // transaction to keep the write window as short as possible.
-  const hashedPassword = await bcrypt.hash(data.password, 10);
+  const hashedPassword = await bcrypt.hash(useLink ? unusablePassword() : data.password, 10);
 
-  const tenant = await prisma.$transaction(async (tx) => {
+  const { tenant, ownerId } = await prisma.$transaction(async (tx) => {
     const createdTenant = await tx.tenant.create({ data: tenantCreateData });
     await seedTenantWorkspaceDefaults(tx, createdTenant);
 
@@ -229,7 +268,7 @@ export async function createTenant(data: any) {
           data: { redemptions: { increment: 1 } }
         });
         if (redeemed.count !== 1) {
-          throw new Error("Discount code redemption limit reached.");
+          throw new UserError("Discount code redemption limit reached.");
         }
       }
     }
@@ -238,7 +277,7 @@ export async function createTenant(data: any) {
     const ownerRoleId = await createDefaultRoles(tx, createdTenant.id);
 
     // Create tenant owner user
-    await tx.user.create({
+    const owner = await tx.user.create({
       data: {
         name: data.contactPerson || 'Admin User',
         email: data.email,
@@ -252,30 +291,52 @@ export async function createTenant(data: any) {
       }
     });
 
-    return createdTenant;
+    await tx.auditLog.create({
+      data: { tenantId: createdTenant.id, userId: session.user.id, action: "TENANT_CREATED_BY_ADMIN", details: `Added by ${session.user.email ?? "superadmin"}; owner ${useLink ? "gets a set-password link" : "was given a password"}.` },
+    });
+
+    return { tenant: createdTenant, ownerId: owner.id };
   });
 
-  // Send the owner their login credentials. Best-effort: the tenant is already fully created and
-  // functional, so a mailer outage logs and continues rather than failing the whole signup.
-  const loginUrl = `${SITE_URL}/auth/login`;
-  const emailResult = await sendEmail({
-    to: data.email,
-    subject: `Your ${tenant.name} CafeOS account is ready`,
-    html: EmailTemplates.OwnerWelcome(
-      data.contactPerson || 'Admin User',
-      tenant.name,
-      data.email,
-      data.password,
-      loginUrl
-    ),
-  });
-  if (!emailResult.success) {
-    console.error(`[createTenant] Welcome email to ${data.email} failed:`, emailResult.error);
+  // Best-effort: the tenant is already fully created, so a mailer outage logs and continues.
+  const emailConfigured = isEmailConfigured();
+  let link: CreatedTenant['link'] = null;
+  let welcomeEmailSent = false;
+  if (useLink) {
+    const issued = await issuePasswordLink(ownerId, 'invite', 'CafeOS');
+    link = { url: issued.url, expiresAt: issued.expiresAt.toISOString(), emailSent: issued.emailSent };
+  } else if (emailConfigured) {
+    const loginUrl = `${SITE_URL}/auth/login`;
+    const emailResult = await sendEmail({
+      to: data.email,
+      subject: `Your ${tenant.name} CafeOS account is ready`,
+      html: EmailTemplates.OwnerWelcome(
+        data.contactPerson || 'Admin User',
+        tenant.name,
+        data.email,
+        data.password,
+        loginUrl
+      ),
+    });
+    welcomeEmailSent = emailResult.success;
+    if (!emailResult.success) {
+      console.error(`[createTenant] Welcome email to ${data.email} failed:`, emailResult.error);
+    }
   }
 
   invalidatePublicCache();
   revalidatePath('/tenants');
-  return tenant;
+  revalidatePath('/admin/onboarding');
+  return {
+    tenantId: tenant.id,
+    name: tenant.name,
+    ownerEmail: data.email,
+    ownerName: data.contactPerson || 'Admin User',
+    ownerPhone: data.phone || null,
+    link,
+    emailConfigured,
+    welcomeEmailSent,
+  };
 }
 
 export async function updateTenant(tenantId: string, data: any) {
@@ -343,6 +404,10 @@ export async function toggleTenantStatus(tenantId: string) {
   });
 
   if (!tenant) throw new Error("Tenant not found");
+  // A new signup goes through Approve / Reject (lib/actions/onboarding.ts), which also emails the owner.
+  if (tenant.status === 'PENDING' || tenant.status === 'REJECTED') {
+    throw new Error("Use Approve on the application page for a cafe that is waiting for approval.");
+  }
 
   const newStatus = tenant.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
 

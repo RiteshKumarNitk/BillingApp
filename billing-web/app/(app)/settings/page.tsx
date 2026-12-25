@@ -28,6 +28,7 @@ export default async function SettingsPage() {
   if (!tenant) {
     return <div>Error: Tenant not found</div>;
   }
+  const shop = await prisma.shop.findFirst({ where: { tenantId: session.user.tenantId }, select: { upiId: true, footerText: true } });
 
   return (
     <div className="mx-auto max-w-4xl p-6">
@@ -38,7 +39,7 @@ export default async function SettingsPage() {
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
         <h2 className="text-xl font-semibold mb-6 text-gray-800 border-b pb-4">Business Information</h2>
-        <SettingsForm initialData={tenant} canEdit={await hasPermission('MANAGE_USERS')} />
+        <SettingsForm initialData={{ ...tenant, upiId: shop?.upiId ?? '', footerText: shop?.footerText ?? '' }} canEdit={await hasPermission('MANAGE_USERS')} />
       </div>
     </div>
   );

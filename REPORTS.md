@@ -7,11 +7,33 @@ Newest entries first. When adding a new report, keep the same structure: date, s
 
 ---
 
+## 2026-12-25 — Cafe onboarding (cafe-only, no payments)
+
+**Scope:** sign-up to first bill for new cafes in `billing-web`: approve or reject with a reason,
+clear sign-in messages, set-password links instead of typed passwords, a setup checklist, menu
+import (CSV, Excel, starter menu), UPI ID on bills, first-bill guide, trial-ending bar, and a
+superadmin follow-up list. Business type is now always `CAFE` for new sign-ups.
+**Status:** on `main`; no migration; payments untouched (trials and the existing dummy flows only).
+
+Found while building, both fixed:
+- **L30:** a sign-up with an already-registered mobile number crashed with a server error.
+- **L31:** the superadmin's Add a cafe page had three plan names written into the code, so adding a
+  cafe failed when the database plans were named differently.
+
+Still open: emails need SMTP in Vercel (until then the screens show links and WhatsApp messages);
+owners and staff can't reset a forgotten password themselves without SMTP.
+
+Tests (local disposable database): unit 98/98, onboarding browser 31/31, regression 71/71,
+Discover 23/23, type check and build clean. Details: `billing-web/docs/ONBOARDING.md`,
+`billing-web/docs/QA_TEST_REPORT.md`.
+
 ## 2026-12-25 — Discover: cafe reels in the customer app
 
 **Scope:** new Discover tab in `cafeos-app` and its backend in `billing-web`.
 **Status:** built and tested locally on branch `feature/discover`. **Not merged, and its migration
 is not on production.**
+**Update (later the same day):** merged and deployed, migration applied on production; Discover added
+to the privacy policy and terms; the superadmin Discover reports screen replaced SQL restores.
 
 Found while testing, all fixed:
 - **Web build:** tap-to-pause didn't work on video reels.

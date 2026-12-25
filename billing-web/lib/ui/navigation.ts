@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Receipt, Package, Users, Building, Settings, Shield, Tag, History, ClipboardList, Ruler,
-  Globe, QrCode, ChefHat, BarChart3, Wallet, Percent, Boxes, CreditCard, Palette, Flag, type LucideIcon,
+  Globe, QrCode, ChefHat, BarChart3, Wallet, Percent, Boxes, CreditCard, Palette, Flag, Rocket, type LucideIcon,
 } from "lucide-react";
 import { getProductsAreaLabel } from "@/lib/productForm/businessTypeConfig";
 
@@ -28,6 +28,7 @@ export function buildNav(user: NavUser, tenant: NavTenant): NavSection[] {
           { name: "Discount coupons", href: "/admin/coupons", icon: Tag },
           { name: "Website themes", href: "/admin/themes", icon: Palette },
           { name: "Discover reports", href: "/admin/discover-reports", icon: Flag },
+          { name: "New cafe setup", href: "/admin/onboarding", icon: Rocket },
           { name: "Audit logs", href: "/admin/audit-logs", icon: History },
           { name: "All users", href: "/users", icon: Users },
           { name: "Platform settings", href: "/settings", icon: Settings },

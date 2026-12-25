@@ -4,6 +4,36 @@
 (production build, `next start`). Related: `BUG_REPORT.md` (what each test guards),
 `PERFORMANCE_REPORT.md` (load and query numbers), `PRODUCTION_READINESS.md` (what is still open).
 
+## 2026-12-25 — Cafe onboarding
+
+Same local setup (production build on `localhost:3217`, disposable local database, no SMTP, so every
+email path ran in its "not set up" form). The browser test drove headless Edge as a new owner, a
+rejected owner, staff and the superadmin; it removed its test cafes (`@qa-onb.example`) at the end.
+
+| Suite | Result |
+|---|---|
+| Unit tests (`npm test`, 17 new: GSTIN check digit, link signing and expiry, phone formats, trial notice, CSV parsing, menu row checks, checklist) | **98 / 98 pass** |
+| TypeScript, production build | **Pass**, no warnings |
+| Onboarding in the browser and API (31 checks, below) | **31 / 31 pass** |
+| Regression (`scripts/qa/regression.cjs`) | **71 / 71 pass** |
+| Discover API (`scripts/qa/discover.cjs`) | **23 / 23 pass** |
+
+Browser and API checks:
+- **Sign-up:** a request that says `SALON` still becomes a pending cafe; missing mobile and a wrong GSTIN check digit are refused with clear messages; the page has no business type and ends on "waiting for approval".
+- **Duplicate mobile:** a second sign-up with a registered number gets a clear message (before the fix: 500, bug L30).
+- **Signing in early:** right password → "being reviewed" (web and app); wrong password → the usual "Invalid email or password".
+- **Review and decide:** details, GSTIN check, possible duplicate (same GSTIN), no status toggle; **Approve** → active with a trial and an audit row; **Reject** with a reason → the owner sees the reason when signing in, on web and app.
+- **Checklist:** shown to the owner with the right steps done; "Hide for now" and "Show" work; UPI ID and menu tick off after Settings and import; staff don't see it.
+- **Settings:** business type gone; UPI ID saved, a bad one refused.
+- **Menu import:** starter menu with an edited price and a removed row (19 items); CSV with existing names skipped and bad rows held back; a real compressed `.xlsx` with shared strings.
+- **Password links:** staff invite by link with WhatsApp; the link welcomes them, catches a mismatch, saves, then refuses a second use; tampered or junk links refused; an owner's reset link for staff leaves the old password working until used; the superadmin's link for an owner.
+- **Add a cafe (superadmin):** real plans listed (bug L31), no business type, owner link shown, owner sets a password and signs in; the cafe appears on **New cafe setup** with its progress and WhatsApp.
+- **First-bill guide** until the first bill; **trial bar** with 3 days left (none with 14); an owner can't open the superadmin pages.
+- **Forgot password** without SMTP says who to ask; **phone width (375 px):** no sideways scrolling on sign-up, set-password, dashboard, import, settings and review.
+
+Not tested: real emails (no SMTP), a real phone, and the Flutter apps (no app changes; the app's login
+shows the server's new messages as they are).
+
 ## 2026-12-25 — Discover reports screen (superadmin)
 
 Same local setup as below (production build on `localhost:3217`, disposable local database,

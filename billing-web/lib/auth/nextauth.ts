@@ -7,9 +7,14 @@ import { getActiveSubscription } from "@/lib/subscription";
 import { findStaffUserByEmail } from "@/lib/auth/staffLookup";
 import { checkRateLimit, clientIpFromHeaderValues } from "@/lib/rateLimit";
 import { isStaffSessionIdle } from "@/lib/auth/sessionPolicy";
+import { tenantBlockedMessage } from "@/lib/onboarding/loginMessage";
 
 const NO_SUBSCRIPTION_ERROR = "Your trial has ended and there's no active subscription on this account. Please contact your account owner or subscribe to continue.";
 const TOO_MANY_ATTEMPTS_ERROR = "Too many login attempts. Please try again in a few minutes.";
+
+// A message the login page shows as is (the subscription and "cafe being reviewed" messages).
+// Thrown only after the password matched, so it never tells a stranger that an account exists.
+class LoginMessageError extends Error {}
 
 // S1: web login brute-force guard, same budget as the mobile login routes (10 attempts / 15 min),
 // applied per IP and per target email so neither a single attacker nor distributed guessing
@@ -181,13 +186,28 @@ export const authOptions: NextAuthOptions = {
             return null;
           }
 
+          // Password first: what is said about the cafe below is only for someone who knows it.
+          const isPasswordValid = await bcrypt.compare(
+            credentials.password,
+            user.password
+          );
+
+          if (!isPasswordValid) {
+            return null;
+          }
+
           // Ensure the tenant exists and is active
           const tenant = await prisma.tenant.findUnique({
             where: { id: user.tenantId }
           });
 
-          if (!tenant || tenant.status !== 'ACTIVE') {
+          if (!tenant) {
             return null;
+          }
+          if (tenant.status !== 'ACTIVE') {
+            // Onboarding: a cafe still being reviewed (or rejected, or paused) used to get
+            // "Invalid email or password", which sent new owners to reset a password that was fine.
+            throw new LoginMessageError(await tenantBlockedMessage(tenant.id, tenant.status));
           }
 
           // Fetch tenant role separately if tenantRoleId exists
@@ -196,16 +216,6 @@ export const authOptions: NextAuthOptions = {
             tenantRole = await prisma.role.findUnique({
               where: { id: user.tenantRoleId }
             });
-          }
-
-          // Check password
-          const isPasswordValid = await bcrypt.compare(
-            credentials.password,
-            user.password
-          );
-
-          if (!isPasswordValid) {
-            return null;
           }
 
           // Superadmin operates the platform itself and isn't gated by a tenant subscription.
@@ -234,7 +244,7 @@ export const authOptions: NextAuthOptions = {
           // Re-throw the subscription-required error so its specific message reaches the login
           // page instead of being swallowed into the generic "CredentialsSignin" that a bare
           // `return null` produces for every other failure below.
-          if (error instanceof Error && error.message === NO_SUBSCRIPTION_ERROR) {
+          if (error instanceof LoginMessageError || (error instanceof Error && error.message === NO_SUBSCRIPTION_ERROR)) {
             throw error;
           }
           return null;

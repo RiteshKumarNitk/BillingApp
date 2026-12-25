@@ -34,11 +34,11 @@ in production when they're missing or look like placeholders.
 |---|---|---|---|
 | `DATABASE_URL` | yes | set (Neon pooler, `ap-southeast-1`) | set (health: database OK) |
 | `NEXTAUTH_URL` | yes | **missing** | not visible to me |
-| `NEXTAUTH_SECRET` | yes, ≥ 32 chars, not a placeholder | **rejected: it is the public placeholder value** from the old `.env.example` | not visible; the instance boots, so it passed validation (unless `SKIP_ENV_VALIDATION=1` is set — check it isn't) |
+| `NEXTAUTH_SECRET` | yes, ≥ 32 chars, not a placeholder; also signs set-password links (changing it voids every unused link, see `ONBOARDING.md`) | **rejected: it is the public placeholder value** from the old `.env.example` | not visible; the instance boots, so it passed validation (unless `SKIP_ENV_VALIDATION=1` is set — check it isn't) |
 | `JWT_SECRET` | yes, ≥ 32, ≠ `NEXTAUTH_SECRET` | **rejected: placeholder pattern** | not visible |
 | `CRON_SECRET` | yes, ≥ 32 | **missing** | not visible |
 | `RAZORPAY_KEY_ID` / `_KEY_SECRET` / `_WEBHOOK_SECRET` | for payments | missing | **not configured** — health reports `payments: simulation`. Online subscription checkout can't work |
-| `SMTP_*` | for email | missing | **not configured** — health reports `email: false`. No payment or dunning emails are sent, and the customer app's password-reset codes (sent by email) never arrive |
+| `SMTP_*` | for email | missing | **not configured** — health reports `email: false`. No payment or dunning emails are sent, and the customer app's password-reset codes (sent by email) never arrive. Cafe onboarding works without it (the approval, rejection and set-password screens show the link or a WhatsApp message to send), but owners and staff can't reset a forgotten password themselves: `/auth/forgot-password` tells them to ask their cafe owner or CafeOS |
 | `CLOUDINARY_*` | for uploads | set | configured |
 | `FIREBASE_*` | for push | missing | not configured |
 | `NEXT_PUBLIC_SITE_URL`, `MOBILE_API_CORS_ORIGIN` | recommended | missing | not visible |

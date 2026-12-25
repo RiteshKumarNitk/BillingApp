@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { tenantBlockedMessage } from '@/lib/onboarding/loginMessage';
 import { signMobileToken } from '@/lib/auth/mobile';
 import { getActiveSubscription } from '@/lib/subscription';
 import { corsResponse } from '@/lib/cors';
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     // through the mobile endpoint either.
     if (!user.tenant || user.tenant.status !== 'ACTIVE') {
       return corsResponse(
-        { error: 'Your account has been deactivated. Contact your administrator.' },
+        { error: user.tenant ? await tenantBlockedMessage(user.tenant.id, user.tenant.status) : 'Your account has been deactivated. Contact your administrator.' },
         { status: 403 }
       );
     }

@@ -19,6 +19,9 @@ import {
   getRecentTransactions, getLowStockItems, getOverviewCounts, getCustomerOfTheMonth,
 } from '@/lib/analytics';
 import { getTenantTimeZone, startOfDayInTz, wallClockInTz } from '@/lib/tenantTime';
+import { loadSetupFacts } from '@/lib/onboarding/setupFacts';
+import { buildSetupSteps, summarizeSetup } from '@/lib/onboarding/setupProgress';
+import { SetupChecklist } from '@/components/onboarding/SetupChecklist';
 
 // The server may run in UTC (Vercel), so dates, times and the greeting are worked out in the
 // cafe's own time zone; otherwise an Indian cafe sees UTC times and "Good morning" at 4 pm.
@@ -107,6 +110,12 @@ export default async function TenantDashboard({
     prisma.contactLead.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' }, take: 5 }),
   ]);
 
+  // New-cafe setup checklist (docs/ONBOARDING.md) for the owner and managers who run Settings.
+  const canSetUp = session?.user?.role === 'ADMIN' || (session?.user?.permissions || []).includes('MANAGE_USERS');
+  const setupFacts = canSetUp ? await loadSetupFacts(tenantId) : null;
+  const setupSteps = setupFacts ? buildSetupSteps(setupFacts) : [];
+  const setup = setupFacts ? summarizeSetup(setupSteps) : null;
+
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       {/* Header: who, when, and the things people do most from here. */}
@@ -128,6 +137,8 @@ export default async function TenantDashboard({
           {canBill && <ButtonLink href="/billing" size="sm" className="sm:hidden" icon={<Plus className="h-4 w-4" />}>New bill</ButtonLink>}
         </div>
       </div>
+
+      {setup && !setup.complete && <SetupChecklist tenantId={tenantId} steps={setupSteps} summary={setup} />}
 
       {/* Today and what needs action, first. */}
       {/* Two-up on a phone so the five figures fit on one screen; the fifth spans the row until xl. */}

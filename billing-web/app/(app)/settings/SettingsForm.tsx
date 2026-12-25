@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Globe, Clock, IndianRupee, MapPin, LocateFixed } from 'lucide-react';
+import { Globe, Clock, IndianRupee, MapPin, LocateFixed, Receipt } from 'lucide-react';
+import { BILL_FOOTER_MAX } from '@/lib/onboarding/rules';
 
 // canEdit mirrors /api/settings's MANAGE_USERS gate (U7) — without it a Manager could fill in the
 // whole form and only find out on Save that it 403s.
@@ -25,7 +26,8 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
     website: initialData.website || "",
     currency: initialData.currency || "INR",
     timezone: initialData.timezone || "Asia/Kolkata",
-    businessType: initialData.businessType || "",
+    upiId: initialData.upiId || "",
+    footerText: initialData.footerText || "",
   });
   const [loading, setLoading] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -128,23 +130,6 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
             placeholder="e.g. 22AAAAA0000A1Z5"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900"
           />
-        </div>
-
-        <div className="md:col-span-2">
-          <label htmlFor="businessType" className="block text-sm font-medium text-gray-700 mb-2">Business Type</label>
-          <select
-            id="businessType"
-            name="businessType"
-            value={formData.businessType}
-            onChange={handleChange}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900 bg-white"
-          >
-            <option value="">Not set / general</option>
-            <option value="CAFE">Cafe</option>
-            <option value="LAUNDRY">Laundry</option>
-            <option value="SALON">Salon</option>
-          </select>
-          <p className="text-xs text-gray-400 mt-1">Tailors your Products and billing screen to your business. Leave unset to keep the current general setup.</p>
         </div>
 
         <div>
@@ -301,6 +286,21 @@ export default function SettingsForm({ initialData, canEdit = true }: { initialD
                 </div>
               </div>
             </div>
+
+            <section id="bill-details" aria-labelledby="bill-details-title" className="scroll-mt-24 pt-6 border-t border-gray-100">
+              <h3 id="bill-details-title" className="flex items-center gap-2 text-base font-semibold text-gray-900"><Receipt className="w-4 h-4 text-primary-600" aria-hidden /> Bill details</h3>
+              <p className="mt-1 text-sm text-gray-500">Printed on every bill. Customers can pay to your UPI ID.</p>
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label htmlFor="upiId" className="block text-sm font-medium text-gray-700 mb-2">UPI ID</label>
+                  <input type="text" id="upiId" name="upiId" value={formData.upiId} onChange={handleChange} placeholder="yourcafe@okaxis" autoComplete="off" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900" />
+                </div>
+                <div>
+                  <label htmlFor="footerText" className="block text-sm font-medium text-gray-700 mb-2">Bill footer</label>
+                  <input type="text" id="footerText" name="footerText" value={formData.footerText} onChange={handleChange} maxLength={BILL_FOOTER_MAX} placeholder="Thank you, visit again!" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900" />
+                </div>
+              </div>
+            </section>
 
             <div className="flex justify-end pt-4 border-t border-gray-100">
         <button

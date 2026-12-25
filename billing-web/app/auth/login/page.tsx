@@ -4,10 +4,9 @@ import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { AuthShell, authInput } from '@/components/auth/AuthShell';
 import { Button } from '@/components/ui/Button';
-import { LEGAL_DETAILS } from '@/lib/legal/site';
 
 const REMEMBERED_EMAIL_KEY = 'billingapp_remembered_email';
 const REMEMBER_ME_KEY = 'billingapp_remember_me';
@@ -20,9 +19,20 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [notice, setNotice] = useState('');
 
   // Load remembered email on mount
   useEffect(() => {
+    // Arriving from a set-password link (app/auth/set-password): say so and fill in the email.
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('set') === '1') {
+      setNotice('Your password is saved. Sign in with it now.');
+      const linked = params.get('email');
+      if (linked) {
+        setEmail(linked);
+        return;
+      }
+    }
     const shouldRemember = localStorage.getItem(REMEMBER_ME_KEY) === 'true';
     if (shouldRemember) {
       const savedEmail = localStorage.getItem(REMEMBERED_EMAIL_KEY);
@@ -83,6 +93,12 @@ export default function LoginPage() {
   return (
     <AuthShell title="Welcome back" subtitle="Sign in to your CafeOS workspace.">
       <form className="space-y-5" onSubmit={handleSubmit} noValidate={false}>
+        {notice && !error && (
+          <div role="status" className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {notice}
+          </div>
+        )}
         {error && (
           <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700 animate-slide-up">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -124,9 +140,7 @@ export default function LoginPage() {
             <input type="checkbox" checked={rememberMe} onChange={(e) => handleRememberMe(e.target.checked)} className="h-4 w-4 rounded border-gray-300 accent-primary-600" />
             Remember my email
           </label>
-          {LEGAL_DETAILS.supportEmail && (
-            <a href={`mailto:${LEGAL_DETAILS.supportEmail}?subject=CafeOS%20password%20help`} className="text-sm font-medium text-primary-700 hover:text-primary-800">Forgot password?</a>
-          )}
+          <Link href="/auth/forgot-password" className="text-sm font-medium text-primary-700 hover:text-primary-800">Forgot password?</Link>
         </div>
 
         <Button type="submit" size="lg" loading={loading} className="w-full">

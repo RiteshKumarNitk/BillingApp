@@ -8,6 +8,9 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 import { SidebarProvider } from "@/components/SidebarContext";
 import SessionSync from "@/components/SessionSync";
+import { getActiveSubscription } from "@/lib/subscription";
+import { trialEndingNotice } from "@/lib/onboarding/rules";
+import { TrialBanner } from "@/components/onboarding/TrialBanner";
 
 export default async function AppLayout({
   children,
@@ -38,6 +41,18 @@ export default async function AppLayout({
     }
   }
 
+  // Trial ending soon: shown to the owner only (they choose the plan). docs/ONBOARDING.md.
+  let trial: { daysLeft: number; endsAt: Date; planName: string } | null = null;
+  if (session.user.role === "ADMIN" && session.user.tenantId) {
+    try {
+      const sub = await getActiveSubscription(session.user.tenantId);
+      const notice = trialEndingNotice(sub);
+      if (sub && notice) trial = { ...notice, planName: sub.planName };
+    } catch (e) {
+      console.error("Failed to read the trial state:", e);
+    }
+  }
+
   return (
     <SidebarProvider>
       <SessionSync />
@@ -45,6 +60,7 @@ export default async function AppLayout({
         <Sidebar user={session.user} tenant={tenant} />
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
           <TopNav user={session.user} tenant={tenant} />
+          {trial && <TrialBanner daysLeft={trial.daysLeft} endsAt={trial.endsAt} planName={trial.planName} />}
           <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
             <ToastProvider>
               <ConfirmProvider>{children}</ConfirmProvider>

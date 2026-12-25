@@ -3,6 +3,46 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
+## 2026-12-25 — Cafe onboarding
+
+No migration and no payments. Details: `ONBOARDING.md`.
+
+### Added
+- **Application review** on `/tenants/[id]` for a cafe waiting for approval: details, GSTIN check
+  (format and check digit), possible duplicates, call and WhatsApp, **Approve** and **Reject** with a
+  reason (`lib/actions/onboarding.ts`; audit `TENANT_APPROVED` / `TENANT_REJECTED`). New
+  status `REJECTED`, with a filter on the cafe list.
+- **Login messages:** after the password is checked, a pending cafe hears "being reviewed", a
+  rejected one gets the reason, a paused one is told so (web and app login).
+- **Set-password links** (no table: signed tokens, single use, 7 days for invites and 24 hours for
+  resets): new owners added by the superadmin, staff invites on the Team page (now the default),
+  a **Password link** button for staff and, for the superadmin, for cafe owners. New pages
+  `/auth/set-password` and `/auth/forgot-password` ("Forgot password?" no longer opens an email).
+- **Setup checklist** on the owner dashboard, and **Platform → New cafe setup** (`/admin/onboarding`)
+  for following up with new cafes.
+- **Menu import** (`/products/import`): CSV or Excel upload, a starter cafe menu, an editable
+  checked preview; duplicates skipped.
+- **Bill details** in Settings: UPI ID and bill footer (saved on the shop, as the app already did).
+- **First-bill guide** on the cafe billing screen, and a **trial-ending bar** for owners (7 days).
+- Emails `TenantApproved`, `TenantRejected`, `PasswordLink`, sent only when SMTP is set up;
+  until then the screens show the link or a WhatsApp message.
+
+### Changed
+- **Cafe only:** sign-up, the superadmin's Add page and Settings no longer offer a business type;
+  new businesses are `CAFE`, and approving a cafe with no type sets `CAFE`. Existing businesses
+  keep their type.
+- **Sign-up** needs a mobile number (Indian, stored as `+91XXXXXXXXXX`) and checks a GSTIN when
+  one is given; the success screen explains the review.
+- **Add a cafe** returns its result instead of throwing (the superadmin now sees the real message),
+  and by default sends the owner a link instead of emailing a typed password.
+- The status toggle is hidden for a cafe waiting for approval (Approve / Reject instead).
+
+### Fixed
+- **L31:** the superadmin's Add a cafe page lists the real plans from the database (it had three
+  names and prices written in, so adding a cafe failed when the plans were named differently).
+- **L30:** a second sign-up with an already-registered mobile number failed with "Internal server
+  error"; it now says the number is registered. The superadmin's Add page checks every stored format.
+
 ## 2026-12-25 — Discover reports screen for the superadmin
 
 No migration. Details: `DISCOVER.md`, "Moderation".

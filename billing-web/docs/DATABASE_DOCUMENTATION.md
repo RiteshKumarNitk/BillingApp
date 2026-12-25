@@ -45,7 +45,7 @@ Foreign keys and their delete rules below were read from a database built from t
 
 | Model | Tenant-scoped | Foreign keys (on delete) | Unique constraints and indexes |
 |---|---|---|---|
-| Tenant | no (platform) | — | `domain` unique; `email` unique; `phone` unique; `websiteSlug` unique; `@@index([website])` |
+| Tenant | no (platform) | — | `domain` unique; `email` unique; `phone` unique; `websiteSlug` unique; `@@index([website])`. `status` is a plain string: `PENDING` (signed up, waiting), `ACTIVE`, `INACTIVE` (paused), and since 2026-12-25 `REJECTED` (reason in the `TENANT_REJECTED` audit row). New cafes get `businessType = CAFE` |
 | Role | yes | tenantId → Tenant (Cascade) | `@@unique([tenantId, name])` |
 | Unit | yes | tenantId → Tenant (Cascade) | `@@unique([tenantId, name])`; `@@index([tenantId])` |
 | User | yes | tenantId → Tenant (Cascade); tenantRoleId → Role (SetNull) | `email` unique |

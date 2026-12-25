@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/permissions";
 import { revalidatePath } from "next/cache";
 import { runAction, UserError, type ActionResult } from "@/lib/actionResult";
 import { checkFeatureLimit } from "@/lib/subscription";
+import { issuePasswordLink, unusablePassword } from "@/lib/auth/passwordLink";
 import bcrypt from "bcryptjs";
 
 // Lets a client component (e.g. the billing cart) check the current user's role/permissions
@@ -66,7 +67,11 @@ export async function getTenantUsers() {
   });
 }
 
-async function createTenantUserImpl(data: { name: string, email: string, password: string, tenantRoleId?: string, phone?: string, isSuperAdminUser?: boolean, tenantId?: string }) {
+type InviteLink = { url: string; expiresAt: string; emailSent: boolean; emailConfigured: boolean };
+
+// passwordMode "link" (the Team page default for cafe staff): the new member chooses their own
+// password through a link the owner shares (docs/ONBOARDING.md, "Password links").
+async function createTenantUserImpl(data: { name: string, email: string, password: string, tenantRoleId?: string, phone?: string, isSuperAdminUser?: boolean, tenantId?: string, passwordMode?: 'link' | 'manual' }): Promise<{ id: string; name: string | null; email: string; link?: InviteLink | null }> {
   const session = await getServerSession(authOptions);
   
   if (data.isSuperAdminUser) {
@@ -147,10 +152,11 @@ async function createTenantUserImpl(data: { name: string, email: string, passwor
     throw new UserError(limitCheck.reason);
   }
 
-  if (!data.name || !data.email || !data.password || !data.tenantRoleId) {
+  const useLink = data.passwordMode === 'link';
+  if (!data.name || !data.email || (!useLink && !data.password) || !data.tenantRoleId) {
     throw new UserError("Missing required fields");
   }
-  if (data.password.length < MIN_PASSWORD_LENGTH) {
+  if (!useLink && data.password.length < MIN_PASSWORD_LENGTH) {
     throw new UserError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
   }
 
@@ -165,7 +171,7 @@ async function createTenantUserImpl(data: { name: string, email: string, passwor
   });
   if (!role) throw new UserError("Invalid role selected");
 
-  const hashedPassword = await bcrypt.hash(data.password, 10);
+  const hashedPassword = await bcrypt.hash(useLink ? unusablePassword() : data.password, 10);
 
   const createTenantUserData: any = {
     name: data.name.trim(),
@@ -179,8 +185,14 @@ async function createTenantUserImpl(data: { name: string, email: string, passwor
 
   const user = await prisma.user.create({ data: createTenantUserData }).catch(userWriteError);
 
+  let link: InviteLink | null = null;
+  if (useLink) {
+    const issued = await issuePasswordLink(user.id, 'invite', session.user.name ?? null);
+    link = { url: issued.url, expiresAt: issued.expiresAt.toISOString(), emailSent: issued.emailSent, emailConfigured: issued.emailConfigured };
+  }
+
   revalidatePath('/users');
-  return { id: user.id, name: user.name, email: user.email };
+  return { id: user.id, name: user.name, email: user.email, link };
 }
 
 async function deleteTenantUserImpl(userId: string) {

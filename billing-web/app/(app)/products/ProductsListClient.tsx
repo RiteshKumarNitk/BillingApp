@@ -5,7 +5,7 @@ import { useConfirm } from '@/components/ui/ConfirmDialog';
 import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
 import { getFilteredProducts, getProductCategories, deleteProduct } from '@/lib/actions/products';
-import { AlertCircle, ChevronRight, Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { AlertCircle, ChevronRight, FileUp, Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { getProductsAreaLabel, getProductNoun, showAvailabilityToggle } from '@/lib/productForm/businessTypeConfig';
 import { inventoryModeLabel, isLowStock, lowStockLevel, stockOnHand } from '@/lib/products/availability';
 import { thumbnailUrl } from '@/lib/utils/imageUrl';
@@ -114,9 +114,17 @@ export default function ProductsListClient({ businessType, initialLowStock = fal
         title={areaLabel}
         description={loading && total === 0 ? '\u00a0' : `${total} ${noun}${total !== 1 ? 's' : ''}${filtered ? ' match your filters' : ''}`}
         actions={
-          <ButtonLink href="/products/add" icon={<Plus className="h-4 w-4" aria-hidden />}>
-            Add {noun}
-          </ButtonLink>
+          <>
+            {/* Onboarding: a whole menu from a spreadsheet or the starter menu (docs/ONBOARDING.md). */}
+            {businessType === 'CAFE' && (
+              <ButtonLink href="/products/import" variant="outline" icon={<FileUp className="h-4 w-4" aria-hidden />}>
+                Import menu
+              </ButtonLink>
+            )}
+            <ButtonLink href="/products/add" icon={<Plus className="h-4 w-4" aria-hidden />}>
+              Add {noun}
+            </ButtonLink>
+          </>
         }
       />
 
@@ -204,7 +212,10 @@ export default function ProductsListClient({ businessType, initialLowStock = fal
               filtered ? (
                 <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button>
               ) : (
-                <ButtonLink href="/products/add" size="sm" icon={<Plus className="h-4 w-4" aria-hidden />}>Add {noun}</ButtonLink>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <ButtonLink href="/products/add" size="sm" icon={<Plus className="h-4 w-4" aria-hidden />}>Add {noun}</ButtonLink>
+                  {businessType === 'CAFE' && <ButtonLink href="/products/import" size="sm" variant="outline" icon={<FileUp className="h-4 w-4" aria-hidden />}>Import a menu</ButtonLink>}
+                </div>
               )
             }
           />

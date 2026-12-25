@@ -11,6 +11,11 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+/** False when no SMTP server is configured, so the screen can show a link instead of promising an email. */
+export function isEmailConfigured(): boolean {
+  return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
 export async function sendEmail({
   to,
   subject,
@@ -48,8 +53,57 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+// Shared frame for the onboarding emails below (approval, rejection, set-password links).
+function onboardingFrame(title: string, color: string, body: string): string {
+  return `
+      <div style="font-family: sans-serif; max-width: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
+        <h2 style="color: ${color};">${title}</h2>
+        ${body}
+        <br />
+        <p style="color: #6B7280; font-size: 12px;">CafeOS Support · ${escapeHtml(LEGAL_DETAILS.supportEmail ?? "")}</p>
+      </div>
+    `;
+}
+
+function linkButton(href: string, label: string): string {
+  const e = escapeHtml;
+  return `<p style="margin: 24px 0;"><a href="${e(href)}" style="background: #CF4520; color: #fff; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: bold;">${e(label)}</a></p>
+        <p style="font-size: 12px; color: #6B7280;">If the button doesn't work, copy this link into your browser:<br />${e(href)}</p>`;
+}
+
 // Templates
 export const EmailTemplates = {
+  // Onboarding (docs/ONBOARDING.md). All interpolated values are HTML-escaped.
+  TenantApproved: (name: string, tenantName: string, loginUrl: string, planLine: string) => {
+    const e = escapeHtml;
+    return onboardingFrame("Your cafe is approved 🎉", "#15803D", `
+        <p>Hi ${e(name)},</p>
+        <p><strong>${e(tenantName)}</strong> is now live on CafeOS. Sign in with the email and password you chose when you registered.</p>
+        <p>${e(planLine)}</p>
+        ${linkButton(loginUrl, "Sign in to CafeOS")}
+        <p>After signing in, the setup checklist on your dashboard walks you through your menu, tables, staff and website.</p>`);
+  },
+  TenantRejected: (name: string, tenantName: string, reason: string) => {
+    const e = escapeHtml;
+    return onboardingFrame("About your CafeOS registration", "#B91C1C", `
+        <p>Hi ${e(name)},</p>
+        <p>We couldn't approve <strong>${e(tenantName)}</strong> yet. The reason:</p>
+        <p style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 16px; font-size: 14px;">${e(reason)}</p>
+        <p>Reply to this email or write to ${e(LEGAL_DETAILS.supportEmail ?? "support")} and we'll help you sort it out.</p>`);
+  },
+  // A "set your password" link (lib/auth/passwordLink.ts): for a new owner the superadmin added,
+  // invited staff, and password resets. Never contains a password.
+  PasswordLink: (args: { name: string; tenantName: string; url: string; purpose: "invite" | "reset"; expiresText: string; invitedBy?: string | null }) => {
+    const e = escapeHtml;
+    const invite = args.purpose === "invite";
+    return onboardingFrame(invite ? "You're invited to CafeOS" : "Set a new password", "#CF4520", `
+        <p>Hi ${e(args.name)},</p>
+        <p>${invite
+          ? `${args.invitedBy ? `${e(args.invitedBy)} added you` : "You've been added"} to <strong>${e(args.tenantName)}</strong> on CafeOS. Choose your password to sign in.`
+          : `Use this link to choose a new password for your <strong>${e(args.tenantName)}</strong> CafeOS account.`}</p>
+        ${linkButton(args.url, invite ? "Choose my password" : "Set a new password")}
+        <p>The link works once and expires ${e(args.expiresText)}. If you didn't expect this email, you can ignore it.</p>`);
+  },
   InvoicePaid: (name: string, invoiceNumber: string, amount: number) => `
     <div style="font-family: sans-serif; max-w: 600px; margin: auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
       <h2 style="color: #CF4520;">Payment Received!</h2>

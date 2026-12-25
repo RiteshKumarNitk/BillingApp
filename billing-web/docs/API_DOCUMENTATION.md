@@ -83,7 +83,7 @@ same-origin only.
 
 | Route | Methods | Auth | Permission / role | Rate limit | Idempotent | Notes |
 |---|---|---|---|---|---|---|
-| `/api/mobile/auth/login` | POST | staff bearer JWT |  | yes |  | Staff app login → bearer JWT (case-insensitive email) |
+| `/api/mobile/auth/login` | POST | staff bearer JWT |  | yes |  | Staff app login → bearer JWT (case-insensitive email). After a correct password, a cafe that isn't active gets 403 with the reason: waiting for approval, rejected (with the superadmin's reason) or paused |
 | `/api/mobile/discounts/[id]` | PUT, DELETE | staff bearer JWT | EDIT_PRODUCT |  |  |  |
 | `/api/mobile/discounts` | GET, POST | staff bearer JWT | EDIT_PRODUCT |  |  |  |
 | `/api/mobile/employees/[id]` | PUT, DELETE | staff bearer JWT | MANAGE_USERS |  |  |  |
@@ -170,7 +170,7 @@ cafe always comes from the token.
 | Route | Methods | Auth | Permission / role | Rate limit | Idempotent | Notes |
 |---|---|---|---|---|---|---|
 | `/api/marketing/contact` | POST | public |  | yes |  | Marketing-site contact form |
-| `/api/register` | POST | public |  | yes |  | Self-serve business sign-up (tenant created PENDING; trial on approval) |
+| `/api/register` | POST | public |  | yes |  | Self-serve cafe sign-up: tenant created PENDING as `CAFE` (any business type sent is ignored); trial on approval. Needs name, email, password, cafe name and a 10-digit Indian mobile (stored `+91XXXXXXXXXX`); a GSTIN, if given, must pass the format and check-digit test. 400 with a readable `error` for a missing field, bad mobile, bad GSTIN (`GSTIN: …`), or an email or mobile already registered |
 | `/api/website/lead` | POST | public |  | yes |  | Public website contact lead |
 | `/api/website` | POST | web session | ADMIN, SUPERADMIN |  |  | Save a classic-builder website config (owner). **409** if the cafe's live site is a Website Studio site (see below) |
 | `/api/website/stats` | GET | web session |  |  |  | Website analytics. No caller left; see BUG_REPORT L25 |
@@ -195,6 +195,23 @@ tenant always comes from the session. Details: `WEBSITE_STUDIO_DOCUMENTATION.md`
 Related pages: `/website-studio` (editor), `/studio-preview` (owner-only draft preview),
 `/website-themes`, `/website-themes/<id>` and `/website-themes/<id>/customize` (public demos),
 `/admin/themes` (superadmin).
+
+### Cafe onboarding (server actions, not REST)
+
+In `lib/actions/onboarding.ts` and `lib/actions/menuImport.ts`; same `{ ok, data | error }` result as
+above. Details: `ONBOARDING.md`.
+
+| Action | Who | Does | Errors |
+|---|---|---|---|
+| `approveTenant(tenantId)` | SUPERADMIN | PENDING or REJECTED → ACTIVE, starts the entry-plan trial (or free plan), audit `TENANT_APPROVED`, email if SMTP is set. Returns the sign-in link and a WhatsApp text | already decided by someone else; not waiting for approval |
+| `rejectTenant(tenantId, reason)` | SUPERADMIN | PENDING → REJECTED with a 10–500 character reason, audit `TENANT_REJECTED`, email if SMTP is set | reason too short or long; already decided |
+| `createPasswordLinkForUser(userId)` | SUPERADMIN (any non-superadmin account); a user with `MANAGE_USERS` (staff of their own cafe, not owners, not themselves) | signed single-use set-password link (24 h), audit `PASSWORD_LINK_CREATED`, email if SMTP is set | not allowed for that account; 20 links an hour |
+| `checkPasswordLink(token)`, `setPasswordWithLink(token, password)` | public (the link is the proof) | check a link; save the password (8–128 characters), end every other session, audit `PASSWORD_SET_WITH_LINK` | link invalid, expired or already used; 10 tries per 15 minutes per IP |
+| `requestPasswordReset(email)` | public | emails a reset link if the account exists and SMTP is set; same answer either way | 5 per 15 minutes per IP, 3 an hour per email |
+| `importMenuItems(rows)` | `CREATE_PRODUCT` (cafe staff) | add up to 500 menu items as simple, always-available products; skips names already on the menu; audit `MENU_IMPORTED` | invalid rows (row number and reason); plan's product limit |
+
+`createTenant` (superadmin **Add a cafe**) now returns its result too, and by default gives the owner a
+set-password link instead of a typed password; `createUser` (Team page) does the same for staff.
 
 ### Superadmin
 

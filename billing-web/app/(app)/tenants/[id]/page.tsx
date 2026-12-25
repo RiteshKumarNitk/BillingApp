@@ -3,6 +3,8 @@ import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import TenantStatusToggle from './TenantStatusToggle';
 import InvoiceActions from './InvoiceActions';
+import ApplicationReview from './ApplicationReview';
+import OwnerAccessCard from './OwnerAccessCard';
 
 export default async function TenantDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: tenantId } = await params;
@@ -32,12 +34,16 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
     notFound();
   }
 
+  // Onboarding (docs/ONBOARDING.md): a signup waiting for approval is reviewed here.
+  const inReview = tenant.status === 'PENDING' || tenant.status === 'REJECTED';
+  const owner = inReview ? null : await prisma.user.findFirst({ where: { tenantId, role: 'ADMIN' }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, email: true } });
+
   return (
     <div className="p-6">
       <div className="mb-6 flex flex-wrap justify-between items-center gap-3">
         <h1 className="text-2xl font-bold text-gray-900">Tenant Details</h1>
         <div className="flex gap-2">
-          <TenantStatusToggle tenantId={tenantId} currentStatus={tenant.status} />
+          {!inReview && <TenantStatusToggle tenantId={tenantId} currentStatus={tenant.status} />}
           <Link 
             href={`/tenants/${tenantId}/edit`}
             className="px-4 py-2 bg-primary-600 text-white rounded hover:bg-primary-700"
@@ -52,6 +58,9 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
           </Link>
         </div>
       </div>
+
+      {inReview && <ApplicationReview tenant={tenant} />}
+      {owner && <OwnerAccessCard ownerId={owner.id} ownerName={owner.name} ownerEmail={owner.email} tenantName={tenant.name} />}
 
       {tenant.logoUrl && (
         <div className="mb-6 bg-white shadow rounded-lg p-6 flex items-center gap-4">

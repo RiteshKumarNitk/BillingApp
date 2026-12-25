@@ -150,6 +150,14 @@ planned.
 |---|---|---|---|---|---|
 | L29 | Low | `lib/analytics.ts` daily charts (dashboard Sales trend and Profit trend, Reports customer growth and GST trend) | "Last N days" was "now minus N days", so the chart also caught a sliver of an (N+1)th day. The 7-day chart drew 8 bars, the first nearly empty, which looks like a sales crash, worst in the evening. | **Yes**, locally (dashboard recorded at 21:00 cafe time: 12/17 bar near zero, 12/18–12/24 full) | **Fixed:** these charts now start at the cafe's midnight N-1 days ago (`startOfLastNDaysInTz` in the new pure module `lib/zonedTime.ts`, re-exported by `lib/tenantTime.ts`), so 7 days is exactly 7 bars. A custom report range (`from`/`to`) keeps its window. Unit tests `tests/unit/chartWindow.test.ts` |
 
+### Found while building cafe onboarding (2026-12-25)
+
+| ID | Severity | Where | Problem | Reproduced | Status |
+|---|---|---|---|---|---|
+| L30 | Low | `app/api/register/route.ts` | `Tenant.phone` is unique, but sign-up didn't check it: a second cafe with a mobile number already on CafeOS got "Internal server error" (Prisma P2002). | **Yes**, locally (browser run, server log showed P2002 on `phone`) | **Fixed:** checked before creating, in every stored format (`phoneVariants`), with a clear message; a race still answers 400 instead of 500. The superadmin's Add page uses the same check |
+| — | Note | `lib/auth/nextauth.ts` | A cafe waiting for approval answered "Invalid email or password", which sent new owners to reset a password that was fine. | Yes, locally | **Changed:** the password is checked first, then the cafe's state is explained (see `ONBOARDING.md`) |
+| L31 | Low | `app/(app)/tenants/add` | The superadmin's **Add a cafe** page offered three plans written into the page (Starter ₹299, Professional ₹699, Enterprise ₹1,999). If the real plans are named differently, adding a cafe fails with "Invalid subscription plan selected", and the prices shown can differ from the real ones. Production's plans happen to use those names today. | **Yes**, locally (plans named differently) | **Fixed:** the page now lists the active plans from the database with their real price and trial (`page.tsx` loads them, `AddTenantForm.tsx` is the form); with no active plan it says so and links to Subscription plans |
+
 ### Found by the production end-to-end run (2026-12-24; M22, L26, L27 fixed the same day)
 
 | ID | Severity | Where | Problem | Reproduced | Status |
