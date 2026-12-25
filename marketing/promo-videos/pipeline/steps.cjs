@@ -5,20 +5,32 @@
 //   sel <css>            click the first element matching a CSS selector
 //   fill <css>|<value>   focus an input and type a value
 //   tap <x> <y>          mouse click at CSS pixel coordinates (Flutter canvas)
+//   dtap <x> <y>         double-tap at CSS pixel coordinates (two clicks 120 ms apart)
+//   dtapshot <x> <y> <name>  double-tap a reel and shoot at once, retrying until its heart burst shows
+//   waitlit <x> <y> <min> [ms]  Flutter: wait until the pixel at x,y is bright (luma >= min), e.g. a video has started
 //   tapl <text>[@n]      Flutter: click the n-th semantics node whose label contains <text>
 //   taplx <text>[@n]     Flutter: same, label must equal <text>
 //   type <text>          type into the focused field
 //   flutype <text>       Flutter: focus the app's text-editing input (not its accessibility twin) and type
-//   key <name>           press Enter / Escape / Backspace
+//   key <name>           press Enter / Escape / Backspace / Tab / ArrowDown / ArrowUp
 //   scroll <dy>          scroll the page (web) or the canvas centre (Flutter) by dy pixels
 //   wait <ms>            pause
 //   js <code>            run JavaScript in the page
 //   shot <name>          save a screenshot to <dir>/<name>.png
 // A leading "?" makes a step optional: if it fails, the runner logs it and carries on.
+const fs = require("fs");
 const path = require("path");
 const { sleep } = require("./cdp.cjs");
 
-const KEYS = { Enter: 13, Escape: 27, Backspace: 8, Tab: 9 };
+// [r, g, b] of one pixel of a PNG screenshot (device pixels). sharp comes from billing-web.
+async function pixelAt(png, x, y) {
+  const sharp = require(path.join(__dirname, "../../../billing-web/node_modules", "sharp"));
+  const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+  const i = (Math.round(y) * info.width + Math.round(x)) * info.channels;
+  return [data[i], data[i + 1], data[i + 2]];
+}
+
+const KEYS = { Enter: 13, Escape: 27, Backspace: 8, Tab: 9, ArrowDown: 40, ArrowUp: 38 };
 
 const findText = (text, exact) => `(() => {
   const want = ${JSON.stringify(text)};
@@ -94,6 +106,57 @@ async function runStep(page, step, { base, dir, flutter, log }) {
       const [x, y] = arg.split(" ").map(Number);
       await page.click(x, y);
       await sleep(1300);
+    } else if (op === "dtap") {
+      // Flutter takes a second tap 40-300 ms after the first as a double-tap.
+      const [x, y] = arg.split(" ").map(Number);
+      for (let n = 0; n < 2; n++) {
+        await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+        await sleep(40);
+        await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+        if (n === 0) await sleep(120);
+      }
+    } else if (op === "waitlit") {
+      // Wait until the canvas is bright at <x> <y> (luma >= <min>), e.g. until a video has drawn its
+      // first frame over the dark placeholder. Gives up after <ms> (default 20000).
+      const [x, y, min, ms = 20000] = arg.split(" ").map(Number);
+      const dpr = await page.eval("devicePixelRatio");
+      const end = Date.now() + ms;
+      let lit = false;
+      while (!lit && Date.now() < end) {
+        const [r, g, b] = await pixelAt(await page.screenshot(), x * dpr, y * dpr);
+        lit = 0.299 * r + 0.587 * g + 0.114 * b >= min;
+        if (!lit) await sleep(1000);
+      }
+      if (!lit) throw new Error(`still dark at ${x},${y} after ${ms} ms`);
+    } else if (op === "dtapshot") {
+      // Double-tap, then a full-size shot at once. If the white heart burst isn't at the tap point
+      // in the shot (a frame can come too late), double-tap again: on a liked post it only replays
+      // the burst. Checked at three points across the heart, so a white milk pour can't pass for it.
+      const [xs, ys, name] = arg.split(" ");
+      const [x, y] = [Number(xs), Number(ys)];
+      const dpr = await page.eval("devicePixelRatio");
+      const heartAt = async (buf) => {
+        for (const [dx, dy] of [[-30, 0], [0, 10], [30, 0]]) {
+          const px = await pixelAt(buf, (x + dx) * dpr, (y + dy) * dpr);
+          if (px.some((c) => c < 248)) return false;
+        }
+        return true;
+      };
+      let buf, ok = false, attempt = 0;
+      while (!ok && attempt < 5) {
+        attempt++;
+        for (let n = 0; n < 2; n++) {
+          await page.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+          await sleep(40);
+          await page.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+          if (n === 0) await sleep(120);
+        }
+        buf = await page.screenshot();
+        ok = await heartAt(buf);
+        if (!ok) await sleep(1500);
+      }
+      fs.writeFileSync(path.join(dir, `${name}.png`), buf);
+      log(`shot ${name}${ok ? ` (heart caught, try ${attempt})` : " (heart NOT caught after 5 tries)"}`);
     } else if (op === "type") { await page.type(arg); await sleep(500); }
     else if (op === "flutype") {
       const ok = await page.eval(`(() => { const i = [...document.querySelectorAll("input, textarea")].find(e => !e.getAttribute("aria-label") && e.getBoundingClientRect().width > 0); if (!i) return false; i.focus(); return true; })()`);
@@ -110,7 +173,7 @@ async function runStep(page, step, { base, dir, flutter, log }) {
     else if (op === "js") await page.eval(arg);
     else if (op === "shot") {
       // Park the pointer in a corner so a hover tooltip (Flutter nav bar) doesn't show in the shot.
-      if (flutter) await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 });
+      if (flutter) await page.sendWithin(5000, "Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 }).catch((e) => console.error(e.message));
       // Web pages: wait (up to 15 s) until no loading skeleton is visible, so a slow query doesn't
       // leave grey placeholder bars in the shot.
       if (!flutter) {

@@ -176,8 +176,13 @@ website don't mention Discover yet: see "Before release" below.
 Never against production: the scripts refuse a Neon or non-local database.
 
 1. A local PostgreSQL with the migrations applied, and billing-web running on it.
-2. A Cloudinary stand-in: give the server fake Cloudinary settings whose `upload_prefix` points at a
-   local server that accepts signed uploads and answers the Admin API lookups. No test touches the
+2. A Cloudinary stand-in: start `node scripts/qa/cloudinary-standin.cjs` (port 55440; it needs
+   `ffprobe` and `ffmpeg` on PATH) and give the server
+   `CLOUDINARY_URL=cloudinary://testkey:testsecret@localcloud?upload_prefix=http://127.0.0.1:55440`,
+   plus `CLOUDINARY_CLOUD_NAME=localcloud`, `CLOUDINARY_API_KEY=testkey` and
+   `CLOUDINARY_API_SECRET=testsecret` (those three win over `CLOUDINARY_URL`, so leaving the real
+   ones from `.env` in place sends the uploads to the stand-in under the wrong account and they
+   fail). It accepts signed uploads and answers the Admin API lookups and deletes. No test touches the
    real Cloudinary account.
 3. `node scripts/qa/discover.cjs` runs 23 API checks (owner access, uploads and their checks, the
    feed, likes, saves, shares, reviews, reports and hiding, tenant isolation, the daily cap, and

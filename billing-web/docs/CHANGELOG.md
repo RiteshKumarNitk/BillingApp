@@ -7,7 +7,9 @@ merged to `main`, which Vercel deploys to production automatically.
 
 Details: `DISCOVER.md`. One additive migration (`20261225100000_discover`), **not applied to
 production**. No change to billing, POS, orders, menu management, Website Studio, permissions or
-existing APIs: Discover has its own routes under `/api/mobile/discover` and its own tables.
+existing APIs: Discover has its own routes under `/api/mobile/discover` and its own tables. The one
+exception is a separate bug fix found while recording the videos (L29, daily charts), in its own
+commit.
 
 ### Added
 - **Customer app, new Discover tab:**
@@ -23,6 +25,21 @@ existing APIs: Discover has its own routes under `/api/mobile/discover` and its 
   the server checks every file before saving. Three reports hide a post or review. Rate limits
   and a cap of 20 posts per cafe per day.
 - **Website side:** none. The music files are served from `/discover/music/`, now a public path.
+- **Testing tools:** `scripts/qa/cloudinary-standin.cjs`, a local stand-in for Cloudinary, so the
+  Discover tests and the promo-video demo posts never upload to the real account.
+
+### Fixed
+- **L29, dashboard and report charts:** "7 days" showed 8 bars, the first a nearly empty partial
+  day that looked like a sales crash. Daily charts now cover exactly N days in the cafe's time zone.
+  The pure date helpers moved to `lib/zonedTime.ts` (still exported by `lib/tenantTime.ts`, so no
+  import changed) so they can be unit-tested.
+
+### Changed
+- **Owner Discover screen:** the Likes card now says "in total"; "on posts below" was cut off on
+  phones.
+- **Promo videos** (`marketing/promo-videos`): re-captured on the redesigned web app, with Website
+  Studio in place of the old website builder and new Discover scenes. Don't post them before
+  Discover is live.
 
 ## 2026-12-24 — Session timeout, log out everywhere, safer cafe delete (deployed 2026-12-24)
 

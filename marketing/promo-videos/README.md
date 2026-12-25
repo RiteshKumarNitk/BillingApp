@@ -64,9 +64,20 @@ Only needed when the product's screens change. **Use a local database only**: `d
 2. In `billing-web`:
    - Point `DATABASE_URL` at it and run `npx prisma migrate deploy`.
    - Then `npm run build`.
-   - Then start the server with `TZ=Europe/London` on port 3217. The demo's "today" is London time,
-     so a late-night capture in India still shows a full day.
+   - Then start the server on port 3217.
+   - The demo's "today" follows `DEMO_TZ` (default `Europe/London`). Set it for the seed and both
+     capture scripts to a zone where it is evening when you capture, so "today" already has a full
+     day of sales: `Europe/London` for a late-night capture in India, `America/Chicago` for a morning
+     one. In a zone where it is just after midnight, the dashboard shows ₹0 for today.
    - Set `NEXTAUTH_URL=http://localhost:3217` and local-only secrets.
+   - For the Discover posts, point uploads at the local Cloudinary stand-in, never the real account:
+     `CLOUDINARY_URL=cloudinary://testkey:testsecret@localcloud?upload_prefix=http://127.0.0.1:55440`,
+     and start the stand-in with `node scripts/qa/cloudinary-standin.cjs` (it needs `ffprobe` and
+     `ffmpeg` on PATH, or set `FFPROBE` / `FFMPEG`).
+   - Also start the server with `CLOUDINARY_CLOUD_NAME=localcloud`, `CLOUDINARY_API_KEY=testkey`
+     and `CLOUDINARY_API_SECRET=testsecret`. These three win over `CLOUDINARY_URL`, so if
+     `billing-web/.env` has the real ones the demo uploads fail with "unknown route", and empty
+     values fail with "Uploads aren't set up".
 3. Serve the demo images:
    - `node pipeline/illustrations.cjs` (once).
    - `node pipeline/serve.cjs assets 4545`.
@@ -78,11 +89,27 @@ Only needed when the product's screens change. **Use a local database only**: `d
 
 ```sh
 node pipeline/demo-seed.cjs
-node pipeline/capture-app.cjs
-PROMO_GPU=1 node pipeline/capture-owner.cjs            # or name flows: dashboard pos public ...
+node pipeline/discover-demo.cjs                         # the Discover posts, likes and reviews
+DEMO_MEDIA_REWRITE="https://res.cloudinary.com/localcloud/=http://127.0.0.1:55440/localcloud/" \
+  node pipeline/capture-app.cjs                         # or name groups: app discover owner
+PROMO_GPU=1 node pipeline/capture-owner.cjs            # or name flows: dashboard pos studio ...
 ```
 
 The demo logins (local only) are printed by `demo-seed.cjs`.
+
+- **Only demo cafes should be active.** The app lists every active cafe, so other data in the same
+  database (for example the load-test dataset from `billing-web/scripts/loadtest/seed.cjs`) shows up
+  as extra cafes in the home and cafe-list shots. Use a database without it, or set those cafes'
+  `status` to something other than `ACTIVE` while capturing.
+
+- **`discover-demo.cjs`** posts through the real API (owner sign-in, upload ticket, upload,
+  create). It deletes the demo cafes' earlier posts first, so every run gives the same feed, and it
+  makes the 9-second reel from three of the theme photos with ffmpeg.
+- **`DEMO_MEDIA_REWRITE`** is needed because the app shows the pictures from
+  `res.cloudinary.com/localcloud/...`: the capture browser redirects those requests to the stand-in,
+  so nothing goes to the real Cloudinary.
+- **The owner's new post** in the Discover capture is written but not published, so the feed stays
+  the same on the next run.
 
 ## Licences of what's inside
 

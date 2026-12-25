@@ -1,7 +1,8 @@
 // End-to-end checks for Discover (customer-app reels, likes, saves, reviews, reports, owner posts),
 // run against a RUNNING server and a disposable database that holds the load-test dataset
 // (scripts/loadtest/seed.cjs). Uploads go to the server's Cloudinary, so the server must point at a
-// local Cloudinary stand-in (CLOUDINARY_URL=...?upload_prefix=http://127.0.0.1:<port>); the script
+// local Cloudinary stand-in (scripts/qa/cloudinary-standin.cjs, with
+// CLOUDINARY_URL=cloudinary://testkey:testsecret@localcloud?upload_prefix=http://127.0.0.1:55440); the script
 // stops if the upload URL it gets isn't local, unless QA_ALLOW_REAL_UPLOADS=1.
 //
 //   BASE_URL=http://localhost:3217 DATABASE_URL=... node scripts/qa/discover.cjs

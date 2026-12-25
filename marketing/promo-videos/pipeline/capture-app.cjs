@@ -5,7 +5,12 @@
 //
 // Every run uses a brand-new browser profile, so it starts at onboarding like a first install.
 // Placing the demo order writes one order to the LOCAL demo database (refused for other hosts).
-// Usage: node capture-app.cjs
+//
+// Discover (the reels tab) needs posts: run billing-web's Discover demo posts first (see README,
+// "Recapture the screens"). Their pictures live in a local Cloudinary stand-in, so set
+// DEMO_MEDIA_REWRITE="https://res.cloudinary.com/<cloud>/=http://127.0.0.1:<port>/<cloud>/" and the
+// browser fetches those URLs from the stand-in instead. Nothing is sent to the real Cloudinary.
+// Usage: node capture-app.cjs [onlyGroup ...]   groups: app, discover, owner
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -26,6 +31,10 @@ function warmImages() {
   return `Promise.all(${JSON.stringify(urls)}.map(u => fetch(u).then(r => r.blob()).catch(() => null))).then(r => r.length)`;
 }
 const PORT = 9341;
+// A picture the owner "picks" in the post editor (an Unsplash photo already in the repo, credited in
+// billing-web/docs/DEMO_SHOWCASE_GUIDE.md).
+const OWNER_PHOTO = path.join(__dirname, "../../../billing-web/public/themes/media/cozy-latte.webp");
+const MEDIA_REWRITE = (process.env.DEMO_MEDIA_REWRITE || "").split("=");
 
 async function ids() {
   const url = process.env.DATABASE_URL || "";
@@ -47,9 +56,12 @@ async function ids() {
 // Flutter web build a picture whose widget was disposed comes back black when shown again (web
 // only; the Android app is not affected), so a screen must not re-show pictures from a screen
 // left earlier in the same session.
+const RAW_TAPS_ON = "(() => { const s = document.createElement('style'); s.id = 'promo-raw-taps'; s.textContent = 'flt-semantics-host, flt-semantics { pointer-events: none !important; }'; document.head.appendChild(s); })()";
+const RAW_TAPS_OFF = "document.getElementById('promo-raw-taps')?.remove()";
+
 function sessions(order) {
   return [
-    { path: "/", steps: [ // first launch, sign in, home, the cafe list (a tab: home stays alive)
+    { group: "app", path: "/", steps: [ // first launch, sign in, home, the cafe list (a tab: home stays alive)
       "shot a-onboarding",
       "taplx Next", "wait 600", "shot a-onboarding-2",
       "taplx Next", "wait 600", "shot a-onboarding-3",
@@ -63,8 +75,8 @@ function sessions(order) {
       // headless web build, so the shot would show a grey map. The cafe list shows distances.
       "go /cafes", "wait 3500", "shot a-cafes",
     ] },
-    { path: "/#/search", steps: ["wait 3000", "tapl Search cafe", "wait 1500", "flutype coffee", "wait 4000", "shot a-search"] },
-    { path: "/#/cafes", steps: [ // a cafe, its menu, two coffees, the cart, checkout, order placed
+    { group: "app", path: "/#/search", steps: ["wait 3000", "tapl Search cafe", "wait 1500", "flutype coffee", "wait 4000", "shot a-search"] },
+    { group: "app", path: "/#/cafes", steps: [ // a cafe, its menu, two coffees, the cart, checkout, order placed
       "wait 2000", "tapl Saffron Sips", "wait 3500", "shot a-cafe",
       "scroll 520", "wait 1500", "shot a-cafe-2", "scroll -520", "wait 800",
       "tapl Order Now", "wait 3500", "shot a-menu",
@@ -76,21 +88,49 @@ function sessions(order) {
       "tapl Proceed to Checkout", "wait 2500", "shot a-checkout",
       "tapl Place Order", "wait 5000", "shot a-success",
     ] },
-    { path: "/#/orders", steps: [
+    { group: "app", path: "/#/orders", steps: [
       "wait 3000", "shot a-orders",
       `go /orders/${order}`, "wait 3500", "shot a-order",
       "go /notifications", "wait 3000", "shot a-notifications",
     ] },
-    { path: "/#/favorites", steps: ["wait 3000", "shot a-favorites"] },
+    { group: "app", path: "/#/favorites", steps: ["wait 3000", "shot a-favorites"] },
     // starts at home: the profile tab only knows who is signed in after the app's normal start-up
-    { path: "/", steps: ["go /loyalty", "wait 3000", "shot a-loyalty", "go /profile", "wait 3000", "shot a-profile"] },
+    { group: "app", path: "/", steps: ["go /loyalty", "wait 3000", "shot a-loyalty", "go /profile", "wait 3000", "shot a-profile"] },
+    // Discover. The accessibility layer takes clicks as screen-reader taps, so it is made
+    // click-through for the double-tap, which then reaches the reel. The heart burst lasts 750 ms,
+    // so the shot is taken at once and retried until the heart shows. Run with PROMO_GPU=1: with the
+    // software renderer frames come too slowly to catch it. "waitlit" waits until the video has
+    // drawn over its dark placeholder (how long it takes to start varies).
+    { group: "discover", path: "/#/discover", steps: [
+      "wait 3000", "waitlit 195 420 100 30000", "wait 400", "shot a-discover",
+      `js ${RAW_TAPS_ON}`, "dtapshot 195 300 a-discover-like", `js ${RAW_TAPS_OFF}`, "wait 1500",
+      "key ArrowDown", "wait 3500", "shot a-discover-photos",
+      "tapl Open Saffron Sips", "wait 3500", "shot a-discover-profile",
+    ] },
+    // Order now from the photo post (croissants): in the headless web build a picture drawn over a
+    // playing video can come out black, so the item sheet is opened over a photo instead.
+    { group: "discover", path: "/#/discover", steps: ["wait 7000", "key ArrowDown", "wait 3500", "tapl Order now", "wait 3500", "shot a-discover-order"] },
+    // The owner's side, in the same app: their posts, and a new post being written (not published,
+    // so the feed above stays the same on the next run).
+    { group: "owner", path: "/#/discover/owner", steps: [
+      "wait 2500", "tapl Email", "type owner@saffron-sips.demo.example", "tapl Password", `type ${PASSWORD}`,
+      "taplx Sign in", "wait 6000", "shot a-owner-posts",
+      "tapl New post", "wait 2500", "tapl Photos", "wait 4000",
+      "tapl Caption", "type Fresh latte art, made to order. Come in before 11 for a free cookie!", "wait 600",
+      "tapl Music", "wait 2500", "tapl Slow Pour", "wait 1500",
+      "tapl Featured item", "wait 3000", "tapl Cappuccino", "wait 1500",
+      "shot a-owner-editor",
+    ] },
   ];
 }
 
 (async () => {
   const { order } = await ids();
+  const only = process.argv.slice(2);
   const profile = path.join(os.tmpdir(), `cafeos-promo-app-${Date.now()}`);
-  for (const [i, { path: start, steps }] of sessions(order).entries()) {
+  for (const [i, { group, path: start, steps }] of sessions(order).entries()) {
+    // The first session signs in; the others reuse its login, so it always runs.
+    if (only.length && i > 0 && !only.includes(group)) continue;
     const browser = await launch({ port: PORT, profile });
     try {
       const page = await newPage(PORT);
@@ -99,6 +139,14 @@ function sessions(order) {
       // The demo cafes are in Jaipur; the app's "nearby" list and map use this position.
       await page.send("Emulation.setGeolocationOverride", { latitude: 26.9124, longitude: 75.7873, accuracy: 30 });
       await page.send("Browser.grantPermissions", { permissions: ["geolocation"], origin: APP }).catch(() => {});
+      if (MEDIA_REWRITE.length === 2) {
+        const [from, to] = MEDIA_REWRITE;
+        await page.send("Fetch.enable", { patterns: [{ urlPattern: `${from}*` }] });
+        page.on("Fetch.requestPaused", (p) => page.send("Fetch.continueRequest", { requestId: p.requestId, url: p.request.url.replace(from, to) }).catch(() => {}));
+      }
+      // The post editor's photo picker: answer the file chooser with OWNER_PHOTO.
+      await page.send("Page.setInterceptFileChooserDialog", { enabled: true });
+      page.on("Page.fileChooserOpened", (p) => page.send("DOM.setFileInputFiles", { files: [OWNER_PHOTO], backendNodeId: p.backendNodeId }).catch((e) => console.error("file chooser:", e.message)));
       await page.goto(`${APP}${start}`, { waitMs: 8000 });
       if (i === 0) console.log(`warmed ${await page.eval(warmImages())} pictures`);
       await runSteps(page, steps, { flutter: true, dir: SHOTS });

@@ -80,6 +80,13 @@ class Page {
     this.ws.send(JSON.stringify({ id, method, params }));
     return new Promise((resolve, reject) => this.pending.set(id, { resolve, reject }));
   }
+  // Like send, but gives up after ms: with the GPU on, a frame that never arrives can leave a
+  // screenshot or an input event unanswered, which would stall the whole capture.
+  sendWithin(ms, method, params = {}) {
+    let timer;
+    const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${method}: no answer in ${ms} ms`)), ms); });
+    return Promise.race([this.send(method, params), late]).finally(() => clearTimeout(timer));
+  }
   on(method, fn) { this.listeners.push((m) => m.method === method && fn(m.params)); }
   async eval(expr, awaitPromise = true) {
     const r = await this.send("Runtime.evaluate", { expression: expr, awaitPromise, returnByValue: true });
@@ -123,7 +130,12 @@ class Page {
   }
   async scroll(x, y, dy) { await this.send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: dy }); }
   async screenshot(file, { format = "png", quality = 90, clip } = {}) {
-    const r = await this.send("Page.captureScreenshot", { format, quality: format === "jpeg" ? quality : undefined, captureBeyondViewport: false, clip });
+    const params = { format, quality: format === "jpeg" ? quality : undefined, captureBeyondViewport: false, clip };
+    let r;
+    for (let attempt = 1; !r; attempt++) {
+      try { r = await this.sendWithin(20000, "Page.captureScreenshot", params); }
+      catch (e) { if (attempt === 3) throw e; console.error(`${e.message}; trying again`); await sleep(1000); }
+    }
     const buf = Buffer.from(r.data, "base64");
     if (file) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, buf); }
     return buf;

@@ -33,7 +33,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
         type: "device",
         params: {
           device: "browser", kicker: "Billing", title: "Bill in seconds",
-          shots: [o("o-pos-modal", [0.34, 0.19, 0.32, 0.62]), o("o-pos-discount", [0.755, 0.55, 0.245, 0.27]), o("o-pos-held", [0.3, 0.36, 0.4, 0.28])],
+          shots: [o("o-pos-modal", [0.35, 0.2, 0.3, 0.6]), o("o-pos-discount", [0.76, 0.6, 0.24, 0.3]), o("o-pos-held", [0.32, 0.4, 0.36, 0.22])],
         },
         lines: [
           { text: "Tap an item, pick a size,", shot: 0 },
@@ -45,10 +45,10 @@ module.exports = ({ brand, shot, qrSvg }) => {
         type: "device",
         params: {
           device: "browser", kicker: "Orders & kitchen", title: "Every order, in order",
-          shots: [o("o-orders", [0.17, 0.2, 0.82, 0.3]), o("o-kitchen", [0.17, 0.15, 0.6, 0.42])],
+          shots: [o("o-orders", [0.21, 0.22, 0.4, 0.31]), o("o-kitchen", [0.18, 0.17, 0.54, 0.55])],
         },
         lines: [
-          { text: "App and QR orders arrive in one list.", say: "App and Q R orders arrive in one list.", shot: 0, tap: [0.5, 0.45], tapDelay: 1.6 },
+          { text: "App and QR orders arrive in one list.", say: "App and Q R orders arrive in one list.", shot: 0, tap: [0.325, 0.462], tapDelay: 1.6 },
           { text: "Your kitchen sees each one, from new to ready.", shot: 1 },
         ],
       },
@@ -56,7 +56,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
         type: "device",
         params: {
           device: "browser", kicker: "Insights", title: "Know your numbers",
-          shots: [o("o-dashboard", [0.16, 0.08, 0.5, 0.4]), o("o-reports", [0.18, 0.17, 0.45, 0.62])],
+          shots: [o("o-dashboard", [0.17, 0.08, 0.53, 0.62]), o("o-reports", [0.18, 0.16, 0.42, 0.64])],
         },
         lines: [
           { text: "See today's sales at a glance,", shot: 0 },
@@ -67,8 +67,16 @@ module.exports = ({ brand, shot, qrSvg }) => {
         type: "device",
         params: { device: "phone", kicker: "Your digital cafe", title: "Your own website and QR menu", shots: [shot("m-site"), shot("m-shop-2")] },
         lines: [
-          { text: "Get your own cafe website,", shot: 0 },
+          { text: "Pick a theme for your own cafe website,", shot: 0 },
           { text: "with a QR menu on every table.", say: "with a Q R menu on every table.", shot: 1 },
+        ],
+      },
+      {
+        type: "device",
+        params: { device: "phone", kicker: "Discover", title: "Post reels of your cafe", shots: [shot("a-owner-editor"), shot("a-discover-order")] },
+        lines: [
+          { text: "Post photos and videos to Discover,", shot: 0 },
+          { text: "and customers order straight from your post.", shot: 1 },
         ],
       },
       {

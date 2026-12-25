@@ -37,7 +37,22 @@ module.exports = ({ brand, shot }) => ({
     {
       type: "device",
       params: {
-        device: "phone", side: "right", kicker: "Explore", title: "Real menus. Real prices.",
+        device: "phone", side: "right", kicker: "Cafe reels", title: "See it before you go",
+        bullets: ["Photos and videos from the cafes", "Like, save and share", "Ratings and reviews", "Order what you see"],
+        shots: [shot("a-discover"), shot("a-discover-like"), shot("a-discover-photos"), shot("a-discover-profile"), shot("a-discover-order")],
+      },
+      lines: [
+        { text: "In Discover, scroll through photos and videos posted by the cafes themselves.", shot: 0, bullet: 0 },
+        { text: "Double-tap to like a post, save it for later, or share it with friends.", shot: 1, bullet: 1 },
+        { text: "", hold: 0.8, shot: 2 },
+        { text: "Check the cafe's rating, and read reviews from people who've been there.", shot: 3, bullet: 2 },
+        { text: "Like what you see? Tap Order now, and it's one step from your cart.", shot: 4, bullet: 3 },
+      ],
+    },
+    {
+      type: "device",
+      params: {
+        device: "phone", side: "left", kicker: "Explore", title: "Real menus. Real prices.",
         bullets: ["Hours, address and offers", "Photos, prices and sizes", "Veg markers and discounts"],
         shots: [shot("a-cafe"), shot("a-cafe-2"), shot("a-menu"), shot("a-menu-coffee")],
       },
@@ -51,7 +66,7 @@ module.exports = ({ brand, shot }) => ({
     {
       type: "device",
       params: {
-        device: "phone", side: "left", kicker: "Order", title: "Order in a few taps",
+        device: "phone", side: "right", kicker: "Order", title: "Order in a few taps",
         bullets: ["Choose a size and add-ons", "Review your cart", "Pay at the cafe, as always"],
         shots: [shot("a-item"), shot("a-menu-cart"), shot("a-cart"), shot("a-checkout"), shot("a-success")],
       },
@@ -65,7 +80,7 @@ module.exports = ({ brand, shot }) => ({
     {
       type: "device",
       params: {
-        device: "phone", side: "right", kicker: "At the table", title: "Scan. Order. Relax.",
+        device: "phone", side: "left", kicker: "At the table", title: "Scan. Order. Relax.",
         bullets: ["Scan the table's QR code", "Your order goes to that table"],
         shots: [shot("a-onboarding-2")],
       },
@@ -76,7 +91,7 @@ module.exports = ({ brand, shot }) => ({
     {
       type: "device",
       params: {
-        device: "phone", side: "left", kicker: "Track", title: "Know when it's ready",
+        device: "phone", side: "right", kicker: "Track", title: "Know when it's ready",
         bullets: ["Placed, accepted, preparing, ready", "Updates in your notifications", "Every order saved, ready to reorder"],
         shots: [shot("a-order"), shot("a-notifications"), shot("a-orders")],
       },
@@ -89,7 +104,7 @@ module.exports = ({ brand, shot }) => ({
     {
       type: "device",
       params: {
-        device: "phone", side: "right", kicker: "For regulars", title: "Your cafes, your rewards",
+        device: "phone", side: "left", kicker: "For regulars", title: "Your cafes, your rewards",
         bullets: ["Save your favourite cafes", "Earn loyalty points as you spend", "One simple profile"],
         shots: [shot("a-favorites"), shot("a-loyalty"), shot("a-profile")],
       },
@@ -104,15 +119,15 @@ module.exports = ({ brand, shot }) => ({
       params: {
         kicker: "All in one app", title: "Everything you need, at every cafe",
         items: [
-          { icon: "MapPin", title: "Discover cafes", text: "Nearby, popular, or by name" },
+          { icon: "MapPin", title: "Find cafes", text: "Nearby, popular, or by name" },
+          { icon: "Clapperboard", title: "Cafe reels", text: "Photos, videos and reviews" },
           { icon: "BookOpen", title: "Digital menus", text: "Photos, prices, sizes" },
           { icon: "ShoppingBag", title: "Easy ordering", text: "Takeaway or at your table" },
           { icon: "Clock", title: "Order tracking", text: "From placed to ready" },
-          { icon: "Heart", title: "Favourites", text: "Your cafes, one tap away" },
-          { icon: "Award", title: "Loyalty points", text: "Rewards for regulars" },
+          { icon: "Award", title: "Rewards", text: "Favourites and loyalty points" },
         ],
       },
-      lines: [{ text: "Discover, explore, order and track. All in one app, at every cafe on CafeOS.", say: `Discover, explore, order and track. All in one app, at every cafe on ${brand.spoken}.` }],
+      lines: [{ text: "Find cafes, watch their reels, order and track. All in one app, at every cafe on CafeOS.", say: `Find cafes, watch their reels, order and track. All in one app, at every cafe on ${brand.spoken}.` }],
     },
     {
       type: "cta", pre: 0.5, post: 2.6,

@@ -44,10 +44,10 @@ module.exports = ({ brand, shot, qrSvg }) => {
           bullets: ["Your menu on one screen", "Sizes and add-ons in a tap", "GST and discounts worked out", "Cash, card or UPI", "Hold a bill, resume it later", "Every bill saved, with an invoice"],
           shots: [
             o("o-pos-menu", "/billing"),
-            o("o-pos-modal", "/billing", { zoom: [0.34, 0.19, 0.32, 0.62] }),
-            o("o-pos-cart", "/billing", { zoom: [0.755, 0.17, 0.245, 0.34] }),
-            o("o-pos-discount", "/billing", { zoom: [0.755, 0.55, 0.245, 0.27] }),
-            o("o-pos-held", "/billing", { zoom: [0.3, 0.36, 0.4, 0.28] }),
+            o("o-pos-modal", "/billing", { zoom: [0.35, 0.2, 0.3, 0.6] }),
+            o("o-pos-cart", "/billing", { zoom: [0.76, 0.14, 0.24, 0.36] }),
+            o("o-pos-discount", "/billing", { zoom: [0.76, 0.6, 0.24, 0.3] }),
+            o("o-pos-held", "/billing", { zoom: [0.32, 0.4, 0.36, 0.22] }),
             o("o-transactions", "/transactions"),
             o("o-invoice", "/transactions"),
           ],
@@ -70,7 +70,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
           bullets: ["Prices, photos and stock in one place", "Track stock, or mark items always available", "Update many items at once", "Low-stock alerts"],
           shots: [
             o("o-products", "/products"),
-            o("o-product-edit", "/products", { zoom: [0.3, 0.62, 0.56, 0.34] }),
+            o("o-product-edit", "/products", { zoom: [0.3, 0.66, 0.58, 0.32] }),
             o("o-inventory", "/inventory"),
             o("o-lowstock", "/products?lowStock=true"),
           ],
@@ -88,7 +88,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
           device: "browser", side: "left", kicker: "Orders & kitchen", title: "Every order, in order",
           bullets: ["App and QR orders in one list", "Accept, hold or reject", "A kitchen queue, new to ready", "Customers see each step"],
           shots: [
-            o("o-orders", "/orders", { zoom: [0.17, 0.2, 0.82, 0.3] }),
+            o("o-orders", "/orders", { zoom: [0.21, 0.22, 0.75, 0.31] }),
             o("o-orders-accepted", "/orders"),
             o("o-kitchen", "/kitchen"),
             o("o-kitchen-2", "/kitchen"),
@@ -97,7 +97,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
         },
         lines: [
           { text: "Orders from the CafeOS app and your table QR codes arrive in one list.", say: `Orders from the ${brand.spoken} app and your table Q R codes arrive in one list.`, shot: 0, bullet: 0, phone: 0 },
-          { text: "Accept, hold or reject each one with a tap.", shot: 0, bullet: 1, tap: [0.5, 0.45], tapDelay: 2.0 },
+          { text: "Accept, hold or reject each one with a tap.", shot: 0, bullet: 1, tap: [0.325, 0.462], tapDelay: 2.0 },
           { text: "", hold: 0.8, shot: 1 },
           { text: "Accepted orders go straight to the kitchen queue,", shot: 2, bullet: 2 },
           { text: "where your team moves each ticket from new, to preparing, to ready.", shot: 3 },
@@ -120,7 +120,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
           { text: "Every customer from your bills and orders is saved, with what they spend and when they last came in.", shot: 0, bullet: 0 },
           { text: "Open a profile to see their full order history.", shot: 1, bullet: 1 },
           { text: "Regulars earn loyalty points on every bill, and see them in the app.", shot: 1, bullet: 2, phone: 0 },
-          { text: "And you can export the whole list as a spreadsheet.", shot: 2, bullet: 3, tap: [0.905, 0.116], tapDelay: 1.2 },
+          { text: "And you can export the whole list as a spreadsheet.", shot: 2, bullet: 3, tap: [0.95, 0.136], tapDelay: 1.2 },
         ],
       },
       {
@@ -131,7 +131,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
           shots: [
             o("o-users", "/users"),
             o("o-roles", "/roles"),
-            o("o-role-new", "/roles", { zoom: [0.32, 0.2, 0.36, 0.6] }),
+            o("o-role-new", "/roles", { zoom: [0.29, 0.2, 0.42, 0.6] }),
           ],
         },
         lines: [
@@ -146,12 +146,12 @@ module.exports = ({ brand, shot, qrSvg }) => {
           device: "browser", side: "right", kicker: "Insights", title: "See how you're really doing",
           bullets: ["Today's sales at a glance", "Expenses and real profit", "GST, peak hours, payments", "Top items and customers", "CSV exports for your accountant"],
           shots: [
-            o("o-dashboard", "/dashboard", { zoom: [0.16, 0.08, 0.84, 0.5] }),
+            o("o-dashboard", "/dashboard", { zoom: [0.17, 0.08, 0.82, 0.58] }),
             o("o-expenses", "/expenses"),
-            o("o-reports", "/reports", { zoom: [0.17, 0.17, 0.8, 0.62] }),
+            o("o-reports", "/reports", { zoom: [0.17, 0.16, 0.82, 0.64] }),
             o("o-reports-2", "/reports"),
             o("o-reports-3", "/reports"),
-            o("o-reports", "/reports", { zoom: [0.17, 0.17, 0.8, 0.62] }),
+            o("o-reports", "/reports", { zoom: [0.17, 0.16, 0.82, 0.64] }),
           ],
         },
         lines: [
@@ -167,19 +167,38 @@ module.exports = ({ brand, shot, qrSvg }) => {
         type: "device",
         params: {
           device: "browser", side: "left", kicker: "Your digital cafe", title: "Your cafe, online",
-          bullets: ["Your own cafe website", "Your menu, open for orders", "A QR code for every table"],
+          bullets: ["Six restaurant themes", "Your colours, fonts and photos, live", "Your menu, open for orders", "A QR code for every table"],
           shots: [
-            o("o-website-builder", "/website-builder"),
+            o("o-studio-themes", "/website-studio"),
+            o("o-studio-brand", "/website-studio"),
+            o("o-studio-publish", "/website-studio"),
             o("o-site", ""),
             o("o-tables", "/tables"),
           ],
           phoneShots: [shot("m-site"), shot("m-shop-2")],
         },
         lines: [
-          { text: "Build your cafe's own website. Pick a theme, add your details, and it's live.", shot: 0, bullet: 0 },
-          { text: "Customers can browse your menu and order, right from their phone.", shot: 1, bullet: 1, phone: 0 },
+          { text: "Build your cafe's own website in Website Studio. Start from one of six restaurant themes,", shot: 0, bullet: 0 },
+          { text: "then change the colours, fonts and photos, and watch every change appear as you make it.", shot: 1, bullet: 1 },
+          { text: "When it looks right, publish it.", shot: 2 },
+          { text: "Customers can browse your menu and order, right from their phone.", shot: 3, bullet: 2, phone: 0 },
           { text: "", hold: 0.6, phone: 1 },
-          { text: "Print a QR code for each table. Guests scan it and order, and the order arrives with their table number.", say: "Print a Q R code for each table. Guests scan it and order, and the order arrives with their table number.", shot: 2, bullet: 2 },
+          { text: "Print a QR code for each table. Guests scan it and order, and the order arrives with their table number.", say: "Print a Q R code for each table. Guests scan it and order, and the order arrives with their table number.", shot: 4, bullet: 3 },
+        ],
+      },
+      {
+        type: "device",
+        params: {
+          device: "phone", side: "right", kicker: "Discover", title: "Show customers what's fresh",
+          bullets: ["Post photos and short videos", "Add music and a dish from your menu", "Customers order from your post", "Likes, ratings and reviews"],
+          shots: [shot("a-owner-editor"), shot("a-discover"), shot("a-discover-order"), shot("a-owner-posts")],
+        },
+        lines: [
+          { text: "Then show customers what's fresh. Post photos and short videos of your cafe to Discover, the reels in the CafeOS app.", say: `Then show customers what's fresh. Post photos and short videos of your cafe to Discover, the reels in the ${brand.spoken} app.`, shot: 0, bullet: 0 },
+          { text: "Add music, and feature a dish from your menu.", shot: 0, bullet: 1 },
+          { text: "Customers scroll past your post, and can order that dish straight from it.", shot: 1, bullet: 2 },
+          { text: "", hold: 0.6, shot: 2 },
+          { text: "And you see every like, your rating, and what customers write about you.", shot: 3, bullet: 3 },
         ],
       },
       {
@@ -195,10 +214,11 @@ module.exports = ({ brand, shot, qrSvg }) => {
             { icon: "UserCog", label: "Team" },
             { icon: "ChartColumn", label: "Reports" },
             { icon: "Globe", label: "Website & QR" },
+            { icon: "Clapperboard", label: "Discover" },
           ],
         },
         lines: [
-          { text: "Billing, stock, orders, kitchen, customers, your team, and your website. All connected, in one place." },
+          { text: "Billing, stock, orders, kitchen, customers, your team, your website, and Discover. All connected, in one place." },
           { text: "When a customer orders, your team sees it, and your sales, stock and reports keep up on their own." },
         ],
       },

@@ -252,7 +252,7 @@ class _PostsTab extends StatelessWidget {
               children: [
                 _Stat(label: 'Rating', value: rating == null ? '–' : '★ $rating', sub: '${o.rating.count} reviews'),
                 const SizedBox(width: 10),
-                _Stat(label: 'Likes', value: compactCount(likes), sub: 'on posts below'),
+                _Stat(label: 'Likes', value: compactCount(likes), sub: 'in total'),
                 const SizedBox(width: 10),
                 _Stat(label: 'Posted today', value: '${o.postsToday}', sub: 'of ${o.postsPerDayLimit} a day'),
               ],

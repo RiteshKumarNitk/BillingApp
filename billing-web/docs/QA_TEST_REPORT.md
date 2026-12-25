@@ -4,6 +4,23 @@
 (production build, `next start`). Related: `BUG_REPORT.md` (what each test guards),
 `PERFORMANCE_REPORT.md` (load and query numbers), `PRODUCTION_READINESS.md` (what is still open).
 
+## 2026-12-25 — Final run before merging `feature/discover` (with the L29 chart fix)
+
+Re-run on the final code of the branch, same local setup as below: production build on
+`localhost:3217`, disposable local database with the load-test dataset, Cloudinary stand-in.
+
+| Suite | Result |
+|---|---|
+| Unit tests (`npm test`, incl. 3 new for the chart window) | **74 / 74 pass** |
+| TypeScript (`npx tsc --noEmit`) | **Pass**, 0 errors |
+| Production build (`npm run build`) | **Pass**, no warnings |
+| Regression (`scripts/qa/regression.cjs`) | **71 / 71 pass** |
+| Features (`scripts/loadtest/features.cjs`) | **41 / 41 pass** |
+| Server actions (`scripts/loadtest/actions.cjs`) | **17 / 17 pass** |
+| Concurrency and isolation (`scripts/loadtest/concurrency.cjs`) | **13 / 13 pass** |
+| Discover API (`scripts/qa/discover.cjs`) | **23 / 23 pass** |
+| Dashboard, by eye | "7 days" shows 7 bars (12/18–12/24) where it showed 8 with a near-empty first one |
+
 ## 2026-12-25 — Discover in the customer app (branch `feature/discover`, not deployed)
 
 Run on a disposable local PostgreSQL 17 database (Docker) with all 13 migrations applied, against

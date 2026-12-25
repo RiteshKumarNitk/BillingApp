@@ -28,6 +28,15 @@ module.exports = ({ brand, shot }) => ({
     },
     {
       type: "device",
+      params: { device: "phone", kicker: "Cafe reels", title: "See it before you go", shots: [shot("a-discover"), shot("a-discover-profile"), shot("a-discover-order")] },
+      lines: [
+        { text: "Watch reels from the cafes,", shot: 0 },
+        { text: "read their reviews,", shot: 1 },
+        { text: "and order what you see.", shot: 2 },
+      ],
+    },
+    {
+      type: "device",
       params: { device: "phone", kicker: "Explore", title: "Real menus. Real prices.", shots: [shot("a-cafe"), shot("a-menu-coffee")] },
       lines: [
         { text: "Check the hours and today's offers,", shot: 0 },

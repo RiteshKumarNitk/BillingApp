@@ -8,7 +8,6 @@ const { runSteps } = require("./steps.cjs");
 const req = (m) => require(path.join(__dirname, "../../../billing-web/node_modules", m));
 
 const W = 1600, Hh = 1000, DPR = 2;
-const DISCOUNT = `(() => { const row = [...document.querySelectorAll('div')].find(d => /^Discount/.test(d.textContent.trim()) && d.querySelectorAll('input').length === 1 && d.textContent.length < 40); const i = row.querySelector('input'); i.focus(); i.select(); return true; })()`;
 const TIDY_CART = `(() => { document.activeElement && document.activeElement.blur(); document.querySelectorAll('*').forEach(e => { if (e.scrollHeight > e.clientHeight + 10 && /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.closest('aside, [class*=cart], [class*=Cart]')) e.scrollTop = 0; }); return true; })()`;
 
 async function ids() {
@@ -39,23 +38,36 @@ async function ids() {
         "click Coffee", "shot o-pos-coffee", "click All",
         "click Cappuccino", "clickc Large", "clickc Extra shot", "shot o-pos-modal",
         "clickc Add 1 to Order", "click Veg Club Sandwich", "clickc Add 1 to Order", "click Butter Croissant", "wait 500",
-        "fill input[placeholder='Table #']|6", "fill input[placeholder^='Customer mobile']|9000000201", "wait 1500",
+        "fill input[placeholder='—']|6", "fill #pos-phone|9000000201", "wait 1500",
         "click UPI", `js ${TIDY_CART}`, "shot o-pos-cart",
-        `js ${DISCOUNT}`, "type 10", `js ${TIDY_CART}`, "wait 500", "shot o-pos-discount",
-        "click Hold", "wait 1500", "clickc Held Orders", "wait 1500", "shot o-pos-held",
+        "fill #pos-discount|10", `js ${TIDY_CART}`, "wait 500", "shot o-pos-discount",
+        "click Hold", "wait 1500", "clickc Held", "wait 1500", "shot o-pos-held",
       ],
-      transactions: ["go /transactions", "shot o-transactions", "clickc Invoice", "wait 2000", "shot o-invoice"],
-      products: ["go /products", "shot o-products", "clickc Low Stock", "wait 1500", "shot o-lowstock"],
-      product: ["go /products", "clickc View", "wait 2000", "shot o-product", "clickc Edit", "wait 2500", "shot o-product-edit", "scroll 700", "shot o-product-edit-2"],
+      transactions: ["go /transactions", "shot o-transactions", "sel a[aria-label^='Open bill']", "wait 2000", "shot o-invoice"],
+      products: ["go /products", "shot o-products", "clickc Low stock only", "wait 1500", "shot o-lowstock"],
+      product: ["go /products", "clickc Cafe Latte", "wait 2000", "shot o-product", "clickc Edit", "wait 2500", "shot o-product-edit", "scroll 700", "shot o-product-edit-2"],
       inventory: ["go /inventory", "shot o-inventory"],
       orders: ["go /orders", "shot o-orders", "click Accept", "wait 1800", "shot o-orders-accepted"],
-      kitchen: ["go /kitchen", "shot o-kitchen", "click Start Preparing", "wait 1800", "shot o-kitchen-2"],
+      kitchen: ["go /kitchen", "shot o-kitchen", "click Start preparing", "wait 1800", "shot o-kitchen-2"],
       customers: ["go /customers", "shot o-customers", "clickc Ananya Sharma", "wait 2200", "shot o-customer"],
-      team: ["go /users", "shot o-users", "go /roles", "shot o-roles", "clickc Create Role", "wait 1200", "shot o-role-new"],
+      team: ["go /users", "shot o-users", "go /roles", "shot o-roles", "clickc New role", "wait 1200", "shot o-role-new"],
       reports: ["go /reports", "wait 1500", "shot o-reports", "scroll 900", "wait 800", "shot o-reports-2", "scroll 900", "wait 800", "shot o-reports-3"],
       expenses: ["go /expenses", "shot o-expenses"],
       discounts: ["go /discounts", "shot o-discounts"],
       website: ["go /website-builder", "wait 1500", "shot o-website-builder", "go /tables", "shot o-tables"],
+      // Website Studio: overview, theme gallery, live editor, publish. The preview is an iframe of the
+      // cafe's own site, so it needs a few seconds to draw. The draft is then published (local demo
+      // only; demo-seed.cjs puts the classic site back), so the "site" shots show the new theme.
+      studio: [
+        "go /website-studio", "wait 5000", "shot o-studio",
+        "click Themes & templates", "wait 3000", "shot o-studio-themes",
+        "click Brand identity", "wait 5000", "shot o-studio-brand",
+        "click Pages & sections", "wait 3000", "shot o-studio-sections",
+        "click Preview & publish", "wait 3000", "shot o-studio-publish",
+        "click Publish website", "wait 1200", "sel [role=alertdialog] button:last-of-type", "wait 4000", "shot o-studio-live",
+      ],
+      // The public theme gallery and one theme's demo restaurant (no login needed, no real data).
+      themes: ["go /website-themes", "wait 3500", "shot o-themes", "scroll 800", "wait 1500", "shot o-themes-2"],
       site: [`go /site/${t}`, "wait 4000", "shot o-site", "scroll 900", "wait 1500", "shot o-site-2", "scroll 900", "wait 1500", "shot o-site-3"],
     };
     for (const [name, steps] of Object.entries(flows)) {

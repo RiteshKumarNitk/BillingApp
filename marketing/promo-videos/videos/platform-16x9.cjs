@@ -77,31 +77,32 @@ module.exports = ({ brand, shot, qrSvg }) => {
         params: {
           kicker: "For customers", title: "One app for the cafes around them",
           items: [
-            { icon: "MapPin", title: "Discover cafes", text: "Nearby, popular, or by name" },
+            { icon: "MapPin", title: "Find cafes", text: "Nearby, popular, or by name" },
+            { icon: "Clapperboard", title: "Cafe reels", text: "Photos, videos and reviews" },
             { icon: "BookOpen", title: "Digital menus", text: "Photos, prices, sizes, offers" },
             { icon: "ShoppingBag", title: "Easy ordering", text: "Takeaway or at the table" },
             { icon: "Clock", title: "Order tracking", text: "From placed to ready" },
-            { icon: "Heart", title: "Favourites", text: "Their cafes, one tap away" },
-            { icon: "Award", title: "Loyalty points", text: "Rewards for regulars" },
+            { icon: "Award", title: "Rewards", text: "Favourites and loyalty points" },
           ],
         },
         lines: [
           { text: "For customers, CafeOS is one app for the cafes around them.", say: `For customers, ${S} is one app for the cafes around them.` },
-          { text: "They discover cafes, browse real menus, order in a few taps, follow the order until it's ready, save their favourites, and earn loyalty points." },
+          { text: "They find cafes, watch the cafes' own reels, browse real menus, order in a few taps, follow the order until it's ready, and earn loyalty points." },
         ],
       },
       {
         type: "device",
         params: {
           device: "phone", side: "left", kicker: "The customer app", title: "From craving to cup",
-          bullets: ["Find a cafe", "Choose from the menu", "Order, and pay at the cafe", "Follow it until it's ready"],
-          shots: [shot("a-home"), shot("a-menu-coffee"), shot("a-item"), shot("a-order")],
+          bullets: ["Find a cafe, or spot one in Discover", "Choose from the menu", "Order, and pay at the cafe", "Follow it until it's ready"],
+          shots: [shot("a-home"), shot("a-discover"), shot("a-menu-coffee"), shot("a-item"), shot("a-order")],
         },
         lines: [
           { text: "A customer opens the app and finds a cafe nearby,", shot: 0, bullet: 0 },
-          { text: "browses the menu,", shot: 1, bullet: 1 },
-          { text: "chooses a size and add-ons, and places the order. Payment happens at the cafe.", shot: 2, bullet: 2, tap: [0.5, 0.955], tapDelay: 2.4 },
-          { text: "Then they follow it, step by step, until it's ready.", shot: 3, bullet: 3 },
+          { text: "or spots something good in the cafes' reels.", shot: 1 },
+          { text: "They browse the menu,", shot: 2, bullet: 1 },
+          { text: "choose a size and add-ons, and place the order. Payment happens at the cafe.", shot: 3, bullet: 2, tap: [0.5, 0.955], tapDelay: 2.4 },
+          { text: "Then they follow it, step by step, until it's ready.", shot: 4, bullet: 3 },
         ],
       },
       {
@@ -128,9 +129,9 @@ module.exports = ({ brand, shot, qrSvg }) => {
           device: "browser", side: "right", kicker: "Billing", title: "A counter that keeps up",
           bullets: ["Sizes and add-ons in a tap", "GST and discounts worked out", "Hold and resume bills", "A GST invoice for every sale"],
           shots: [
-            o("o-pos-cart", "/billing", { zoom: [0.755, 0.17, 0.245, 0.34] }),
-            o("o-pos-discount", "/billing", { zoom: [0.755, 0.55, 0.245, 0.27] }),
-            o("o-pos-held", "/billing", { zoom: [0.3, 0.36, 0.4, 0.28] }),
+            o("o-pos-cart", "/billing", { zoom: [0.76, 0.14, 0.24, 0.36] }),
+            o("o-pos-discount", "/billing", { zoom: [0.76, 0.6, 0.24, 0.3] }),
+            o("o-pos-held", "/billing", { zoom: [0.32, 0.4, 0.36, 0.22] }),
             o("o-invoice", "/transactions"),
           ],
         },
@@ -147,7 +148,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
           device: "browser", side: "left", kicker: "Orders & kitchen", title: "Online orders, without the chaos",
           bullets: ["App and QR orders in one list", "Accept, hold or reject", "A live kitchen queue", "Customers see every step"],
           shots: [
-            o("o-orders", "/orders", { zoom: [0.17, 0.2, 0.82, 0.3] }),
+            o("o-orders", "/orders", { zoom: [0.21, 0.22, 0.75, 0.31] }),
             o("o-kitchen", "/kitchen"),
             o("o-kitchen-2", "/kitchen"),
           ],
@@ -155,7 +156,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
         },
         lines: [
           { text: "Orders from the app and from table QR codes arrive in one list, where the cafe accepts, holds or rejects them.", say: "Orders from the app and from table Q R codes arrive in one list, where the cafe accepts, holds, or rejects them.", shot: 0, bullet: 0 },
-          { text: "", hold: 0.4, shot: 0, bullet: 1, tap: [0.5, 0.45], tapDelay: 0.1 },
+          { text: "", hold: 0.4, shot: 0, bullet: 1, tap: [0.325, 0.462], tapDelay: 0.1 },
           { text: "Accepted orders go to the kitchen queue, and move from new, to preparing, to ready.", shot: 1, bullet: 2 },
           { text: "", hold: 0.5, shot: 2 },
           { text: "The customer sees each step in the app, with an update in their notifications.", shot: 2, bullet: 3, phone: 0 },
@@ -168,7 +169,7 @@ module.exports = ({ brand, shot, qrSvg }) => {
           device: "browser", side: "right", kicker: "Insights", title: "Numbers owners can trust",
           bullets: ["Real profit, after costs and expenses", "GST, peak hours, payment methods", "Top items and customers", "Exports for the accountant"],
           shots: [
-            o("o-reports", "/reports", { zoom: [0.17, 0.17, 0.8, 0.62] }),
+            o("o-reports", "/reports", { zoom: [0.17, 0.16, 0.82, 0.64] }),
             o("o-reports-2", "/reports"),
             o("o-reports-3", "/reports"),
           ],
@@ -184,17 +185,34 @@ module.exports = ({ brand, shot, qrSvg }) => {
         type: "device",
         params: {
           device: "browser", side: "left", kicker: "The digital cafe", title: "Every cafe gets a website",
-          bullets: ["Themes, branding and sections", "A menu customers can order from", "A QR code for every table"],
+          bullets: ["Six themes, with a live preview", "A menu customers can order from", "A QR code for every table"],
           shots: [
-            o("o-website-builder", "/website-builder"),
+            o("o-studio-themes", "/website-studio"),
+            o("o-studio-brand", "/website-studio"),
             o("o-tables", "/tables"),
           ],
           phoneShots: [shot("m-site"), shot("m-shop-2")],
         },
         lines: [
-          { text: "Each cafe also gets its own website, built from themes in a few clicks.", shot: 0, bullet: 0, phone: 0 },
-          { text: "Customers can browse its menu and order from their phone.", shot: 0, bullet: 1, phone: 1 },
-          { text: "And every table gets its own QR code, so orders arrive with the table number.", say: "And every table gets its own Q R code, so orders arrive with the table number.", shot: 1, bullet: 2 },
+          { text: "Each cafe also gets its own website, built in Website Studio from six restaurant themes.", shot: 0, bullet: 0 },
+          { text: "Owners change colours, fonts and photos with a live preview, and publish when they're ready.", shot: 1, phone: 0 },
+          { text: "Customers can browse the menu and order from their phone.", shot: 1, bullet: 1, phone: 1 },
+          { text: "And every table gets its own QR code, so orders arrive with the table number.", say: "And every table gets its own Q R code, so orders arrive with the table number.", shot: 2, bullet: 2 },
+        ],
+      },
+      {
+        type: "device",
+        params: {
+          device: "phone", side: "right", kicker: "Discover", title: "Where cafes meet new customers",
+          bullets: ["Cafes post photos and videos", "With music and a dish from the menu", "Customers like, save and review", "And order straight from a post"],
+          shots: [shot("a-owner-editor"), shot("a-discover"), shot("a-discover-profile"), shot("a-discover-order")],
+        },
+        lines: [
+          { text: "Discover connects the two sides. Cafes post photos and short videos from the app,", shot: 0, bullet: 0 },
+          { text: "with music, and a dish from their menu.", shot: 0, bullet: 1 },
+          { text: "Customers scroll the reels, like and save them,", shot: 1, bullet: 2 },
+          { text: "and read the cafe's ratings and reviews.", shot: 2 },
+          { text: "When something looks good, they order it straight from the post.", shot: 3, bullet: 3 },
         ],
       },
       {
