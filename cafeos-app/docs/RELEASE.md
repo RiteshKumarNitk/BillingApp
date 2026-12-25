@@ -57,8 +57,14 @@ keeps the key that signs what users download, and the key above is only your upl
 - [x] **Contact details on the website.** Done in `billing-web/lib/legal/site.ts` (name, email,
       phone, address, grievance officer). The privacy policy names **Ritesh Kumar** as the operator:
       the Play developer account must be in the same name.
-- [ ] **Windows Developer Mode** on the build PC (Settings → System → For developers). This
-      Flutter version needs it to build an app with plugins.
+- [ ] **Windows Developer Mode** on the build PC (Settings → System → For developers). Flutter
+      needs symlinks because the project also has `windows/` and `linux/` folders. Without it,
+      build from a copy of `cafeos-app` that leaves out `windows/`, `linux/`, `macos/` and `build/`
+      (how the 2026-12-25 test APK was built).
+- [x] **Android build tools.** Done 2026-12-25: Gradle 8.14.3, Android Gradle Plugin 8.11.1 and
+      Kotlin 2.3.20, the minimums for Flutter 3.47 (the old 8.12 / 8.9.1 / 2.1.0 no longer build).
+      Flutter warns that it will soon want Gradle 9.1+ and AGP 9.0.1+; that move needs testing
+      with every plugin, so it was not made here.
 - [ ] **Upload key** created and backed up (section 1).
 - [ ] **Closed test.** New personal developer accounts must run a closed test with at least 12
       testers for 14 days before Play allows a production release. Organisation accounts are exempt.
