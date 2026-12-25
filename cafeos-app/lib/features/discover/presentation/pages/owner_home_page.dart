@@ -348,6 +348,8 @@ class _OwnerPostTile extends StatelessWidget {
     final theme = Theme.of(context);
     final (statusLabel, statusColor) = post.isLive
         ? ('Live', const Color(0xFF2E9E5B))
+        : post.removedBySupport
+            ? ('Removed by CafeOS', theme.colorScheme.error)
         : post.hiddenByReports
             ? ('Hidden after reports', theme.colorScheme.error)
             : ('Hidden', const Color(0xFF8A8F98));
@@ -420,7 +422,12 @@ class _OwnerPostTile extends StatelessWidget {
                   if (post.hiddenByReports)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text('Customers reported this post. Contact CafeOS support to have it reviewed.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+                      child: Text(
+                        post.removedBySupport
+                            ? 'CafeOS removed this post after checking reports. It can\'t be shown again, but you can delete it.'
+                            : 'Customers reported this post. CafeOS support will check it.',
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                      ),
                     ),
                 ],
               ),

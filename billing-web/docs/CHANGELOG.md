@@ -3,6 +3,24 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
+## 2026-12-25 — Discover reports screen for the superadmin
+
+No migration. Details: `DISCOVER.md`, "Moderation".
+
+### Added
+- **Platform → Discover reports** (`/admin/discover-reports`, superadmin only):
+  - Waiting, Removed and History tabs, filters for posts and reviews.
+  - Keep, Remove, Restore and Delete permanently, each with an optional note, recorded in the
+    audit log (`DISCOVER_REPORT_KEPT`, `_REMOVED`, `_RESTORED`, `_DELETED`).
+  - Reporters are never shown, only whether a report came from a customer or the cafe.
+- **Superadmin dashboard:** "Needs attention" counts the reports waiting, and how many are hidden.
+
+### Changed
+- **Owner API** (`PATCH /api/mobile/discover/owner/posts/:id`): the error for showing a post
+  removed by CafeOS now says so; a post still waiting says "CafeOS support will check it".
+- **Owner app** (next app build): a removed post shows "Removed by CafeOS" instead of "Hidden after
+  reports".
+
 ## 2026-12-25 — Legal pages cover Discover
 
 Website text only; no code paths or data change. "Last updated" on the three pages is now

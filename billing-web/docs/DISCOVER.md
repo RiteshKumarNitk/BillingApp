@@ -150,19 +150,34 @@ item only clears it from posts that featured it.
 - An owner can hide and show their own posts, but **can't show a post hidden by reports**; the app
   tells them to contact support.
 - A customer who edits a review that was hidden by reports keeps it hidden; only they see it.
-- There is no moderation screen yet. Support restores a post or review after checking it, in the
-  database (Neon SQL editor), for example:
 
-```sql
--- Look at what was reported
-select r.reason, r.details, r."createdAt" from "DiscoverReport" r where r."postId" = '<post id>';
--- Restore the post and clear its reports
-begin;
-delete from "DiscoverReport" where "postId" = '<post id>';
-update "DiscoverPost" set status = 'PUBLISHED', "hiddenReason" = null, "reportCount" = 0 where id = '<post id>';
-commit;
--- The same for a review: "reviewId" and table "DiscoverReview" (no hiddenReason column).
-```
+### Superadmin screen: Platform → Discover reports (`/admin/discover-reports`)
+
+Since 2026-12-25. Code: `app/(app)/admin/discover-reports`, `lib/discover/adminModeration.ts` (read),
+`lib/actions/discoverModeration.ts` (decisions), `lib/discover/moderationView.ts` (rules, unit tested).
+
+- **Waiting:** every post or review with reports since the last decision. Hidden ones (3 reports)
+  come first, then the ones waiting longest. Each card shows the photos or video, caption, music and
+  item (or the stars and review), the cafe, and each report's reason, note and date, marked "from a
+  customer" or "from the cafe". Reporters' names and emails are never shown.
+- **Decisions** (each asks for an optional note, which goes into the audit log):
+  - **Keep:** clears the reports and shows the item again (a post the cafe hid itself stays hidden).
+  - **Remove:** keeps it hidden; the cafe can't show it again, and the owner app says "Removed by
+    CafeOS". Can be undone with **Restore** in the Removed tab.
+  - **Delete permanently:** deletes the post with its files, likes, saves and reports (or the
+    review), for content that must not be kept. Asks for confirmation.
+- **Removed** tab: what was removed, by whom and why, with Restore. **History** tab: the last 60
+  decisions (also in Platform → Audit logs, actions `DISCOVER_REPORT_*`).
+- The superadmin dashboard's "Needs attention" box shows how many items are waiting.
+
+How a decision is stored, with no extra columns (the database only allows `OWNER` and `REPORTS` as
+`hiddenReason`):
+- `reportCount` counts the reports since the last decision; Keep and Remove set it to 0. A kept
+  item is hidden again only when 3 *new* people report it: the same person can't report twice.
+- Removed post = `HIDDEN` + `REPORTS` + `reportCount = 0`. Removed review = `HIDDEN` + `reportCount = 0`.
+- The report rows stay as history until the post or review is deleted.
+- A decision only applies if the item is unchanged since the page loaded, so two people deciding at
+  once can't overwrite each other; the second one is told to refresh.
 
 ## Privacy
 
@@ -200,6 +215,7 @@ Results of the last run: [QA_TEST_REPORT.md](QA_TEST_REPORT.md).
   owner photos and videos), and to the Play Store Data safety form (`cafeos-app/docs/RELEASE.md`).~~
   Done 2026-12-25: privacy policy, terms (section 7) and `/delete-account`; the Data safety table
   already listed Discover. A lawyer should still review the wording.
-- Decide who handles reports, and how quickly (no moderation screen yet).
+- Decide who handles reports, and how quickly. The screen exists since 2026-12-25 (Platform →
+  Discover reports); someone needs to check it, ideally daily.
 - Try uploads with the real Cloudinary account once (upload limits and video processing).
 - Test the app on a real Android phone: video playback, music, picking photos and videos.

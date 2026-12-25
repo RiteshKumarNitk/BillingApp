@@ -4,6 +4,38 @@
 (production build, `next start`). Related: `BUG_REPORT.md` (what each test guards),
 `PERFORMANCE_REPORT.md` (load and query numbers), `PRODUCTION_READINESS.md` (what is still open).
 
+## 2026-12-25 — Discover reports screen (superadmin)
+
+Same local setup as below (production build on `localhost:3217`, disposable local database,
+Cloudinary stand-in). The browser test drove headless Edge as a cafe owner and as the superadmin,
+reported demo posts and reviews through the real API with three extra test customers, and removed
+all of them, their reports and the audit rows at the end.
+
+| Suite | Result |
+|---|---|
+| Unit tests (`npm test`, incl. 7 new for the moderation rules) | **81 / 81 pass** |
+| TypeScript, production build | **Pass**, no warnings |
+| Reports screen in the browser (18 checks, below) | **18 / 18 pass** |
+| Discover API (`scripts/qa/discover.cjs`) | **23 / 23 pass** |
+| Regression (`scripts/qa/regression.cjs`) | **71 / 71 pass** |
+| Owner app (`flutter analyze lib/features/discover`) | No issues |
+
+Browser checks:
+- **Access:** a cafe owner opening the screen lands on their dashboard, and their menu has no link to it.
+- **Reporting:** 3 reports hide a post; the cafe's own report counts towards hiding a review.
+- **Dashboard:** "Needs attention" shows "6 … waiting for a decision (2 hidden from customers)", linking to the screen.
+- **Queue:** all 6 items listed, hidden ones first; no broken images.
+- **Privacy:** the reasons, notes and "from the cafe" label are shown; no reporter names or emails appear anywhere in the page HTML.
+- **Keep:** clears the reports and writes an audit row with the note. A kept review is back in the cafe's public reviews.
+- **Remove:** asks for confirmation and keeps the post hidden. The owner API refuses to show it ("CafeOS removed this post…"), and it is not in the feed.
+- **Two moderators:** a decision on an item someone else already decided is refused, with no audit row.
+- **Delete permanently:** removes the review and its reports; for a post, the row and its file (the delete reached the storage stand-in).
+- **Removed tab:** shows who removed the post and the note; Restore shows it again.
+- **Reporting after Keep:** the same person can't report again. A new person's report puts the item back in the queue, with "1 earlier report, already checked".
+- **History tab:** all 6 decisions, without internal markers.
+- **Phone width (390 px):** no sideways scrolling.
+- **Empty queue:** shows a clear empty state.
+
 ## 2026-12-25 — Final run before merging `feature/discover` (with the L29 chart fix)
 
 Re-run on the final code of the branch, same local setup as below: production build on

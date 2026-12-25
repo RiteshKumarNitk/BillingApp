@@ -1,7 +1,8 @@
 import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { format, subDays } from "date-fns";
-import { ArrowRight, Building, CheckCircle2, Clock, CreditCard, IndianRupee, Receipt, TrendingDown, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, Building, CheckCircle2, Clock, CreditCard, Flag, IndianRupee, Receipt, TrendingDown, TrendingUp, Users } from "lucide-react";
+import { countDiscoverReportsWaiting } from "@/lib/discover/adminModeration";
 import SuperAdminChart from "./SuperAdminChart";
 import RevenueChart from "./RevenueChart";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -40,6 +41,7 @@ export default async function SuperAdminDashboard() {
     pendingTenants,
     pastDueSubs,
     overdueInvoices,
+    discoverReports,
   ] = await Promise.all([
     prisma.tenant.count({ where: notPlatform }),
     prisma.tenant.count({ where: { ...notPlatform, status: "ACTIVE" } }),
@@ -70,6 +72,7 @@ export default async function SuperAdminDashboard() {
     prisma.tenant.findMany({ where: { ...notPlatform, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 5, select: { id: true, name: true, createdAt: true, businessType: true } }),
     prisma.tenantSubscription.count({ where: { status: { in: ["PAST_DUE", "UNPAID"] } } }),
     prisma.invoice.count({ where: { status: "PENDING", dueDate: { lt: now } } }),
+    countDiscoverReportsWaiting(),
   ]);
 
   const totalRevenue = totalRevenueResult._sum.netAmount || 0;
@@ -105,6 +108,13 @@ export default async function SuperAdminDashboard() {
     { n: pendingSignups, icon: Clock, label: pendingSignups === 1 ? "cafe is waiting for approval" : "cafes are waiting for approval", href: "/tenants?status=PENDING", tone: "warning" },
     { n: pastDueSubs, icon: CreditCard, label: pastDueSubs === 1 ? "subscription is past due or unpaid" : "subscriptions are past due or unpaid", href: "/tenants", tone: "danger" },
     { n: overdueInvoices, icon: Receipt, label: overdueInvoices === 1 ? "invoice is overdue" : "invoices are overdue", href: "/tenants", tone: "danger" },
+    {
+      n: discoverReports.waiting,
+      icon: Flag,
+      label: `reported Discover ${discoverReports.waiting === 1 ? "post or review is" : "posts and reviews are"} waiting for a decision${discoverReports.hidden ? ` (${count(discoverReports.hidden)} hidden from customers)` : ""}`,
+      href: "/admin/discover-reports",
+      tone: discoverReports.hidden ? "danger" : "warning",
+    },
   ].filter((a) => a.n > 0);
 
   return (
@@ -137,7 +147,7 @@ export default async function SuperAdminDashboard() {
             {attention.length === 0 ? (
               <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
-                <p>No cafes waiting for approval, no past-due subscriptions and no overdue invoices.</p>
+                <p>No cafes waiting for approval, no past-due subscriptions, no overdue invoices and no Discover reports to check.</p>
               </div>
             ) : (
               <ul className="space-y-2">

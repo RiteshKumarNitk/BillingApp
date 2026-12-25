@@ -111,7 +111,8 @@ something new, such as push notifications or crash reporting.
 Play's user-generated content policy applies once people can read each other's reviews and cafes'
 posts. What the app already has:
 - Report a post or a review (reasons: spam, inappropriate, misleading, other). Three reports from
-  different people hide it until support checks it (`billing-web/docs/DISCOVER.md`, "Moderation").
+  different people hide it until support checks it in the superadmin screen Platform → Discover reports
+  (`billing-web/docs/DISCOVER.md`, "Moderation").
 - Hide a cafe's posts from your own feed.
 - Owners can only post on their own cafe; music is from a built-in library, so no uploaded songs.
 
@@ -119,7 +120,8 @@ Still needed before release:
 - [x] Add Discover (reviews, likes, saves, owners' photos and videos) to the privacy policy and the
       account-deletion page on the website, and a line on acceptable posts and reviews to the terms.
       Done 2026-12-25 (terms section 7).
-- [ ] Decide who checks reports, and how fast. There is no moderation screen yet.
+- [ ] Decide who checks reports, and how fast. The superadmin screen exists (Platform → Discover
+      reports, since 2026-12-25).
 
 ### Permissions
 

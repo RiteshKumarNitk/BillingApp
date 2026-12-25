@@ -355,6 +355,9 @@ class OwnerPost extends Equatable {
 
   bool get isLive => status == 'PUBLISHED';
   bool get hiddenByReports => hiddenReason == 'REPORTS';
+  // CafeOS support checked the reports and removed the post: still REPORTS, with its count reset
+  // to 0 (billing-web lib/discover/moderationView.ts).
+  bool get removedBySupport => status == 'HIDDEN' && hiddenByReports && reportCount == 0;
   bool get isVideo => kind == 'VIDEO';
   String? get thumbUrl => media.isEmpty ? null : media.first.thumbUrl;
 

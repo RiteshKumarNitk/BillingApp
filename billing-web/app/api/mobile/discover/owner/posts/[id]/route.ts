@@ -10,7 +10,7 @@ import { ownerPostSelect, toOwnerPost } from '@/lib/discover/serialize';
 // /api/mobile/discover/owner/posts/:id — only posts of the owner's own cafe.
 //   PATCH  { caption?, musicTrackId? (null = no music), productId? (null = none), hidden? }
 //          hidden: true hides the post from customers; false shows it again, except a post hidden
-//          after reports, which only support can restore.
+//          after reports (or removed by support), which only support can restore.
 //   DELETE removes the post, its likes, saves and reports, and its files in Cloudinary.
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -23,7 +23,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
   const body = parsed.data;
   try {
     const { id } = await params;
-    const post = await prisma.discoverPost.findFirst({ where: { id, tenantId: tenant.id }, select: { id: true, hiddenReason: true } });
+    const post = await prisma.discoverPost.findFirst({ where: { id, tenantId: tenant.id }, select: { id: true, hiddenReason: true, reportCount: true } });
     if (!post) return corsResponse({ error: 'Post not found' }, { status: 404 });
     if (body.musicTrackId && !getMusicTrack(body.musicTrackId)) {
       return corsResponse({ error: "That music track isn't available." }, { status: 400 });
@@ -33,7 +33,11 @@ export async function PATCH(request: Request, { params }: Ctx) {
       if (!product) return corsResponse({ error: "That item isn't on your menu." }, { status: 400 });
     }
     if (body.hidden === false && post.hiddenReason === 'REPORTS') {
-      return corsResponse({ error: 'This post was hidden after customers reported it. Contact CafeOS support to have it reviewed.' }, { status: 403 });
+      return corsResponse({
+        error: post.reportCount === 0
+          ? "CafeOS removed this post after checking reports, so it can't be shown again. You can delete it."
+          : 'This post was hidden after customers reported it. CafeOS support will check it.',
+      }, { status: 403 });
     }
     const updated = await prisma.discoverPost.update({
       where: { id },
