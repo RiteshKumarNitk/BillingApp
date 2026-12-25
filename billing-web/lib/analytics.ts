@@ -3,7 +3,7 @@ import { Prisma } from "../generated/prisma";
 import { format, subDays } from "date-fns";
 import { countLowStockProducts, findLowStockProducts } from "@/lib/products/lowStockQuery";
 import {
-  getTenantTimeZone, startOfDayInTz, startOfMonthInTz, startOfYearInTz, formatDateKey,
+  getTenantTimeZone, startOfDayInTz, startOfLastNDaysInTz, startOfMonthInTz, startOfYearInTz, formatDateKey,
 } from "@/lib/tenantTime";
 
 // HELD bills are drafts, not completed sales — every query in this file excludes them so
@@ -203,10 +203,18 @@ export async function getCustomerGrowth(tenantId: string) {
 
 // `endDate` is optional (defaults to now) so existing callers that only pass `days` are unaffected —
 // lets the Reports page's dashboard-linked date-range filter reuse this instead of a parallel query.
+// Daily-bucket charts ("last N days"): start at the tenant's midnight N-1 days ago, so the chart
+// shows exactly N calendar days, today included. A plain "now minus N days" also caught a sliver of
+// an (N+1)th day, drawn as a near-empty first bar that looked like a sales crash. With an explicit
+// endDate (a custom report range) the caller's own window is kept as it was.
+function dailyChartStart(end: Date, days: number, tz: string, endDate?: Date): Date {
+  return endDate ? subDays(end, days) : startOfLastNDaysInTz(end, tz, days);
+}
+
 export async function getSalesChartData(tenantId: string, days: number, endDate?: Date) {
   const tz = await getTenantTimeZone(tenantId);
   const end = endDate ?? new Date();
-  const startDate = subDays(end, days);
+  const startDate = dailyChartStart(end, days, tz, endDate);
   const rawSalesData = await prisma.$queryRaw<any[]>`
     SELECT DATE(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}) as date, SUM("netAmount") as total
     FROM "Transaction"
@@ -251,7 +259,7 @@ export async function getCategoryChartData(tenantId: string, limit = 5) {
 export async function getProfitTrendData(tenantId: string, days: number, endDate?: Date) {
   const tz = await getTenantTimeZone(tenantId);
   const end = endDate ?? new Date();
-  const startDate = subDays(end, days);
+  const startDate = dailyChartStart(end, days, tz, endDate);
   // Cost per sale via an aggregating LATERAL: Postgres can't flatten an aggregate subquery, so this
   // stays "this tenant's in-window sales → their lines by index" instead of hashing every line
   // item on the platform (measured 73 → 46 ms at 100k sales; independent of other tenants' data).
@@ -280,7 +288,7 @@ export async function getProfitTrendData(tenantId: string, days: number, endDate
 export async function getCustomerGrowthChartData(tenantId: string, days: number, endDate?: Date) {
   const tz = await getTenantTimeZone(tenantId);
   const end = endDate ?? new Date();
-  const startDate = subDays(end, days);
+  const startDate = dailyChartStart(end, days, tz, endDate);
   const rawData = await prisma.$queryRaw<any[]>`
     SELECT DATE(("createdDate" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}) as date, COUNT(*) as count
     FROM "Customer"
@@ -427,7 +435,7 @@ export async function getGstSummary(tenantId: string) {
 // the same line-chart component as the dashboard's Profit Trend.
 export async function getGstTrendData(tenantId: string, days: number) {
   const tz = await getTenantTimeZone(tenantId);
-  const startDate = subDays(new Date(), days);
+  const startDate = dailyChartStart(new Date(), days, tz);
   const raw = await prisma.$queryRaw<any[]>`
     SELECT DATE(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}) as date, SUM("taxAmount") as tax
     FROM "Transaction"

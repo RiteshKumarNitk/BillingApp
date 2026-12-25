@@ -144,6 +144,12 @@ build crashes; going back to a picture that was shown before can render it black
 quirk). Neither affects the Android app, which is what ships; noted for when a web version is
 planned.
 
+### Found while re-recording the promo videos (2026-12-25, branch `feature/discover`)
+
+| ID | Severity | Where | Problem | Reproduced | Status |
+|---|---|---|---|---|---|
+| L29 | Low | `lib/analytics.ts` daily charts (dashboard Sales trend and Profit trend, Reports customer growth and GST trend) | "Last N days" was "now minus N days", so the chart also caught a sliver of an (N+1)th day. The 7-day chart drew 8 bars, the first nearly empty, which looks like a sales crash, worst in the evening. | **Yes**, locally (dashboard recorded at 21:00 cafe time: 12/17 bar near zero, 12/18–12/24 full) | **Fixed:** these charts now start at the cafe's midnight N-1 days ago (`startOfLastNDaysInTz` in the new pure module `lib/zonedTime.ts`, re-exported by `lib/tenantTime.ts`), so 7 days is exactly 7 bars. A custom report range (`from`/`to`) keeps its window. Unit tests `tests/unit/chartWindow.test.ts` |
+
 ### Found by the production end-to-end run (2026-12-24; M22, L26, L27 fixed the same day)
 
 | ID | Severity | Where | Problem | Reproduced | Status |
