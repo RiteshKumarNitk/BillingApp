@@ -116,8 +116,9 @@ posts. What the app already has:
 - Owners can only post on their own cafe; music is from a built-in library, so no uploaded songs.
 
 Still needed before release:
-- [ ] Add Discover (reviews, likes, saves, owners' photos and videos) to the privacy policy and the
+- [x] Add Discover (reviews, likes, saves, owners' photos and videos) to the privacy policy and the
       account-deletion page on the website, and a line on acceptable posts and reviews to the terms.
+      Done 2026-12-25 (terms section 7).
 - [ ] Decide who checks reports, and how fast. There is no moderation screen yet.
 
 ### Permissions

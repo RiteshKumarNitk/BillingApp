@@ -2,7 +2,7 @@ import Link from "next/link";
 import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 import ContactDetails from "@/components/legal/ContactDetails";
 import { buildMetadata } from "@/lib/marketing/seo";
-import { getLegalDetails, operatorLine } from "@/lib/legal/site";
+import { getLegalDetails, operatorLine, LEGAL_DISCOVER_UPDATED } from "@/lib/legal/site";
 
 export const metadata = buildMetadata({
   title: "Privacy Policy",
@@ -21,6 +21,16 @@ export const metadata = buildMetadata({
 //   account delete  - lib/customerAccountDeletion.ts
 //   third parties   - Vercel, Neon, Razorpay, Cloudinary, SMTP provider, Google Fonts (app),
 //                     OpenStreetMap tiles (app map)
+// Discover (checked 25 Dec 2026, see docs/DISCOVER.md):
+//   public name     - lib/discover/format.ts reviewerName ("Ananya S."), same for owners
+//   ordered here    - lib/discover/serialize.ts orderedHere (an order from that cafe through CafeOS)
+//   feed            - newest first, not personalised (app/api/mobile/discover/feed)
+//   hidden cafes    - kept on the phone only (cafeos-app discover_prefs.dart)
+//   reports         - 3 different reporters hide a post/review (lib/discover/moderation.ts); the
+//                     reporter is never shown to the person reported
+//   post delete     - removes likes, saves, reports and the Cloudinary files
+//   photo picking   - gallery/photo picker only, no camera (post_editor_page.dart)
+//   account delete  - likes, saves, reviews and reports cascade with the CustomerAccount
 export default function PrivacyPage() {
   const details = getLegalDetails();
   const operator = operatorLine(details);
@@ -34,8 +44,9 @@ export default function PrivacyPage() {
           <p>
             {operator}{" "}(&quot;CafeOS&quot;, &quot;we&quot;, &quot;us&quot;) provides software for cafes and
             restaurants: a POS and billing system, kitchen display, online and QR-code ordering, and a website
-            builder. We also publish the <strong>CafeOS mobile app</strong>, which lets people find cafes, browse
-            menus and place orders.
+            builder. We also publish the <strong>CafeOS mobile app</strong>, which lets people find cafes, watch photos
+            and videos the cafes post in <strong>Discover</strong>, rate and review cafes, browse menus and place
+            orders.
           </p>
           <p>This policy covers:</p>
           <ul>
@@ -75,6 +86,7 @@ export default function PrivacyPage() {
             <li>Sign-up details: name, email, phone, password, business name, business address, business type and GSTIN (if you provide one).</li>
             <li>Staff accounts you create: names, emails, roles and permissions.</li>
             <li>Business data you enter: menu, prices, stock, tables, bills, orders, expenses, discounts, customer lists and loyalty points, website content and images you upload.</li>
+            <li>Discover posts: the photos and videos you upload, their captions, and the music track and menu item you choose. Posts are public in the CafeOS app.</li>
             <li>Subscription details: your plan, invoices and payment status. Card, UPI and bank details are entered on Razorpay&apos;s payment page; we never see or store them.</li>
             <li>Activity records: a log of important account actions (for example plan changes or deleted bills) to keep your account secure.</li>
           </ul>
@@ -85,6 +97,11 @@ export default function PrivacyPage() {
             <li>Orders: items, notes, order type, table number, and the cafe you ordered from. Guest orders without an account store the name and phone number you enter.</li>
             <li>Saved addresses and favourite cafes, if you add them.</li>
             <li>In-app notifications about your orders and loyalty points.</li>
+            <li>
+              Discover activity: the posts you like and save, your ratings and reviews of cafes, and any reports you
+              make about a post or review (the reason and any details you add). Cafes you hide in Discover are
+              remembered on your phone only.
+            </li>
           </ul>
 
           <p><strong>Collected automatically</strong></p>
@@ -117,12 +134,53 @@ export default function PrivacyPage() {
               <strong>Camera (optional):</strong>{" "}used only to scan a table&apos;s QR code for dine-in ordering.
               The code is read on your phone; no photo or video leaves your device.
             </li>
+            <li>
+              <strong>Photos and videos (cafe owners only):</strong>{" "}when you add photos or a video to a Discover
+              post, the app opens your phone&apos;s photo picker. Only the files you choose are uploaded, and only
+              when you publish the post.
+            </li>
           </ul>
           <p>
-            You can turn either permission off at any time in your phone&apos;s settings; the rest of the app keeps
+            You can turn these permissions off at any time in your phone&apos;s settings; the rest of the app keeps
             working. The app stores your sign-in token in your phone&apos;s secure storage, and your cart, recent
             searches and theme choice on the device only.
           </p>
+        </>
+      ),
+    },
+    {
+      id: "discover",
+      title: "Discover: what others can see",
+      body: (
+        <>
+          <p>
+            Discover is the part of the CafeOS app where cafes post photos and short videos, and customers like,
+            save, rate and review cafes.
+          </p>
+          <ul>
+            <li>
+              <strong>Cafe posts</strong>{" "}are public: anyone using the app can see them, signed in or not, and can
+              share a link to the cafe.
+            </li>
+            <li>
+              <strong>Your reviews</strong>{" "}are public. Next to your rating and comment we show your first name and
+              the initial of your last name (for example &quot;Ananya S.&quot;), the date, whether you edited it, and
+              an &quot;Ordered here&quot; label if you have ordered from that cafe through CafeOS. The cafe sees the
+              same. We never show your email address or phone number.
+            </li>
+            <li>
+              <strong>Likes and saves:</strong>{" "}cafes and other users see only how many likes a post has, not who
+              liked it. Your saved posts are visible only to you.
+            </li>
+            <li>
+              <strong>Reports:</strong>{" "}we never show who made a report. A post or review reported by three
+              different people is hidden from everyone until we have looked at it.
+            </li>
+            <li>
+              <strong>The feed</strong>{" "}shows the newest posts first. It is the same for everyone (apart from cafes
+              you choose to hide); we don&apos;t build a profile of you from what you watch, like or save.
+            </li>
+          </ul>
         </>
       ),
     },
@@ -132,6 +190,7 @@ export default function PrivacyPage() {
       body: (
         <ul>
           <li>To provide the service: run cafe dashboards, websites and menus, place orders and send them to the cafe, show order status, keep loyalty points, and produce bills and GST invoices.</li>
+          <li>To run Discover: show cafe posts, count likes, saves and shares, show ratings and reviews, and act on reports.</li>
           <li>To manage accounts and subscriptions, including billing reminders and receipts.</li>
           <li>To send service emails you need, such as password reset codes and billing notices. We do not send marketing emails without your consent.</li>
           <li>To keep CafeOS secure: preventing fraud and abuse, limiting repeated sign-in attempts, and investigating problems.</li>
@@ -147,12 +206,13 @@ export default function PrivacyPage() {
           <p>We do not sell personal data, and we do not use it for third-party advertising. We share it only as follows:</p>
           <ul>
             <li><strong>The cafe you order from</strong> receives your order and the name and contact details on it, so it can prepare and hand over your order.</li>
+            <li><strong>Everyone using the app</strong> sees your Discover reviews, as described under &quot;Discover: what others can see&quot;.</li>
             <li><strong>Service providers</strong> that run parts of CafeOS for us, under contract:
               <ul className="mt-2">
                 <li>Vercel: hosting of the website, dashboard and app API;</li>
                 <li>Neon: our database (stored in Singapore);</li>
                 <li>Razorpay: subscription payments for cafe owners;</li>
-                <li>Cloudinary: images uploaded by cafes (logos, menu photos);</li>
+                <li>Cloudinary: images and videos uploaded by cafes (logos, menu photos, Discover posts);</li>
                 <li>our email delivery provider: service emails.</li>
               </ul>
             </li>
@@ -193,6 +253,9 @@ export default function PrivacyPage() {
         <ul>
           <li>Customer accounts, saved addresses and favourites: until you delete your account.</li>
           <li>In-app notifications: deleted 90 days after you read them, or when you delete your account.</li>
+          <li>Discover likes, saves and reviews: until you remove them (you can unlike, unsave or delete your review at any time) or delete your account.</li>
+          <li>Discover posts: until the cafe deletes them or its account is closed. Deleting a post also deletes its photos or video from our image host, and its likes, saves and reports.</li>
+          <li>Reports: kept with the post or review they are about, and deleted with it.</li>
           <li>Cafe website page-view records: 180 days.</li>
           <li>Password reset codes: they expire after 1 hour.</li>
           <li>Cafe business records (bills, invoices, orders): for as long as the cafe&apos;s account is active, then as long as Indian tax and accounting law requires.</li>
@@ -209,7 +272,7 @@ export default function PrivacyPage() {
           <p>You can ask us to:</p>
           <ul>
             <li>give you a summary of the personal data we hold about you;</li>
-            <li>correct or update it (you can change your name, phone and password yourself in your profile);</li>
+            <li>correct or update it (you can change your name, phone and password yourself in your profile, and edit or delete your Discover reviews on the cafe&apos;s profile in the app);</li>
             <li>delete it;</li>
             <li>withdraw a consent you gave (this doesn&apos;t affect anything done before);</li>
             <li>nominate someone to act for you if you die or become unable to.</li>
@@ -279,10 +342,11 @@ export default function PrivacyPage() {
         <p>
           This policy explains what personal data CafeOS collects, why, who we share it with, and the choices you
           have. It applies to the CafeOS website, the cafe dashboard, cafe websites and QR menus built on CafeOS,
-          and the CafeOS mobile app.
+          and the CafeOS mobile app, including Discover.
         </p>
       }
       sections={sections}
+      lastUpdated={LEGAL_DISCOVER_UPDATED}
     />
   );
 }

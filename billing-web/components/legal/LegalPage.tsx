@@ -22,12 +22,15 @@ export default function LegalPage({
   path,
   intro,
   sections,
+  lastUpdated = LEGAL_LAST_UPDATED,
 }: {
   title: string;
   /** This page's own path, left out of the "Other policies" list. */
   path: string;
   intro?: ReactNode;
   sections: LegalSection[];
+  /** This page's own "Last updated" date, when it changed after the shared LEGAL_LAST_UPDATED. */
+  lastUpdated?: string;
 }) {
   return (
     <main className="min-h-screen bg-white">
@@ -35,7 +38,7 @@ export default function LegalPage({
       <div className="mx-auto max-w-3xl px-6 pb-24 pt-12 sm:pt-16">
         <p className="text-sm font-semibold uppercase tracking-wider text-primary-600">Legal</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-sm text-gray-500">Last updated: {LEGAL_LAST_UPDATED}</p>
+        <p className="mt-2 text-sm text-gray-500">Last updated: {lastUpdated}</p>
 
         {intro && <div className="mt-8 space-y-4 text-base leading-relaxed text-gray-600">{intro}</div>}
 

@@ -9,8 +9,8 @@ import { log } from "@/lib/logger";
 // and the website (DELETE /api/customer/profile). The public /delete-account page describes exactly
 // this behaviour, so keep the two in step:
 //   deleted   - the CustomerAccount (name, email, phone, password hash, push token, reset code) and,
-//               through the ON DELETE CASCADE foreign keys, saved addresses, favourite cafes and
-//               in-app notifications
+//               through the ON DELETE CASCADE foreign keys, saved addresses, favourite cafes,
+//               in-app notifications, and Discover likes, saves, reviews and reports
 //   unlinked  - orders and each cafe's own Customer record stay with that cafe (they are the cafe's
 //               sales and tax records) but no longer point at the deleted account
 // The password is checked again so a stolen or borrowed session alone can't erase an account.

@@ -10,6 +10,8 @@
 
 // Change this whenever the wording of a policy changes in a way users should know about.
 export const LEGAL_LAST_UPDATED = "23 December 2026";
+// Privacy Policy, Terms and Delete-your-account page: Discover added.
+export const LEGAL_DISCOVER_UPDATED = "25 December 2026";
 
 export const PRODUCT_NAME = "CafeOS";
 

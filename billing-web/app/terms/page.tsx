@@ -2,7 +2,7 @@ import Link from "next/link";
 import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 import ContactDetails from "@/components/legal/ContactDetails";
 import { buildMetadata } from "@/lib/marketing/seo";
-import { getLegalDetails, operatorLine } from "@/lib/legal/site";
+import { getLegalDetails, operatorLine, LEGAL_DISCOVER_UPDATED } from "@/lib/legal/site";
 
 export const metadata = buildMetadata({
   title: "Terms of Service",
@@ -17,6 +17,9 @@ export const metadata = buildMetadata({
 // UNPAID and dashboard access pauses (app/api/cron/dunning); customer orders are paid to the cafe,
 // and the customer can cancel only while the order is PENDING or ON_HOLD
 // (app/api/mobile/customer/orders/[id]/route.ts).
+// Discover (25 Dec 2026): limits from lib/discover/constants.ts (10 photos or one 90-second video,
+// 20 posts per cafe per day, 3 reports hide a post or review); owners can only pick the built-in
+// music (lib/discover/music.ts); one review per customer per cafe, editable and deletable.
 export default function TermsPage() {
   const details = getLegalDetails();
   const operator = operatorLine(details);
@@ -36,8 +39,9 @@ export default function TermsPage() {
           </p>
           <p>
             Sections 3 to 5 apply to <strong>cafe owners</strong> who use CafeOS to run their business. Section 6
-            applies to <strong>customers</strong> who order from cafes through CafeOS. Everything else applies to
-            everyone.
+            applies to <strong>customers</strong> who order from cafes through CafeOS. Section 7 covers{" "}
+            <strong>Discover</strong>, the part of the CafeOS app where cafes post photos and videos and customers
+            review cafes. Everything else applies to everyone.
           </p>
         </>
       ),
@@ -138,6 +142,60 @@ export default function TermsPage() {
       ),
     },
     {
+      id: "discover",
+      title: "Discover: posts and reviews",
+      body: (
+        <>
+          <p><strong>Cafe owners posting to Discover</strong></p>
+          <ul>
+            <li>
+              Post only photos, videos and captions you have the right to use, that show your own cafe, food and
+              drinks truthfully. Get permission from anyone who can be recognised in them.
+            </li>
+            <li>
+              Offers and prices in a post must be real and available. Your menu and the bill at your cafe are what
+              count; don&apos;t use a post to mislead customers.
+            </li>
+            <li>
+              Music can only be one of the tracks built into CafeOS; you can&apos;t add your own audio. A post holds up
+              to 10 photos or one video of up to 90 seconds, and a cafe can publish up to 20 posts a day.
+            </li>
+            <li>
+              You keep ownership of your posts. While a post is published, you allow us to store, resize, compress and
+              show it in the CafeOS app, and to let people share a link to your cafe. When you delete a post, we stop
+              showing it and delete its files.
+            </li>
+          </ul>
+
+          <p><strong>Customers writing reviews</strong></p>
+          <ul>
+            <li>
+              Reviews must be honest and about your own experience with that cafe. You can leave one review per cafe,
+              and edit or delete it at any time.
+            </li>
+            <li>
+              Don&apos;t post abuse, hate, threats, personal details about anyone, spam or ads, and don&apos;t write a
+              review in return for payment, a discount or any other reward.
+            </li>
+            <li>Cafe owners and their staff must not review their own cafe or a competitor.</li>
+          </ul>
+
+          <p><strong>Reports and removal</strong></p>
+          <ul>
+            <li>
+              Anyone can report a post or review. Once three different people report it, it is hidden until we have
+              looked at it.
+            </li>
+            <li>
+              We don&apos;t check posts or reviews before they appear, and each cafe or customer is responsible for
+              what they post. We may remove a post or review, or stop someone from using Discover, if it breaks these
+              terms or the law.
+            </li>
+          </ul>
+        </>
+      ),
+    },
+    {
       id: "acceptable-use",
       title: "Acceptable use",
       body: (
@@ -147,6 +205,7 @@ export default function TermsPage() {
             <li>break any law or sell anything illegal through CafeOS;</li>
             <li>give false information, impersonate anyone, or misrepresent your business;</li>
             <li>place fake or abusive orders;</li>
+            <li>post fake reviews, likes or reports, or use more than one account to do so;</li>
             <li>try to access other accounts or another cafe&apos;s data, or test, probe or break our security;</li>
             <li>overload, disrupt, copy, scrape or reverse-engineer the service, except where the law allows it;</li>
             <li>upload malware, or content you have no right to use.</li>
@@ -250,5 +309,5 @@ export default function TermsPage() {
     },
   ];
 
-  return <LegalPage title="Terms of Service" path="/terms" sections={sections} />;
+  return <LegalPage title="Terms of Service" path="/terms" sections={sections} lastUpdated={LEGAL_DISCOVER_UPDATED} />;
 }

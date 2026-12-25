@@ -2,6 +2,7 @@ import Link from "next/link";
 import LegalPage, { type LegalSection } from "@/components/legal/LegalPage";
 import ContactDetails from "@/components/legal/ContactDetails";
 import { buildMetadata } from "@/lib/marketing/seo";
+import { LEGAL_DISCOVER_UPDATED } from "@/lib/legal/site";
 
 export const metadata = buildMetadata({
   title: "Delete Your Account",
@@ -63,8 +64,15 @@ export default function DeleteAccountPage() {
           <ul>
             <li>your account details: name, email address, phone number and password;</li>
             <li>your saved addresses and favourite cafes;</li>
-            <li>your in-app notifications.</li>
+            <li>your in-app notifications;</li>
+            <li>
+              your Discover activity: the posts you liked and saved, your ratings and reviews of cafes, and any reports
+              you made.
+            </li>
           </ul>
+          <p>
+            Cafes you hid in Discover are remembered only on your phone, not on our servers.
+          </p>
           <p>You are signed out on every device. You can sign up again later with the same email, as a new account.</p>
         </>
       ),
@@ -93,8 +101,9 @@ export default function DeleteAccountPage() {
       body: (
         <p>
           Cafe owners: cancel your plan in <strong>Settings → Billing</strong>, then contact us to close the business
-          account. We can send you an export of your data first. We delete the account and its data within 30 days of
-          your request, except records the law requires us to keep.
+          account. We can send you an export of your data first. We delete the account and its data, including its
+          Discover posts with their photos and videos, within 30 days of your request, except records the law
+          requires us to keep. You can also delete any Discover post yourself at any time in the app.
         </p>
       ),
     },
@@ -111,6 +120,7 @@ export default function DeleteAccountPage() {
         </p>
       }
       sections={sections}
+      lastUpdated={LEGAL_DISCOVER_UPDATED}
     />
   );
 }

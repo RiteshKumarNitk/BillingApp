@@ -168,8 +168,8 @@ commit;
 
 Reviews show the customer's first name and last initial ("Ananya S."). Likes, saves and reviews
 are deleted with the customer's account (`/api/mobile/customer/account` deletion cascades).
-Reports never tell the cafe who reported. The privacy policy and the account-deletion page on the
-website don't mention Discover yet: see "Before release" below.
+Reports never tell the cafe who reported. The privacy policy (section "Discover: what others can
+see"), the terms (section 7) and the account-deletion page cover Discover since 2026-12-25.
 
 ## Testing locally
 
@@ -196,8 +196,10 @@ Results of the last run: [QA_TEST_REPORT.md](QA_TEST_REPORT.md).
 ## Before release
 
 - ~~Run migration `20261225100000_discover` on production.~~ Done 2026-12-25.
-- Add Discover to the website's privacy policy and account-deletion page (reviews, likes, saves,
-  owner photos and videos), and to the Play Store Data safety form (`cafeos-app/docs/RELEASE.md`).
+- ~~Add Discover to the website's privacy policy and account-deletion page (reviews, likes, saves,
+  owner photos and videos), and to the Play Store Data safety form (`cafeos-app/docs/RELEASE.md`).~~
+  Done 2026-12-25: privacy policy, terms (section 7) and `/delete-account`; the Data safety table
+  already listed Discover. A lawyer should still review the wording.
 - Decide who handles reports, and how quickly (no moderation screen yet).
 - Try uploads with the real Cloudinary account once (upload limits and video processing).
 - Test the app on a real Android phone: video playback, music, picking photos and videos.

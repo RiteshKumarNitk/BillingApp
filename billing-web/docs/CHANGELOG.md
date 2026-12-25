@@ -3,6 +3,23 @@
 Newest first. IDs refer to `BUG_REPORT.md`. Dates are when the change was made; "deployed" means
 merged to `main`, which Vercel deploys to production automatically.
 
+## 2026-12-25 — Legal pages cover Discover
+
+Website text only; no code paths or data change. "Last updated" on the three pages is now
+25 December 2026 (`LEGAL_DISCOVER_UPDATED` in `lib/legal/site.ts`; `LegalPage` takes an optional
+`lastUpdated`). The other legal pages keep their date.
+
+- **Privacy policy:** what Discover collects (cafes' posts; customers' likes, saves, reviews and
+  reports), a new section "Discover: what others can see" (reviews show first name and last
+  initial, never email or phone; saves are private; reporters are never shown; the feed is not
+  personalised), the photo-and-video picker for cafe owners, and how long Discover data is kept.
+- **Terms:** new section 7 "Discover: posts and reviews" (rules for cafe posts and customer reviews,
+  the built-in music and post limits, reports and removal), plus "no fake reviews, likes or reports"
+  under Acceptable use.
+- **Delete your account:** deleting a customer account also deletes their Discover likes, saves,
+  reviews and reports (this already happened through the database; the page now says so). Hidden
+  cafes are kept only on the phone. Closing a cafe deletes its Discover posts.
+
 ## 2026-12-25 — Discover: cafe reels in the customer app (deployed 2026-12-25)
 
 Details: `DISCOVER.md`. One additive migration (`20261225100000_discover`), applied to
