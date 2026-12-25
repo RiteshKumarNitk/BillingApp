@@ -11,7 +11,7 @@ word differently from the caption, the spec has a `say` text (for example "Café
 
 - File: `out/cafeos-customer-16x9/cafeos-customer-16x9.mp4`
 - Format: 1920×1080, 30 fps
-- Length: 1:30 · 10 scenes · 213 words of narration
+- Length: 1:50 · 11 scenes · 268 words of narration
 - Look: warm theme · music: bright, 108 bpm
 
 | # | Time | Scene | On screen | Narration |
@@ -19,13 +19,14 @@ word differently from the caption, the spec has a `say` text (for example "Café
 | 1 | 0:00–0:09 | ambiance | **Your favourite cafes.**<br>Your new favourite experience.<br>cappuccino · butter-croissant · cold-coffee · blueberry-cheesecake | That first sip of coffee. Your favourite corner table. Good food with good friends.<br>Now the cafes you love are just a tap away. |
 | 2 | 0:09–0:14 | logo | One app for the cafes around you | Meet CafeOS: one app for the cafes around you. |
 | 3 | 0:14–0:24 | device | **Discover: Find cafes near you**<br>Popular picks and your favourites · Nearby cafes, with distance · Search by name or area<br>Phone: `a-home`, `a-cafes`, `a-search` | Open the app to see popular cafes and the ones you love.<br>Browse every cafe nearby, with how far away each one is.<br>Or search by name or area. |
-| 4 | 0:24–0:38 | device | **Explore: Real menus. Real prices.**<br>Hours, address and offers · Photos, prices and sizes · Veg markers and discounts<br>Phone: `a-cafe`, `a-cafe-2`, `a-menu`, `a-menu-coffee` | Tap a cafe to see its hours, its address, and today's offers.<br>Then browse the full menu, with photos, prices and sizes.<br>Veg items and discounts are marked right on the menu. |
-| 5 | 0:38–0:48 | device | **Order: Order in a few taps**<br>Choose a size and add-ons · Review your cart · Pay at the cafe, as always<br>Phone: `a-item`, `a-menu-cart`, `a-cart`, `a-checkout`, `a-success` | Pick your size and add-ons, and add it to your cart.<br>Check your order,<br>and place it. You pay at the cafe, just like always. |
-| 6 | 0:48–0:54 | device | **At the table: Scan. Order. Relax.**<br>Scan the table's QR code · Your order goes to that table<br>Phone: `a-onboarding-2` | Sitting at the table? Scan its QR code, and your order goes straight to that table. |
-| 7 | 0:54–1:06 | device | **Track: Know when it's ready**<br>Placed, accepted, preparing, ready · Updates in your notifications · Every order saved, ready to reorder<br>Phone: `a-order`, `a-notifications`, `a-orders` | Follow your order as the cafe accepts it, prepares it, and gets it ready.<br>Updates arrive in your notifications,<br>and every order is saved, so you can order it again in one tap. |
-| 8 | 1:06–1:14 | device | **For regulars: Your cafes, your rewards**<br>Save your favourite cafes · Earn loyalty points as you spend · One simple profile<br>Phone: `a-favorites`, `a-loyalty`, `a-profile` | Save your favourite cafes,<br>earn loyalty points at every cafe you visit,<br>and keep it all in one simple profile. |
-| 9 | 1:14–1:21 | grid | **All in one app: Everything you need, at every cafe**<br>Discover cafes · Digital menus · Easy ordering · Order tracking · Favourites · Loyalty points | Discover, explore, order and track. All in one app, at every cafe on CafeOS. |
-| 10 | 1:21–1:30 | cta | **Discover cafes. Explore menus. Enjoy more.**<br>The CafeOS app<br>Coming soon to Android<br>billing-app-jade-beta.vercel.app | Discover cafes. Explore menus. Enjoy more. CafeOS, coming soon to Android. |
+| 4 | 0:24–0:43 | device | **Cafe reels: See it before you go**<br>Photos and videos from the cafes · Like, save and share · Ratings and reviews · Order what you see<br>Phone: `a-discover`, `a-discover-like`, `a-discover-photos`, `a-discover-profile`, `a-discover-order` | In Discover, scroll through photos and videos posted by the cafes themselves.<br>Double-tap to like a post, save it for later, or share it with friends.<br>Check the cafe's rating, and read reviews from people who've been there.<br>Like what you see? Tap Order now, and it's one step from your cart. |
+| 5 | 0:43–0:57 | device | **Explore: Real menus. Real prices.**<br>Hours, address and offers · Photos, prices and sizes · Veg markers and discounts<br>Phone: `a-cafe`, `a-cafe-2`, `a-menu`, `a-menu-coffee` | Tap a cafe to see its hours, its address, and today's offers.<br>Then browse the full menu, with photos, prices and sizes.<br>Veg items and discounts are marked right on the menu. |
+| 6 | 0:57–1:07 | device | **Order: Order in a few taps**<br>Choose a size and add-ons · Review your cart · Pay at the cafe, as always<br>Phone: `a-item`, `a-menu-cart`, `a-cart`, `a-checkout`, `a-success` | Pick your size and add-ons, and add it to your cart.<br>Check your order,<br>and place it. You pay at the cafe, just like always. |
+| 7 | 1:07–1:13 | device | **At the table: Scan. Order. Relax.**<br>Scan the table's QR code · Your order goes to that table<br>Phone: `a-onboarding-2` | Sitting at the table? Scan its QR code, and your order goes straight to that table. |
+| 8 | 1:13–1:25 | device | **Track: Know when it's ready**<br>Placed, accepted, preparing, ready · Updates in your notifications · Every order saved, ready to reorder<br>Phone: `a-order`, `a-notifications`, `a-orders` | Follow your order as the cafe accepts it, prepares it, and gets it ready.<br>Updates arrive in your notifications,<br>and every order is saved, so you can order it again in one tap. |
+| 9 | 1:25–1:34 | device | **For regulars: Your cafes, your rewards**<br>Save your favourite cafes · Earn loyalty points as you spend · One simple profile<br>Phone: `a-favorites`, `a-loyalty`, `a-profile` | Save your favourite cafes,<br>earn loyalty points at every cafe you visit,<br>and keep it all in one simple profile. |
+| 10 | 1:34–1:41 | grid | **All in one app: Everything you need, at every cafe**<br>Find cafes · Cafe reels · Digital menus · Easy ordering · Order tracking · Rewards | Find cafes, watch their reels, order and track. All in one app, at every cafe on CafeOS. |
+| 11 | 1:41–1:50 | cta | **Discover cafes. Explore menus. Enjoy more.**<br>The CafeOS app<br>Coming soon to Android<br>billing-app-jade-beta.vercel.app | Discover cafes. Explore menus. Enjoy more. CafeOS, coming soon to Android. |
 
 ### Voice-over script
 
@@ -34,6 +35,8 @@ word differently from the caption, the spec has a `say` text (for example "Café
 > Meet CafeOS: one app for the cafes around you.
 >
 > Open the app to see popular cafes and the ones you love. Browse every cafe nearby, with how far away each one is. Or search by name or area.
+>
+> In Discover, scroll through photos and videos posted by the cafes themselves. Double-tap to like a post, save it for later, or share it with friends. Check the cafe's rating, and read reviews from people who've been there. Like what you see? Tap Order now, and it's one step from your cart.
 >
 > Tap a cafe to see its hours, its address, and today's offers. Then browse the full menu, with photos, prices and sizes. Veg items and discounts are marked right on the menu.
 >
@@ -45,7 +48,7 @@ word differently from the caption, the spec has a `say` text (for example "Café
 >
 > Save your favourite cafes, earn loyalty points at every cafe you visit, and keep it all in one simple profile.
 >
-> Discover, explore, order and track. All in one app, at every cafe on CafeOS.
+> Find cafes, watch their reels, order and track. All in one app, at every cafe on CafeOS.
 >
 > Discover cafes. Explore menus. Enjoy more. CafeOS, coming soon to Android.
 
@@ -53,7 +56,7 @@ word differently from the caption, the spec has a `say` text (for example "Café
 
 - File: `out/cafeos-customer-9x16/cafeos-customer-9x16.mp4`
 - Format: 1080×1920, 30 fps (vertical, for Reels and Shorts)
-- Length: 0:39 · 7 scenes · 78 words of narration
+- Length: 0:45 · 8 scenes · 91 words of narration
 - Look: warm theme · music: bright, 108 bpm
 
 | # | Time | Scene | On screen | Narration |
@@ -61,10 +64,11 @@ word differently from the caption, the spec has a `say` text (for example "Café
 | 1 | 0:00–0:06 | ambiance | **Your favourite cafes.**<br>One tap away.<br>cappuccino · butter-croissant · cold-coffee · blueberry-cheesecake | Good coffee. Good food. Good friends. Now your favourite cafes are one tap away. |
 | 2 | 0:06–0:08 | logo | One app for the cafes around you | Meet CafeOS. |
 | 3 | 0:08–0:13 | device | **Discover: Find cafes near you**<br>Phone: `a-home`, `a-cafes` | Find cafes near you,<br>and see how far away each one is. |
-| 4 | 0:13–0:18 | device | **Explore: Real menus. Real prices.**<br>Phone: `a-cafe`, `a-menu-coffee` | Check the hours and today's offers,<br>and browse the full menu. |
-| 5 | 0:18–0:25 | device | **Order: Order in a few taps**<br>Phone: `a-item`, `a-cart`, `a-success` | Pick your size and add-ons,<br>place your order,<br>and pay at the cafe, as always. |
-| 6 | 0:25–0:30 | device | **Track: Know when it's ready**<br>Phone: `a-order`, `a-loyalty` | Follow your order until it's ready,<br>and earn loyalty points as you go. |
-| 7 | 0:30–0:39 | cta | **Discover cafes. Explore menus. Enjoy more.**<br>The CafeOS app<br>Coming soon to Android<br>billing-app-jade-beta.vercel.app | Discover cafes. Explore menus. Enjoy more. CafeOS, coming soon to Android. |
+| 4 | 0:13–0:19 | device | **Cafe reels: See it before you go**<br>Phone: `a-discover`, `a-discover-profile`, `a-discover-order` | Watch reels from the cafes,<br>read their reviews,<br>and order what you see. |
+| 5 | 0:19–0:24 | device | **Explore: Real menus. Real prices.**<br>Phone: `a-cafe`, `a-menu-coffee` | Check the hours and today's offers,<br>and browse the full menu. |
+| 6 | 0:24–0:31 | device | **Order: Order in a few taps**<br>Phone: `a-item`, `a-cart`, `a-success` | Pick your size and add-ons,<br>place your order,<br>and pay at the cafe, as always. |
+| 7 | 0:31–0:36 | device | **Track: Know when it's ready**<br>Phone: `a-order`, `a-loyalty` | Follow your order until it's ready,<br>and earn loyalty points as you go. |
+| 8 | 0:36–0:45 | cta | **Discover cafes. Explore menus. Enjoy more.**<br>The CafeOS app<br>Coming soon to Android<br>billing-app-jade-beta.vercel.app | Discover cafes. Explore menus. Enjoy more. CafeOS, coming soon to Android. |
 
 ### Voice-over script
 
@@ -73,6 +77,8 @@ word differently from the caption, the spec has a `say` text (for example "Café
 > Meet CafeOS.
 >
 > Find cafes near you, and see how far away each one is.
+>
+> Watch reels from the cafes, read their reviews, and order what you see.
 >
 > Check the hours and today's offers, and browse the full menu.
 >
@@ -86,7 +92,7 @@ word differently from the caption, the spec has a `say` text (for example "Café
 
 - File: `out/cafeos-owner-16x9/cafeos-owner-16x9.mp4`
 - Format: 1920×1080, 30 fps
-- Length: 3:14 · 12 scenes · 503 words of narration
+- Length: 3:43 · 13 scenes · 583 words of narration
 - Look: dark theme · music: steady, 100 bpm
 
 | # | Time | Scene | On screen | Narration |
@@ -99,10 +105,11 @@ word differently from the caption, the spec has a `say` text (for example "Café
 | 6 | 1:21–1:38 | device | **Customers: Know your regulars**<br>Saved from every bill and order · Spend, visits and order history · Loyalty points on every bill · Export your list to CSV<br>Browser: `o-customers`, `o-customer`, `o-customers`<br>Phone: `a-loyalty` | Every customer from your bills and orders is saved, with what they spend and when they last came in.<br>Open a profile to see their full order history.<br>Regulars earn loyalty points on every bill, and see them in the app.<br>And you can export the whole list as a spreadsheet. |
 | 7 | 1:38–1:50 | device | **Team: The right access for everyone**<br>Invite your team · Owner, manager, cashier, kitchen · Choose what each role can do<br>Browser: `o-users`, `o-roles`, `o-role-new` (zoomed) | Invite your team, each with their own login.<br>Give each person a role, like manager, cashier or kitchen.<br>And choose exactly what each role can do, from creating bills to seeing profit. |
 | 8 | 1:50–2:16 | device | **Insights: See how you're really doing**<br>Today's sales at a glance · Expenses and real profit · GST, peak hours, payments · Top items and customers · CSV exports for your accountant<br>Browser: `o-dashboard` (zoomed), `o-expenses`, `o-reports` (zoomed), `o-reports-2`, `o-reports-3`, `o-reports` (zoomed) | Your dashboard shows today's sales the moment you open it.<br>Record expenses like rent, salaries and supplies,<br>and see your real profit, after costs and expenses. Only the people you choose can see it.<br>Track the GST you've collected, your busiest hours, and how customers pay.<br>See your best-selling categories and your top customers.<br>And export sales, GST and expenses for your accountant. |
-| 9 | 2:16–2:34 | device | **Your digital cafe: Your cafe, online**<br>Your own cafe website · Your menu, open for orders · A QR code for every table<br>Browser: `o-website-builder`, `o-site`, `o-tables`<br>Phone: `m-site`, `m-shop-2` | Build your cafe's own website. Pick a theme, add your details, and it's live.<br>Customers can browse your menu and order, right from their phone.<br>Print a QR code for each table. Guests scan it and order, and the order arrives with their table number. |
-| 10 | 2:34–2:47 | hub | **One connected platform: Everything works together**<br>Billing · Menu & stock · Orders · Kitchen · Customers · Team · Reports · Website & QR | Billing, stock, orders, kitchen, customers, your team, and your website. All connected, in one place.<br>When a customer orders, your team sees it, and your sales, stock and reports keep up on their own. |
-| 11 | 2:47–2:59 | steps | **Getting started: Up and running, step by step**<br>Register your cafe · We review and activate it · Add your menu, team and tables · Start billing and taking orders | Getting started is simple. Register your cafe,<br>our team reviews and activates your account,<br>add your menu, your team and your tables,<br>and start billing and taking orders. |
-| 12 | 2:59–3:14 | cta | **Take your cafe to the next level.**<br>Join CafeOS · Free trial · No credit card needed<br>QR code to https://billing-app-jade-beta.vercel.app/auth/register<br>+91 96643 61738 · info@innovatex-technology.com · billing-app-jade-beta.vercel.app | Take your cafe to the next level. Join CafeOS, and manage your cafe smarter.<br>Start with a free trial. No credit card needed. Scan the code to register, or call us to get started. |
+| 9 | 2:16–2:41 | device | **Your digital cafe: Your cafe, online**<br>Six restaurant themes · Your colours, fonts and photos, live · Your menu, open for orders · A QR code for every table<br>Browser: `o-studio-themes`, `o-studio-brand`, `o-studio-publish`, `o-site`, `o-tables`<br>Phone: `m-site`, `m-shop-2` | Build your cafe's own website in Website Studio. Start from one of six restaurant themes,<br>then change the colours, fonts and photos, and watch every change appear as you make it.<br>When it looks right, publish it.<br>Customers can browse your menu and order, right from their phone.<br>Print a QR code for each table. Guests scan it and order, and the order arrives with their table number. |
+| 10 | 2:41–3:02 | device | **Discover: Show customers what's fresh**<br>Post photos and short videos · Add music and a dish from your menu · Customers order from your post · Likes, ratings and reviews<br>Phone: `a-owner-editor`, `a-discover`, `a-discover-order`, `a-owner-posts` | Then show customers what's fresh. Post photos and short videos of your cafe to Discover, the reels in the CafeOS app.<br>Add music, and feature a dish from your menu.<br>Customers scroll past your post, and can order that dish straight from it.<br>And you see every like, your rating, and what customers write about you. |
+| 11 | 3:02–3:16 | hub | **One connected platform: Everything works together**<br>Billing · Menu & stock · Orders · Kitchen · Customers · Team · Reports · Website & QR · Discover | Billing, stock, orders, kitchen, customers, your team, your website, and Discover. All connected, in one place.<br>When a customer orders, your team sees it, and your sales, stock and reports keep up on their own. |
+| 12 | 3:16–3:28 | steps | **Getting started: Up and running, step by step**<br>Register your cafe · We review and activate it · Add your menu, team and tables · Start billing and taking orders | Getting started is simple. Register your cafe,<br>our team reviews and activates your account,<br>add your menu, your team and your tables,<br>and start billing and taking orders. |
+| 13 | 3:28–3:43 | cta | **Take your cafe to the next level.**<br>Join CafeOS · Free trial · No credit card needed<br>QR code to https://billing-app-jade-beta.vercel.app/auth/register<br>+91 96643 61738 · info@innovatex-technology.com · billing-app-jade-beta.vercel.app | Take your cafe to the next level. Join CafeOS, and manage your cafe smarter.<br>Start with a free trial. No credit card needed. Scan the code to register, or call us to get started. |
 
 ### Voice-over script
 
@@ -122,9 +129,11 @@ word differently from the caption, the spec has a `say` text (for example "Café
 >
 > Your dashboard shows today's sales the moment you open it. Record expenses like rent, salaries and supplies, and see your real profit, after costs and expenses. Only the people you choose can see it. Track the GST you've collected, your busiest hours, and how customers pay. See your best-selling categories and your top customers. And export sales, GST and expenses for your accountant.
 >
-> Build your cafe's own website. Pick a theme, add your details, and it's live. Customers can browse your menu and order, right from their phone. Print a QR code for each table. Guests scan it and order, and the order arrives with their table number.
+> Build your cafe's own website in Website Studio. Start from one of six restaurant themes, then change the colours, fonts and photos, and watch every change appear as you make it. When it looks right, publish it. Customers can browse your menu and order, right from their phone. Print a QR code for each table. Guests scan it and order, and the order arrives with their table number.
 >
-> Billing, stock, orders, kitchen, customers, your team, and your website. All connected, in one place. When a customer orders, your team sees it, and your sales, stock and reports keep up on their own.
+> Then show customers what's fresh. Post photos and short videos of your cafe to Discover, the reels in the CafeOS app. Add music, and feature a dish from your menu. Customers scroll past your post, and can order that dish straight from it. And you see every like, your rating, and what customers write about you.
+>
+> Billing, stock, orders, kitchen, customers, your team, your website, and Discover. All connected, in one place. When a customer orders, your team sees it, and your sales, stock and reports keep up on their own.
 >
 > Getting started is simple. Register your cafe, our team reviews and activates your account, add your menu, your team and your tables, and start billing and taking orders.
 >
@@ -134,7 +143,7 @@ word differently from the caption, the spec has a `say` text (for example "Café
 
 - File: `out/cafeos-owner-9x16/cafeos-owner-9x16.mp4`
 - Format: 1080×1920, 30 fps (vertical, for Reels and Shorts)
-- Length: 0:52 · 8 scenes · 116 words of narration
+- Length: 0:59 · 9 scenes · 132 words of narration
 - Look: dark theme · music: steady, 100 bpm
 
 | # | Time | Scene | On screen | Narration |
@@ -144,9 +153,10 @@ word differently from the caption, the spec has a `say` text (for example "Café
 | 3 | 0:11–0:19 | device | **Billing: Bill in seconds**<br>Browser: `o-pos-modal` (zoomed), `o-pos-discount` (zoomed), `o-pos-held` (zoomed) | Tap an item, pick a size,<br>and GST and discounts are worked out for you.<br>Hold a bill, and resume it later. |
 | 4 | 0:19–0:26 | device | **Orders & kitchen: Every order, in order**<br>Browser: `o-orders` (zoomed), `o-kitchen` (zoomed) | App and QR orders arrive in one list.<br>Your kitchen sees each one, from new to ready. |
 | 5 | 0:26–0:32 | device | **Insights: Know your numbers**<br>Browser: `o-dashboard` (zoomed), `o-reports` (zoomed) | See today's sales at a glance,<br>and your real profit, after expenses. |
-| 6 | 0:32–0:37 | device | **Your digital cafe: Your own website and QR menu**<br>Phone: `m-site`, `m-shop-2` | Get your own cafe website,<br>with a QR menu on every table. |
-| 7 | 0:37–0:42 | grid | **All in one place: Run your whole cafe**<br>Billing & GST · Menu & stock · Orders & kitchen · Customers · Team & roles · Reports | Customers, loyalty, your team, and reports. All in one place. |
-| 8 | 0:42–0:52 | cta | **Take your cafe to the next level.**<br>Join CafeOS · Free trial · No credit card needed<br>QR code to https://billing-app-jade-beta.vercel.app/auth/register<br>+91 96643 61738 · info@innovatex-technology.com | Join CafeOS. Start with a free trial, no credit card needed. Scan the code to register your cafe. |
+| 6 | 0:32–0:38 | device | **Your digital cafe: Your own website and QR menu**<br>Phone: `m-site`, `m-shop-2` | Pick a theme for your own cafe website,<br>with a QR menu on every table. |
+| 7 | 0:38–0:44 | device | **Discover: Post reels of your cafe**<br>Phone: `a-owner-editor`, `a-discover-order` | Post photos and videos to Discover,<br>and customers order straight from your post. |
+| 8 | 0:44–0:49 | grid | **All in one place: Run your whole cafe**<br>Billing & GST · Menu & stock · Orders & kitchen · Customers · Team & roles · Reports | Customers, loyalty, your team, and reports. All in one place. |
+| 9 | 0:49–0:59 | cta | **Take your cafe to the next level.**<br>Join CafeOS · Free trial · No credit card needed<br>QR code to https://billing-app-jade-beta.vercel.app/auth/register<br>+91 96643 61738 · info@innovatex-technology.com | Join CafeOS. Start with a free trial, no credit card needed. Scan the code to register your cafe. |
 
 ### Voice-over script
 
@@ -160,7 +170,9 @@ word differently from the caption, the spec has a `say` text (for example "Café
 >
 > See today's sales at a glance, and your real profit, after expenses.
 >
-> Get your own cafe website, with a QR menu on every table.
+> Pick a theme for your own cafe website, with a QR menu on every table.
+>
+> Post photos and videos to Discover, and customers order straight from your post.
 >
 > Customers, loyalty, your team, and reports. All in one place.
 >
@@ -170,7 +182,7 @@ word differently from the caption, the spec has a `say` text (for example "Café
 
 - File: `out/cafeos-platform-16x9/cafeos-platform-16x9.mp4`
 - Format: 1920×1080, 30 fps
-- Length: 4:02 · 15 scenes · 603 words of narration
+- Length: 4:29 · 16 scenes · 678 words of narration
 - Look: warm theme · music: calm, 92 bpm
 
 | # | Time | Scene | On screen | Narration |
@@ -179,17 +191,18 @@ word differently from the caption, the spec has a `say` text (for example "Café
 | 2 | 0:07–0:25 | statement | **Why we built CafeOS**<br>Most cafes still run on paper, guesswork and separate tools. / Customers want to find a cafe and order from their phone. / CafeOS brings both sides together. | We built CafeOS because most cafes still run on paper, guesswork, and a handful of tools that don't talk to each other.<br>At the same time, customers want to find a cafe, see its menu, and order from their phone.<br>CafeOS brings both sides together, in one connected platform. |
 | 3 | 0:25–0:42 | pains | **The everyday problems**<br>Bills written by hand · Stock runs out without warning · Customer details lost · Orders shouted to the kitchen · No clear view of sales · Staff access hard to control | Every day, cafe owners deal with the same problems.<br>Handwritten bills. Stock that runs out without warning. Customer details that get lost.<br>A noisy kitchen. No clear view of sales. And no easy way to control what staff can see and do. |
 | 4 | 0:42–0:58 | hub | **How it fits together: One platform, every side of the cafe**<br>Owners · Staff · Kitchen · Customers · Orders · Website & QR | At the centre is CafeOS.<br>Owners run the business from a web dashboard. Staff bill and serve. The kitchen works from a live queue.<br>And customers find cafes and order through the CafeOS app, or by scanning a QR code at their table. |
-| 5 | 0:58–1:13 | grid | **For customers: One app for the cafes around them**<br>Discover cafes · Digital menus · Easy ordering · Order tracking · Favourites · Loyalty points | For customers, CafeOS is one app for the cafes around them.<br>They discover cafes, browse real menus, order in a few taps, follow the order until it's ready, save their favourites, and earn loyalty points. |
-| 6 | 1:13–1:27 | device | **The customer app: From craving to cup**<br>Find a cafe · Choose from the menu · Order, and pay at the cafe · Follow it until it's ready<br>Phone: `a-home`, `a-menu-coffee`, `a-item`, `a-order` | A customer opens the app and finds a cafe nearby,<br>browses the menu,<br>chooses a size and add-ons, and places the order. Payment happens at the cafe.<br>Then they follow it, step by step, until it's ready. |
-| 7 | 1:27–1:41 | grid | **For cafe owners: Everything to run the cafe**<br>Billing & GST · Menu & stock · Orders & kitchen · Customers · Team & roles · Reports & expenses | For cafe owners, CafeOS is everything needed to run the cafe.<br>Billing with GST, menu and stock, orders and the kitchen, customers and loyalty, the team and their roles, and reports. |
-| 8 | 1:41–1:59 | device | **Billing: A counter that keeps up**<br>Sizes and add-ons in a tap · GST and discounts worked out · Hold and resume bills · A GST invoice for every sale<br>Browser: `o-pos-cart` (zoomed), `o-pos-discount` (zoomed), `o-pos-held` (zoomed), `o-invoice` | At the counter, staff add items with their sizes and add-ons in a tap.<br>Discounts and GST are worked out automatically, and payment can be cash, card or UPI.<br>A busy table's bill can be held and resumed later,<br>and every sale gets an invoice, ready to print. |
-| 9 | 1:59–2:19 | device | **Orders & kitchen: Online orders, without the chaos**<br>App and QR orders in one list · Accept, hold or reject · A live kitchen queue · Customers see every step<br>Browser: `o-orders` (zoomed), `o-kitchen`, `o-kitchen-2`<br>Phone: `a-order`, `a-notifications` | Orders from the app and from table QR codes arrive in one list, where the cafe accepts, holds or rejects them.<br>Accepted orders go to the kitchen queue, and move from new, to preparing, to ready.<br>The customer sees each step in the app, with an update in their notifications. |
-| 10 | 2:19–2:42 | device | **Insights: Numbers owners can trust**<br>Real profit, after costs and expenses · GST, peak hours, payment methods · Top items and customers · Exports for the accountant<br>Browser: `o-reports` (zoomed), `o-reports-2`, `o-reports-3` | Owners see their real profit, after the cost of goods and their expenses. Only the people they choose can see it.<br>Reports show GST collected, the busiest hours, and how customers pay,<br>along with the best-selling categories and top customers.<br>And sales, GST and expenses export as CSV files for the accountant. |
-| 11 | 2:42–2:56 | device | **The digital cafe: Every cafe gets a website**<br>Themes, branding and sections · A menu customers can order from · A QR code for every table<br>Browser: `o-website-builder`, `o-tables`<br>Phone: `m-site`, `m-shop-2` | Each cafe also gets its own website, built from themes in a few clicks.<br>Customers can browse its menu and order from their phone.<br>And every table gets its own QR code, so orders arrive with the table number. |
-| 12 | 2:56–3:15 | steps | **How an order flows: From order to counter**<br>The customer orders in the app or by QR · The cafe accepts it · The kitchen prepares it · The customer sees it's ready · They pay at the counter | Here's how it all connects. A customer orders, in the app or by scanning a table's QR code.<br>The cafe accepts it.<br>The kitchen prepares it.<br>The customer sees that it's ready,<br>and pays at the counter, where the sale, the stock and the customer's loyalty points are all recorded. |
-| 13 | 3:15–3:30 | grid | **Built for real cafes: Made to be relied on**<br>Works in the browser · GST-ready · Private to each cafe · Roles & permissions · Online presence · Customer app | CafeOS works in the browser, on a computer or a tablet. Bills are GST-ready.<br>Each cafe's data is private to that cafe, staff see only what their role allows, and the customer app is coming soon to Android. |
-| 14 | 3:30–3:44 | steps | **Getting started: How a cafe joins**<br>Register your cafe · We review and activate it · Add your menu, team and tables · Start billing and taking orders | Joining takes four steps. A cafe registers on the website,<br>our team reviews and activates the account,<br>the owner adds the menu, the team and the tables,<br>and the cafe starts billing and taking orders. |
-| 15 | 3:44–4:02 | cta | **Join the CafeOS ecosystem.**<br>Cafes: register today · Free trial · No credit card needed<br>QR code to https://billing-app-jade-beta.vercel.app/auth/register<br>Coming soon to Android<br>+91 96643 61738 · info@innovatex-technology.com · billing-app-jade-beta.vercel.app | CafeOS. One platform for cafes, their teams, and their customers.<br>Cafes can register today and start with a free trial. Customers: the app is coming soon to Android. To talk to us, call or email, and we'll help you get started. |
+| 5 | 0:58–1:13 | grid | **For customers: One app for the cafes around them**<br>Find cafes · Cafe reels · Digital menus · Easy ordering · Order tracking · Rewards | For customers, CafeOS is one app for the cafes around them.<br>They find cafes, watch the cafes' own reels, browse real menus, order in a few taps, follow the order until it's ready, and earn loyalty points. |
+| 6 | 1:13–1:30 | device | **The customer app: From craving to cup**<br>Find a cafe, or spot one in Discover · Choose from the menu · Order, and pay at the cafe · Follow it until it's ready<br>Phone: `a-home`, `a-discover`, `a-menu-coffee`, `a-item`, `a-order` | A customer opens the app and finds a cafe nearby,<br>or spots something good in the cafes' reels.<br>They browse the menu,<br>choose a size and add-ons, and place the order. Payment happens at the cafe.<br>Then they follow it, step by step, until it's ready. |
+| 7 | 1:30–1:43 | grid | **For cafe owners: Everything to run the cafe**<br>Billing & GST · Menu & stock · Orders & kitchen · Customers · Team & roles · Reports & expenses | For cafe owners, CafeOS is everything needed to run the cafe.<br>Billing with GST, menu and stock, orders and the kitchen, customers and loyalty, the team and their roles, and reports. |
+| 8 | 1:43–2:01 | device | **Billing: A counter that keeps up**<br>Sizes and add-ons in a tap · GST and discounts worked out · Hold and resume bills · A GST invoice for every sale<br>Browser: `o-pos-cart` (zoomed), `o-pos-discount` (zoomed), `o-pos-held` (zoomed), `o-invoice` | At the counter, staff add items with their sizes and add-ons in a tap.<br>Discounts and GST are worked out automatically, and payment can be cash, card or UPI.<br>A busy table's bill can be held and resumed later,<br>and every sale gets an invoice, ready to print. |
+| 9 | 2:01–2:22 | device | **Orders & kitchen: Online orders, without the chaos**<br>App and QR orders in one list · Accept, hold or reject · A live kitchen queue · Customers see every step<br>Browser: `o-orders` (zoomed), `o-kitchen`, `o-kitchen-2`<br>Phone: `a-order`, `a-notifications` | Orders from the app and from table QR codes arrive in one list, where the cafe accepts, holds or rejects them.<br>Accepted orders go to the kitchen queue, and move from new, to preparing, to ready.<br>The customer sees each step in the app, with an update in their notifications. |
+| 10 | 2:22–2:44 | device | **Insights: Numbers owners can trust**<br>Real profit, after costs and expenses · GST, peak hours, payment methods · Top items and customers · Exports for the accountant<br>Browser: `o-reports` (zoomed), `o-reports-2`, `o-reports-3` | Owners see their real profit, after the cost of goods and their expenses. Only the people they choose can see it.<br>Reports show GST collected, the busiest hours, and how customers pay,<br>along with the best-selling categories and top customers.<br>And sales, GST and expenses export as CSV files for the accountant. |
+| 11 | 2:44–3:05 | device | **The digital cafe: Every cafe gets a website**<br>Six themes, with a live preview · A menu customers can order from · A QR code for every table<br>Browser: `o-studio-themes`, `o-studio-brand`, `o-tables`<br>Phone: `m-site`, `m-shop-2` | Each cafe also gets its own website, built in Website Studio from six restaurant themes.<br>Owners change colours, fonts and photos with a live preview, and publish when they're ready.<br>Customers can browse the menu and order from their phone.<br>And every table gets its own QR code, so orders arrive with the table number. |
+| 12 | 3:05–3:23 | device | **Discover: Where cafes meet new customers**<br>Cafes post photos and videos · With music and a dish from the menu · Customers like, save and review · And order straight from a post<br>Phone: `a-owner-editor`, `a-discover`, `a-discover-profile`, `a-discover-order` | Discover connects the two sides. Cafes post photos and short videos from the app,<br>with music, and a dish from their menu.<br>Customers scroll the reels, like and save them,<br>and read the cafe's ratings and reviews.<br>When something looks good, they order it straight from the post. |
+| 13 | 3:23–3:41 | steps | **How an order flows: From order to counter**<br>The customer orders in the app or by QR · The cafe accepts it · The kitchen prepares it · The customer sees it's ready · They pay at the counter | Here's how it all connects. A customer orders, in the app or by scanning a table's QR code.<br>The cafe accepts it.<br>The kitchen prepares it.<br>The customer sees that it's ready,<br>and pays at the counter, where the sale, the stock and the customer's loyalty points are all recorded. |
+| 14 | 3:41–3:57 | grid | **Built for real cafes: Made to be relied on**<br>Works in the browser · GST-ready · Private to each cafe · Roles & permissions · Online presence · Customer app | CafeOS works in the browser, on a computer or a tablet. Bills are GST-ready.<br>Each cafe's data is private to that cafe, staff see only what their role allows, and the customer app is coming soon to Android. |
+| 15 | 3:57–4:10 | steps | **Getting started: How a cafe joins**<br>Register your cafe · We review and activate it · Add your menu, team and tables · Start billing and taking orders | Joining takes four steps. A cafe registers on the website,<br>our team reviews and activates the account,<br>the owner adds the menu, the team and the tables,<br>and the cafe starts billing and taking orders. |
+| 16 | 4:10–4:29 | cta | **Join the CafeOS ecosystem.**<br>Cafes: register today · Free trial · No credit card needed<br>QR code to https://billing-app-jade-beta.vercel.app/auth/register<br>Coming soon to Android<br>+91 96643 61738 · info@innovatex-technology.com · billing-app-jade-beta.vercel.app | CafeOS. One platform for cafes, their teams, and their customers.<br>Cafes can register today and start with a free trial. Customers: the app is coming soon to Android. To talk to us, call or email, and we'll help you get started. |
 
 ### Voice-over script
 
@@ -201,9 +214,9 @@ word differently from the caption, the spec has a `say` text (for example "Café
 >
 > At the centre is CafeOS. Owners run the business from a web dashboard. Staff bill and serve. The kitchen works from a live queue. And customers find cafes and order through the CafeOS app, or by scanning a QR code at their table.
 >
-> For customers, CafeOS is one app for the cafes around them. They discover cafes, browse real menus, order in a few taps, follow the order until it's ready, save their favourites, and earn loyalty points.
+> For customers, CafeOS is one app for the cafes around them. They find cafes, watch the cafes' own reels, browse real menus, order in a few taps, follow the order until it's ready, and earn loyalty points.
 >
-> A customer opens the app and finds a cafe nearby, browses the menu, chooses a size and add-ons, and places the order. Payment happens at the cafe. Then they follow it, step by step, until it's ready.
+> A customer opens the app and finds a cafe nearby, or spots something good in the cafes' reels. They browse the menu, choose a size and add-ons, and place the order. Payment happens at the cafe. Then they follow it, step by step, until it's ready.
 >
 > For cafe owners, CafeOS is everything needed to run the cafe. Billing with GST, menu and stock, orders and the kitchen, customers and loyalty, the team and their roles, and reports.
 >
@@ -213,7 +226,9 @@ word differently from the caption, the spec has a `say` text (for example "Café
 >
 > Owners see their real profit, after the cost of goods and their expenses. Only the people they choose can see it. Reports show GST collected, the busiest hours, and how customers pay, along with the best-selling categories and top customers. And sales, GST and expenses export as CSV files for the accountant.
 >
-> Each cafe also gets its own website, built from themes in a few clicks. Customers can browse its menu and order from their phone. And every table gets its own QR code, so orders arrive with the table number.
+> Each cafe also gets its own website, built in Website Studio from six restaurant themes. Owners change colours, fonts and photos with a live preview, and publish when they're ready. Customers can browse the menu and order from their phone. And every table gets its own QR code, so orders arrive with the table number.
+>
+> Discover connects the two sides. Cafes post photos and short videos from the app, with music, and a dish from their menu. Customers scroll the reels, like and save them, and read the cafe's ratings and reviews. When something looks good, they order it straight from the post.
 >
 > Here's how it all connects. A customer orders, in the app or by scanning a table's QR code. The cafe accepts it. The kitchen prepares it. The customer sees that it's ready, and pays at the counter, where the sale, the stock and the customer's loyalty points are all recorded.
 >
